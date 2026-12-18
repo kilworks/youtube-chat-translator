@@ -1,7 +1,7 @@
 /**
  * A Cantonese chat, on demand.
  *
- * Paste this into the console of any www.youtube.com live page with the extension
+ * Paste this into the console of a YouTube live chat (the pop-out, or the chat frame) with the extension
  * running. It appends synthetic message rows to the live chat list, shaped the
  * way YouTube shapes its own, so the extension's observer picks them up and runs
  * the whole real path on them: detection, source-language hint, provider chain,
@@ -18,7 +18,7 @@
  * DOM and nowhere else, nobody in the channel sees them, and a refresh removes
  * every trace. It posts nothing, stores nothing, and transmits nothing.
  *
- *   1. open any www.youtube.com live page with its chat
+ *   1. open the pop-out chat of a YouTube live (www.youtube.com/live_chat?is_popout=1&v=...)
  *   2. paste this whole file, press enter
  *   3. watch the rows arrive and the translations appear under them
  *
@@ -80,8 +80,8 @@
   const COLOURS = ['#53fc18', '#ff9d00', '#00d4ff', '#ff5ec7', '#ffd400'];
 
   // The list the extension binds to (src/content/platform/youtube.ts).
-  const SELECTORS = ['.webcast-chatroom___list'];
-  const ROW = '.webcast-chatroom___item:not(.webcast-chatroom___bottom_message)';
+  const SELECTORS = ['yt-live-chat-item-list-renderer #item-scroller'];
+  const ROW = 'yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer';
 
   /** The same list the extension binds to: the first candidate holding a row. */
   function findContainer() {
@@ -95,53 +95,40 @@
 
   let sent = 0;
 
-  function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
   /**
-   * A row shaped the way the extension reads one: a `[data-index]` wrapper holding
-   * `.webcast-chatroom___item > .webcast-chatroom___item-wrapper`, the name in the span just
-   * before the body, the text in `.webcast-chatroom___content-with-emoji-text`. Getting it wrong
-   * produces a row that looks right and is silently skipped, which is the failure mode this
-   * comment exists to prevent.
+   * A row shaped the way YouTube draws a viewer's message (recon 2026-12-18): the tag the
+   * extension matches, `#content` holding timestamp, `#author-name` and `#message`. Getting it
+   * wrong produces a row that looks right and is silently skipped, which is the failure mode this
+   * comment exists to prevent. On a real chat YouTube's own element may redraw a row it did not
+   * fill: that page was not tried, the offline fake chat was.
    */
   function buildRow(text) {
     const handle = HANDLES[sent % HANDLES.length];
     const colour = COLOURS[sent % COLOURS.length];
     sent += 1;
-    const wrapper = el('div');
-    wrapper.setAttribute('data-index', String(100000 + sent));
-    const item = el('div', 'webcast-chatroom___item');
-    const box = el('div', 'webcast-chatroom___item-wrapper');
-    const line = el('div');
-    const name = el('span', '', `${handle}：`);
-    name.style.color = colour;
-    const body = el('span');
-    body.append(el('span', 'webcast-chatroom___content-with-emoji-text', text));
-    line.append(name, body);
-    box.append(line);
-    item.append(box);
-    wrapper.append(item);
-    wrapper.setAttribute(MARK, '1');
-    item.style.padding = '4px 8px';
+    const holder = document.createElement('div');
+    holder.innerHTML = `<yt-live-chat-text-message-renderer id="kt-fake-${sent}" author-type=""><div id="content"><span id="timestamp"></span><yt-live-chat-author-chip><span id="author-name" dir="auto">@${handle}</span></yt-live-chat-author-chip><span id="message-container"><span id="message" dir="auto">${esc(text)}</span></span></div></yt-live-chat-text-message-renderer>`;
+    const row = holder.firstElementChild;
+    row.setAttribute(MARK, '1');
+    row.querySelector('#author-name').style.color = colour;
+    row.style.padding = '4px 24px';
+    row.style.display = 'block';
     // A left edge so a fake line is never mistaken for a real one on a busy chat.
-    item.style.borderLeft = '3px solid #8b5cf6';
-    return wrapper;
+    row.style.borderLeft = '3px solid #8b5cf6';
+    return row;
   }
 
   function send(text) {
     const container = findContainer();
     if (!container) {
-      console.warn('[ktFakeChat] no chat container yet: is a live page open with chat loaded?');
+      console.warn('[ktFakeChat] no chat container yet: is a live chat open with messages in it?');
       return false;
     }
     const row = buildRow(text);
-    // Beside the rows YouTube placed, inside its virtual list.
-    (container.querySelector('[data-index]')?.parentElement ?? container).append(row);
+    // Beside the rows YouTube placed, at the end of `#items`.
+    (container.querySelector('#items') ?? container).append(row);
     row.scrollIntoView({ block: 'nearest' });
     return true;
   }

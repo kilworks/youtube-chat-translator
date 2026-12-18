@@ -37,7 +37,7 @@ import {
 import { channelLanguage } from './youtubeRoom';
 import { LANG_BLOCKED_ASK, START_ASK, START_SET } from './filters';
 import { localEngine } from './localEngine';
-import { channelFromPath as extractChannelSlug, logPlatform, refresh7TV, ROW_SELECTOR } from './platform';
+import { currentChannel, isChatDocument, logPlatform, refresh7TV, ROW_SELECTOR } from './platform';
 import { resolveBrowserLang, withFavorite } from '~/shared/languages';
 import { memoriserLangueChaine, vueDeChaine } from '~/shared/channelLang';
 import { readStarted, setStarted } from '~/shared/startedChannels';
@@ -209,7 +209,7 @@ async function main(): Promise<void> {
     // la vue de la chaine quittee, elles etaient traduites sur une chaine en
     // pause : la ligne est marquee avant d'arriver ici, donc la remise a zero du
     // sondage ne la reprenait jamais. Rattraper la route d'abord.
-    if (extractChannelSlug(location.pathname) !== currentSlug) attachForRoute();
+    if (currentChannel() !== currentSlug) attachForRoute();
     void pipeline.onDomMessage({
       rowElement: msg.rowElement,
       injectionTarget: msg.injectionTarget,
@@ -238,7 +238,7 @@ async function main(): Promise<void> {
     if (!settings.showFloatingBar) return;
     // No channel in the address, no chat panel to look for: on the home page, browse
     // and search this loop restarted after every mutation and never found anything.
-    if (!extractChannelSlug(location.pathname)) return;
+    if (!currentChannel()) return;
     ensureStyles();
     if (barPolling) return; // a host-search loop is already running
     barPolling = true;
@@ -366,7 +366,7 @@ async function main(): Promise<void> {
    * `slug === currentSlug` avalait la reprise.
    */
   function attachForRoute(force = false): void {
-    const slug = extractChannelSlug(location.pathname);
+    const slug = currentChannel();
     if (slug === currentSlug && !force) return;
     // The language allowlist's count belongs to the channel it was seen on.
     // Reset on the route itself: waiting for the next line kept the old count
@@ -673,6 +673,9 @@ async function main(): Promise<void> {
   log.info('Content script ready');
 }
 
-void main().catch((err: unknown) => {
-  console.error('[YouTubeChatTranslator] init error', err);
-});
+// Only in a chat document: the watch page around it gets the script too when it is injected again.
+if (isChatDocument()) {
+  void main().catch((err: unknown) => {
+    console.error('[YouTubeChatTranslator] init error', err);
+  });
+}

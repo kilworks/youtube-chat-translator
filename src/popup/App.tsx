@@ -3,7 +3,7 @@ import type { Settings } from '~/shared/settings';
 import { defaultSettings } from '~/shared/settings';
 import { sortedLanguages } from '~/shared/languages';
 import { send, type RuntimeMessage } from '~/shared/messages';
-import { channelFromPath } from '~/content/platform/youtube';
+import { channelFromUrl } from '~/content/platform/youtube';
 import { LANG_BLOCKED_ASK, START_ASK, START_SET, channelBlockedBy } from '~/content/filters';
 import { memoriserLangueChaine, vueDeChaine } from '~/shared/channelLang';
 import { I18nProvider, useLoadedLocale } from '~/shared/i18nContext';
@@ -68,7 +68,7 @@ export function App() {
         const url = new URL(tab.url);
         if (url.hostname !== 'www.youtube.com') return;
         setOnYouTube(true);
-        setChannel(channelFromPath(url.pathname));
+        setChannel(channelFromUrl(url.href));
         if (tab.id === undefined) return;
         void chrome.tabs
           .sendMessage(tab.id, { type: LANG_BLOCKED_ASK })

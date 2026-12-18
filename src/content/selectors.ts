@@ -3,20 +3,21 @@
  * ones the Kick code used, so observer, pipeline and injector did not have to change; what
  * they find is YouTube's live chat, described in `platform/youtube.ts`.
  *
- * YouTube draws the chat in a virtual list (`[data-index]` rows under a translated block), so a
- * row node can be unmounted and drawn again: the observer re-delivers a row it meets anew.
+ * YouTube appends rows to a plain list and drops the oldest: a row node is never filled with
+ * another message (recon 2026-12-18).
  */
 import {
-  BODY_PART_SELECTOR,
   CHAT_PANEL_SELECTOR as PANEL,
   COMPOSE_SELECTORS as COMPOSERS,
   DELETED_SELECTOR,
   INJECTION_TARGETS,
+  isReplayPage,
   LIST_SELECTORS,
   NOTICE_TEXT,
   REPLAY_ROW_SELECTOR,
   ROW_SELECTOR,
   TEXT_SELECTOR,
+  USERNAME_SELECTORS,
 } from './platform';
 
 export const SELECTORS = {
@@ -114,7 +115,7 @@ export function isDeletedRow(row: Element): boolean {
 }
 
 /** A line of a recorded chat played back: a clip loops, and its lines come back as the same message. */
-export const isReplayRow = (row: Element): boolean => row.matches(REPLAY_ROW_SELECTOR);
+export const isReplayRow = (row: Element): boolean => isReplayPage() || row.matches(REPLAY_ROW_SELECTOR);
 
 export function matchesMessageRow(el: Element): boolean {
   return el instanceof HTMLElement && el.matches(ROW_SELECTOR);
@@ -130,7 +131,7 @@ export function extractMessageText(row: Element): string {
   const matched = new Set<Element>(all);
   // Walks from each fragment up to the row, not to the document root: `closest` on a
   // miss, the usual case, climbed the site's whole DOM twice per fragment.
-  // A class token starting with kt- is ours; YouTube's hashed classes never start so. A fragment inside another one is read through its parent.
+  // A class token starting with kt- is ours; YouTube's never start so. A fragment inside another one is read through its parent.
   const parts = all.filter((el) => {
     for (let p: Element | null = el; p; p = p.parentElement) {
       if (p !== el && matched.has(p)) return false;
@@ -149,18 +150,20 @@ export function extractMessageText(row: Element): string {
 }
 
 /**
- * The author of a row: the run ending in a colon just before the message body, colon taken
- * off. Climbs from the first body part, because a message that names a viewer nests its body
- * one level deeper with the `@name` first. YouTube masks names for anonymous viewers
- * (`Y*****`); a masked name is no name, so it reads as ''.
+ * The author of a row: the text of `#author-name` itself, without the badges YouTube nests in it.
+ * Names are handles (`@name`, 2026-12-18): read without the `@`, lowercased.
  */
 export function extractUsername(row: Element): string | undefined {
-  for (let el = row.querySelector(BODY_PART_SELECTOR); el && el !== row; el = el.parentElement) {
-    const raw = el.previousElementSibling?.textContent?.trim();
-    if (!raw || !/[：:]$/.test(raw)) continue;
-    const name = raw.replace(/[：:]$/, '').trim();
-    if (!name) return undefined;
-    return name.includes('*') ? '' : name.toLowerCase();
+  for (const sel of USERNAME_SELECTORS) {
+    const el = row.querySelector(sel);
+    if (!el) continue;
+    const own = Array.from(el.childNodes)
+      .filter((n) => n.nodeType === Node.TEXT_NODE)
+      .map((n) => n.textContent ?? '')
+      .join('')
+      .trim()
+      .replace(/^@/, '');
+    if (own) return own.toLowerCase();
   }
   return undefined;
 }
@@ -178,9 +181,8 @@ const rowSerial = new WeakMap<Element, number>();
 let nextSerial = 0;
 
 /**
- * An id for the row. YouTube rows carry no message id, so the node itself is the identity: a
- * serial per node, plus a hash of author and text so a node the virtual list fills with
- * another message is seen again.
+ * An id for the row: a serial per node, plus a hash of author and text. YouTube rows do carry
+ * their own id attribute; the node serial needs none and a node is never refilled.
  */
 export function buildSyntheticId(row: Element, username: string, text: string): string {
   const seed = `${username}::${text}`;

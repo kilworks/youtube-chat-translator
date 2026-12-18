@@ -1,4 +1,4 @@
-import { KEEPALIVE_INTERVAL_SEC } from '~/shared/constants';
+import { KEEPALIVE_INTERVAL_SEC, YOUTUBE_TABS } from '~/shared/constants';
 
 const ALARM = 'kt.keepalive';
 
@@ -80,18 +80,16 @@ async function disarm(): Promise<void> {
 }
 
 /**
- * Whether any tab is on a page the content script runs on.
+ * Whether any tab is on YouTube, where a chat can be open (in the watch page or popped out).
  *
- * The match patterns come from the manifest so this cannot drift from where
- * the script is injected, and the host permission on kick.com is what lets the
- * query filter on URL without the `tabs` permission. A failed query counts as
+ * The host permission on www.youtube.com is what lets the query filter on URL without the
+ * `tabs` permission. A failed query counts as
  * open: keeping the worker up a little longer is the cheap mistake.
  */
 async function kickTabOpen(): Promise<boolean> {
-  const [cs] = chrome.runtime.getManifest().content_scripts ?? [];
-  if (!cs?.matches?.length) return true;
   try {
-    const tabs = await chrome.tabs.query({ url: cs.matches });
+    // The tab's address: a chat in the watch page is an iframe, its tab is not on live_chat.
+    const tabs = await chrome.tabs.query({ url: YOUTUBE_TABS });
     return tabs.length > 0;
   } catch {
     return true;

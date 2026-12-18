@@ -27,7 +27,7 @@ function stubTab(count: number | 'none'): void {
   vi.stubGlobal('chrome', {
     runtime: { getManifest: () => ({ version: '0.0.0' }), openOptionsPage: vi.fn(), getURL: (p: string) => `ext://${p}` },
     tabs: {
-      query: vi.fn(async () => [{ url: 'https://www.youtube.com/100000000001', id: 7 }]),
+      query: vi.fn(async () => [{ url: 'https://www.youtube.com/watch?v=kTestLive01', id: 7 }]),
       sendMessage: vi.fn(async (_id: number, m: { type: string }) => {
         if (count === 'none') throw new Error('Could not establish connection');
         return m.type === 'filter.langBlocked' ? { count } : undefined;

@@ -42,9 +42,9 @@ export default defineManifest({
     : { service_worker: 'src/background/index.ts', type: 'module' },
   content_scripts: [
     {
-      // Web lives only (www.youtube.com/<room id>). www.youtube.com plays some lives too but
-      // was not measured yet.
-      matches: ['https://www.youtube.com/*'],
+      // The chat documents only: /live_chat (an iframe of the watch page, or the pop-out) and
+      // /live_chat_replay, which this pattern covers too. all_frames reaches the iframe.
+      matches: ['https://www.youtube.com/live_chat*'],
       js: ['src/content/index.ts'],
       run_at: 'document_idle',
       all_frames: true,

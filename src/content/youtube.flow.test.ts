@@ -6,7 +6,7 @@ vi.mock('~/shared/messages', () => ({ send: sendMock }));
 import { ChatObserver } from './observer';
 import { TranslationPipeline } from './pipeline';
 import { defaultSettings, type Settings } from '~/shared/settings';
-import { bottomRow, youtubeChat, emoji, messageRow, roomMessage } from './youtubeFixtures';
+import { youtubeChat, emoji, messageRow, paidRow, roomMessage } from './youtubeFixtures';
 
 /**
  * The chat as the content script runs it on YouTube: the real observer hands rows to the real
@@ -28,12 +28,12 @@ let observer: ChatObserver | undefined;
 function run(over: Partial<Settings> = {}): void {
   const pipeline = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'en', pauseWhenHidden: false, ...over });
   observer = new ChatObserver((m) => {
-    void pipeline.onDomMessage({ ...m, channel: '100000000001', username: m.usernameGuess ?? '', isBot: false });
+    void pipeline.onDomMessage({ ...m, channel: 'kTestLive01', username: m.usernameGuess ?? '', isBot: false });
   });
   observer.start();
 }
 
-const rowsHolder = (): Element => document.querySelector('[data-index]')!.parentElement!;
+const rowsHolder = (): Element => document.querySelector('#items')!;
 
 beforeEach(() => {
   sendMock.mockReset();
@@ -51,21 +51,21 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-// Review Focus 1: YouTube was not seen reusing a row (recon2), but a virtual list may.
+// YouTube was not seen reusing a row (recon 2026-12-18), but nothing forbids it.
 describe('a translated row whose text is replaced where it stands', () => {
   it('carries exactly one translation, the one of its new text', async () => {
     document.body.innerHTML = youtubeChat(messageRow('今天的直播真的很好看', '观众甲'));
     run();
     await flush();
     expect(translations()).toEqual(['EN:今天的直播真的很好看']);
-    document.querySelector('.webcast-chatroom___content-with-emoji-text')!.textContent = '主播唱歌的声音太好听了';
+    document.querySelector('#message')!.textContent = '主播唱歌的声音太好听了';
     await flush();
     expect(translations()).toEqual(['EN:主播唱歌的声音太好听了']);
   });
 
   const A = '今天的直播真的很好看';
   const B = '主播唱歌的声音太好听了';
-  const body = (): Element => document.querySelector('.webcast-chatroom___content-with-emoji-text')!;
+  const body = (): Element => document.querySelector('#message')!;
   const start = async (): Promise<void> => {
     document.body.innerHTML = youtubeChat(messageRow(A, '观众甲'));
     run();
@@ -73,7 +73,7 @@ describe('a translated row whose text is replaced where it stands', () => {
     expect(translations()).toEqual([`EN:${A}`]);
   };
 
-  it.each(['666', '关注了'])('loses the old translation when the new text is left alone: %s', async (next) => {
+  it.each(['666', 'said hi'])('loses the old translation when the new text is left alone: %s', async (next) => {
     await start();
     body().textContent = next;
     await flush();
@@ -91,9 +91,9 @@ describe('a translated row whose text is replaced where it stands', () => {
     await start();
     body().textContent = '666';
     await flush();
-    const block = document.querySelector('.webcast-chatroom___item-wrapper > div')!;
+    const block = document.querySelector('yt-live-chat-text-message-renderer #content')!;
     expect(block.hasAttribute('title')).toBe(true);
-    body().textContent = '关注了';
+    body().textContent = 'said hi';
     await flush();
     expect(block.hasAttribute('title')).toBe(false);
   });
@@ -102,9 +102,9 @@ describe('a translated row whose text is replaced where it stands', () => {
     document.body.innerHTML = youtubeChat(messageRow(A, '观众甲'));
     run({ blockedKeywords: ['直播'] });
     await flush();
-    const row = document.querySelector<HTMLElement>('.webcast-chatroom___item')!;
+    const row = document.querySelector<HTMLElement>('yt-live-chat-text-message-renderer')!;
     expect(row.style.display).toBe('none');
-    body().textContent = '关注了';
+    body().textContent = 'said hi';
     await flush();
     expect(row.style.display).toBe('');
   });
@@ -128,58 +128,56 @@ describe('a translated row whose text is replaced where it stands', () => {
 
   it('does not read the row again when the text of our own translation changes', async () => {
     await start();
-    const read = vi.spyOn(document.querySelector('.webcast-chatroom___item')!, 'querySelectorAll');
+    const read = vi.spyOn(document.querySelector('yt-live-chat-text-message-renderer')!, 'querySelectorAll');
     document.querySelector('.kt-translation [dir]')!.firstChild!.nodeValue = 'x';
     await flush();
     expect(read).not.toHaveBeenCalled();
   });
 });
 
-// Review Focus 2.
 describe('lines that are not a viewer speaking', () => {
-  it('never reach the translator: like and arrival notices, room announcements', async () => {
-    document.body.innerHTML = youtubeChat(messageRow('大家晚上好呀朋友们', '观众甲'));
+  it('never reach the translator: YouTube notices arriving among the messages', async () => {
+    document.body.innerHTML = youtubeChat(messageRow('大家晚上好呀朋友们', '@viewer-one'));
     run();
     await flush();
     const before = translateCalls().length;
-    const bottom = document.querySelector('.webcast-chatroom___bottom-message')!;
-    for (let i = 0; i < 25; i++) {
-      bottom.insertAdjacentHTML('beforeend', bottomRow(i % 2 ? 'like' : 'enter'));
-      rowsHolder().insertAdjacentHTML('beforeend', roomMessage('欢迎来到直播间！请遵守社区规范'));
-    }
+    for (let i = 0; i < 25; i++) rowsHolder().insertAdjacentHTML('beforeend', roomMessage('Bienvenue dans le chat en direct !'));
     await flush();
     expect(translateCalls().length - before).toBe(0);
   });
 
-  // recon2: the follow notice is drawn exactly like a message, only its words tell it apart.
-  // The gift wording was never seen without an account: these rows are made up.
-  it.each(['关注了', '为主播点赞了', '送出了 1 个小心心', '送出小心心 x10', '送出了玫瑰×3'])('nor does a notice drawn as a message: %s', async (notice) => {
-    document.body.innerHTML = youtubeChat(messageRow(notice, '星*****'));
+  // The greeting is drawn exactly like a message, only its words tell it apart.
+  it.each(['said hi', 'a dit bonjour'])('nor does the greeting drawn as a message: %s', async (notice) => {
+    document.body.innerHTML = youtubeChat(messageRow(notice, '@viewer-one'));
     run();
     await flush();
     expect(translateCalls()).toHaveLength(0);
   });
 
-  it.each(['我刚刚关注了主播', '送出去的礼物还能退回来吗', '送出的福袋什么时候开奖'])(
-    'a viewer who writes about following or giving is still translated: %s',
-    async (text) => {
-      document.body.innerHTML = youtubeChat(messageRow(text, '观众甲'));
-      run();
-      await flush();
-      expect(translations()).toEqual([`EN:${text}`]);
-    },
-  );
+  it('a viewer who writes about saying hello is still translated', async () => {
+    document.body.innerHTML = youtubeChat(messageRow('il nous a dit bonjour hier', '@viewer-one'));
+    run();
+    await flush();
+    expect(translations()).toEqual(['EN:il nous a dit bonjour hier']);
+  });
+
+  it('a Super Chat is translated under its message', async () => {
+    document.body.innerHTML = youtubeChat(paidRow('merci beaucoup pour le direct', '@viewer-two'));
+    run();
+    await flush();
+    expect(translations()).toEqual(['EN:merci beaucoup pour le direct']);
+    expect(document.querySelector('.kt-translation')?.closest('#header')).toBeNull();
+  });
 });
 
-// YouTube masks most of a name (星*****): two viewers can show the very same mask.
-describe('the same line from five masked viewers', () => {
+describe('the same line from five viewers', () => {
   it('is asked once and shown under all five', async () => {
-    document.body.innerHTML = youtubeChat(messageRow('大家晚上好呀朋友们', '观众甲'));
+    document.body.innerHTML = youtubeChat(messageRow('大家晚上好呀朋友们', '@viewer-one'));
     run();
     await flush();
     const before = translateCalls().length;
     for (let i = 0; i < 5; i++) {
-      rowsHolder().insertAdjacentHTML('beforeend', messageRow('这个游戏我也玩过的', '用*****'));
+      rowsHolder().insertAdjacentHTML('beforeend', messageRow('这个游戏我也玩过的', `@viewer-${i}`));
       await flush();
     }
     expect(translateCalls().length - before).toBe(1);

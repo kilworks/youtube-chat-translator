@@ -1,6 +1,12 @@
 export const EXT_NAME = 'Chat Translator for YouTube';
 export const EXT_PREFIX = '[YouTubeChatTranslator]';
 
+/**
+ * The tabs a chat can be in. The content script matches the chat documents only, but in the
+ * watch page the chat is an iframe: the tab's own address is the watch page's.
+ */
+export const YOUTUBE_TABS = ['https://www.youtube.com/*'];
+
 export const PROVIDER_ENDPOINTS = {
   google: 'https://translate.googleapis.com/translate_a/single',
   deeplFree: 'https://api-free.deepl.com/v2/translate',

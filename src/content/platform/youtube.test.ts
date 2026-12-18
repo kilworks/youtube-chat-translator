@@ -1,27 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { channelFromPath, PLATFORM_NAME } from './youtube';
+import { afterEach } from 'vitest';
+import { channelFromUrl, currentChannel, isReplayPage, PLATFORM_NAME } from './youtube';
 import { detectExtensions } from './detect';
 
-describe('channelFromPath', () => {
-  it('reads the room id of a live page', () => {
-    expect(channelFromPath('/100000000001')).toBe('100000000001');
-    expect(channelFromPath('/100000000001/')).toBe('100000000001');
+describe('channelFromUrl', () => {
+  it('names a live by its video id, from every address a live or its chat has', () => {
+    expect(channelFromUrl('https://www.youtube.com/watch?v=jfKfPfyJRdk')).toBe('jfKfPfyJRdk');
+    expect(channelFromUrl('https://www.youtube.com/watch?v=jfKfPfyJRdk&t=30s')).toBe('jfKfPfyJRdk');
+    expect(channelFromUrl('https://www.youtube.com/live/jfKfPfyJRdk?si=x')).toBe('jfKfPfyJRdk');
+    expect(channelFromUrl('https://www.youtube.com/live_chat?is_popout=1&v=Zh-GjxsMfHs')).toBe('Zh-GjxsMfHs');
+    expect(channelFromUrl('https://www.youtube.com/live_chat_replay?v=EvQsm3loY4I')).toBe('EvQsm3loY4I');
   });
 
-  // Only numeric rooms were seen (recon 2026-12-14); a named one is not ruled out, and the
-  // shared tests (sister.txt) key a channel by a word.
-  it('reads a room named by a word as well', () => {
-    expect(channelFromPath('/chaine')).toBe('chaine');
-    expect(channelFromPath('/some_room')).toBe('some_room');
+  it('keeps a chat without a video id under one shared key', () => {
+    expect(channelFromUrl('https://www.youtube.com/live_chat?continuation=0ofMyAOEARpeQ2lr')).toBe('live');
+    expect(channelFromUrl('https://www.youtube.com/live_chat_replay?continuation=op2w0wRy')).toBe('live');
   });
 
-  it('names no room on the home page, a category or a search', () => {
-    expect(channelFromPath('/')).toBeUndefined();
-    expect(channelFromPath('')).toBeUndefined();
-    expect(channelFromPath('/search')).toBeUndefined();
-    expect(channelFromPath('/category/1_2_3_4')).toBeUndefined();
-    expect(channelFromPath('/search/abc')).toBeUndefined();
-    expect(channelFromPath('/100000000001/extra')).toBeUndefined();
+  it('names nothing off a live', () => {
+    expect(channelFromUrl('https://www.youtube.com/')).toBeUndefined();
+    expect(channelFromUrl('https://www.youtube.com/results?search_query=x')).toBeUndefined();
+    expect(channelFromUrl('https://www.youtube.com/@someone/streams')).toBeUndefined();
+    expect(channelFromUrl('https://www.youtube.com/watch?v=short')).toBeUndefined();
+    expect(channelFromUrl('not a url')).toBeUndefined();
+  });
+});
+
+describe('the chat document', () => {
+  afterEach(() => history.replaceState(null, '', '/'));
+
+  it('takes the live from its own address in the pop-out chat', () => {
+    history.replaceState(null, '', '/live_chat?is_popout=1&v=Zh-GjxsMfHs');
+    expect(currentChannel()).toBe('Zh-GjxsMfHs');
+    expect(isReplayPage()).toBe(false);
+  });
+
+  it('knows a recorded chat by its path', () => {
+    history.replaceState(null, '', '/live_chat_replay?continuation=op2w0wRy');
+    expect(isReplayPage()).toBe(true);
   });
 });
 

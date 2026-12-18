@@ -48,3 +48,4 @@ node_modules/
 # Snapshot and captures of the live tool (test/e2e/youtube_live.py).
 .agent/RECON/live/
 __pycache__/
+.vitest/

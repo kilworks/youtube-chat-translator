@@ -68,7 +68,7 @@ vi.mock('./stats', () => ({
 type Listener = (msg: RuntimeMessage, sender: chrome.runtime.MessageSender, reply: (r: RuntimeResponse) => void) => unknown;
 
 const EXT = 'chrome-extension://abcdefghijklmnop/';
-const YOUTUBE_TAB: chrome.runtime.MessageSender = { tab: { id: 1 } as chrome.tabs.Tab, url: 'https://www.youtube.com/100000000001' };
+const YOUTUBE_TAB: chrome.runtime.MessageSender = { tab: { id: 1 } as chrome.tabs.Tab, url: 'https://www.youtube.com/watch?v=kTestLive01' };
 const OPTIONS_PAGE: chrome.runtime.MessageSender = { url: `${EXT}src/options/index.html` };
 
 async function loadWorker(

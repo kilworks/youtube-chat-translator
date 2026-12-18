@@ -157,7 +157,7 @@ describe('small sets are shown as choices, not dropdowns', () => {
     const onPatch = vi.fn();
     const root = mount({ accent: 'kick' }, onPatch);
     const swatches = [...group(root, 'Accent colour')!.querySelectorAll<HTMLElement>('[role=radio]')];
-    expect(swatches.map((s) => s.getAttribute('aria-label'))).toEqual(['YouTube', 'Violet', 'Green', 'Amber']);
+    expect(swatches.map((s) => s.getAttribute('aria-label'))).toEqual(['Cyan', 'Violet', 'Green', 'Amber']);
     swatches[2]!.click();
     expect(onPatch).toHaveBeenCalledWith({ accent: 'green' });
   });

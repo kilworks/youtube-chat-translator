@@ -375,25 +375,25 @@ describe('injector artifacts', () => {
     // A forgotten allowlist left the bar reading "Translating" over a chat
     // where no line was translated.
     it('says when a channel list keeps this channel out, and where to change it', () => {
-      history.pushState(null, '', '/100000000001');
+      history.pushState(null, '', '/live_chat?is_popout=1&v=kTestLive01');
       try {
         const host = twoPanels();
-        mountFloatingBar(host, { ...defaultSettings(), enabled: true, whitelistChannels: ['222222222222'] }, barHandlers());
+        mountFloatingBar(host, { ...defaultSettings(), enabled: true, whitelistChannels: ['kTestLive02'] }, barHandlers());
         const label = document.querySelectorAll('#kt-floating-bar')[1]!.querySelector<HTMLElement>('.kt-float-label')!;
         expect(label.textContent).toBe('Not translated here');
         expect(label.title).toContain('not on your allowed list');
         // Control: the same bar on an allowed channel says it translates.
-        updateFloatingBar({ ...defaultSettings(), enabled: true, whitelistChannels: ['100000000001'] });
+        updateFloatingBar({ ...defaultSettings(), enabled: true, whitelistChannels: ['kTestLive01'] });
         expect(label.textContent).toBe('Translating');
       } finally {
         history.pushState(null, '', '/');
       }
     });
 
-    // A YouTube room resolves to its numeric id, with or without a trailing slash.
+    // A chat resolves to its live's video id, recorded or live.
     it.each([
-      ['/100000000001', '100000000001'],
-      ['/100000000001/', '100000000001'],
+      ['/live_chat?is_popout=1&v=kTestLive01', 'kTestLive01'],
+      ['/live_chat_replay?v=kTestLive01', 'kTestLive01'],
     ])('says a blocked channel is not translated on %s', (route, key) => {
       history.pushState(null, '', route);
       try {
@@ -402,7 +402,7 @@ describe('injector artifacts', () => {
         const label = document.querySelectorAll('#kt-floating-bar')[1]!.querySelector<HTMLElement>('.kt-float-label')!;
         expect(label.textContent).toBe('Not translated here');
         // Control: another channel's key on the list leaves this one translating.
-        updateFloatingBar({ ...defaultSettings(), enabled: true, blacklistChannels: ['222222222222'] });
+        updateFloatingBar({ ...defaultSettings(), enabled: true, blacklistChannels: ['kTestLive02'] });
         expect(label.textContent).toBe('Translating');
       } finally {
         history.pushState(null, '', '/');
@@ -732,7 +732,7 @@ describe('injector artifacts', () => {
       }
       expect(rule).not.toContain('~ .kt-translation');
       // The original is YouTube's text runs; the emoji images beside them stay.
-      expect(rule).toContain('.webcast-chatroom___content-with-emoji-text');
+      expect(rule).toContain('#message');
       expect(rule).not.toContain('data-a-target');
     });
 
@@ -843,7 +843,7 @@ describe('the rules that reach the message text', () => {
     const rules = injectCss.split('\n').filter((l) => l.includes('div:has(') || l.includes('[data-kt-tr]:has('));
     expect(rules.length, 'no rule reaches the message text').toBeGreaterThan(0);
     for (const rule of rules) {
-      expect(rule, `this rule misses YouTube: ${rule.trim()}`).toContain('.webcast-chatroom___content-with-emoji-text');
+      expect(rule, `this rule misses YouTube: ${rule.trim()}`).toContain('#message');
       expect(rule).not.toMatch(/data-a-target|text-token|seventv/);
     }
   });
@@ -1134,7 +1134,7 @@ describe('floating bar, language filter', () => {
   it('leaves a paused bar saying it is off', () => {
     showLangBlocked(5);
     document.body.innerHTML = youtubeChat('');
-    const panel = document.querySelector('.webcast-chatroom')!;
+    const panel = document.querySelector('yt-live-chat-renderer')!;
     mountFloatingBar(panel, { ...defaultSettings(), enabled: false }, {
       onToggle: () => {}, onTargetLang: () => {}, onOpenOptions: () => {}, onEnableLocal: () => {},
     });

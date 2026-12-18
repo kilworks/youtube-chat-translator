@@ -5,7 +5,7 @@ import { youtubeChat, messageRow } from './youtubeFixtures';
 import { mountFloatingBar, unmountFloatingBar } from './injector';
 import { defaultSettings } from '~/shared/settings';
 
-/** Signed in (never seen): the chip goes at the head of the message box row. */
+/** Signed in (box measured 2026-12-18): the chip goes at the head of the message box row. */
 describe('language chip anchoring on YouTube', () => {
   afterEach(() => {
     unmountLangChip();
@@ -15,14 +15,15 @@ describe('language chip anchoring on YouTube', () => {
   it('takes the row of the message box', () => {
     document.body.innerHTML = youtubeChat(messageRow('hola'), { composer: true });
     const row = findComposerRow(findComposer()!);
-    expect(row.classList.contains('webcast-chatroom___input-container')).toBe(true);
+    expect(row.id).toBe('top');
+    expect(row.parentElement?.closest('yt-live-chat-message-input-renderer')).not.toBeNull();
   });
 
   it('mounts the chip at the head of that bar, outside the message box', () => {
     document.body.innerHTML = youtubeChat(messageRow('hola'), { composer: true });
     mountLangChip(findComposer()!, { mode: 'pinned', code: 'ja', favorites: ['ja'] }, { onPick: () => undefined, onAuto: () => undefined });
     const host = document.querySelector('.kt-chip-host')!;
-    expect(host.parentElement?.classList.contains('webcast-chatroom___input-container')).toBe(true);
+    expect(host.parentElement?.id).toBe('top');
     expect(host.parentElement?.firstElementChild).toBe(host);
   });
 });
@@ -40,7 +41,7 @@ describe('changing the reading language without an account', () => {
 
   it('opens the language list from the one bar of the chat and reports the pick', () => {
     document.body.innerHTML = youtubeChat(messageRow('hola'));
-    const panel = document.querySelector('.webcast-chatroom')!;
+    const panel = document.querySelector('yt-live-chat-renderer')!;
     const onTargetLang = vi.fn();
     const handlers = { onToggle: vi.fn(), onTargetLang, onOpenOptions: vi.fn(), onEnableLocal: vi.fn(), onUsageAnswer: vi.fn() };
     mountFloatingBar(panel, defaultSettings(), handlers);

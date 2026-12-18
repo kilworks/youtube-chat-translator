@@ -4,7 +4,7 @@ import { youtubeChat, messageRow } from './youtubeFixtures';
 
 /** The list holding rows: the one the observer binds. */
 const boundList = (): Element =>
-  [...document.querySelectorAll('.webcast-chatroom___list')].find((l) => l.querySelector('.webcast-chatroom___item'))!;
+  [...document.querySelectorAll('yt-live-chat-item-list-renderer #item-scroller')].find((l) => l.querySelector('yt-live-chat-text-message-renderer'))!;
 
 interface Recorded {
   disconnected: boolean;
@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 describe('a row whose contents change in place', () => {
-  // A virtual list can fill a row node with another message where it stands. The row is then the mutation TARGET and never an added
+  // A site can fill a row node with another message where it stands. The row is then the mutation TARGET and never an added
   // node, so collecting candidates from added nodes alone walks straight past it.
   it('is delivered again', () => {
     const seen: string[] = [];
@@ -62,8 +62,8 @@ describe('a row whose contents change in place', () => {
     seen.length = 0;
 
     const liste = boundList();
-    const row = liste.querySelector('.webcast-chatroom___item')!;
-    const body = row.querySelector('.webcast-chatroom___content-with-emoji-text')!;
+    const row = liste.querySelector('yt-live-chat-text-message-renderer')!;
+    const body = row.querySelector('#message')!;
     body.textContent = 'otro mensaje distinto';
 
     const rec = created.find((r) => r.target === liste);
@@ -98,8 +98,8 @@ describe('a new line', () => {
   });
 });
 
-// The virtual list unmounts rows that scroll away and mounts them again in new nodes: the
-// line drawn again must get its translation back, not be skipped as already seen.
+// A line drawn again in a new node, whatever the reason: the line drawn again must
+// get its translation back, not be skipped as already seen.
 describe('a line drawn again in a new node', () => {
   it('is delivered again', () => {
     document.body.innerHTML = youtubeChat(messageRow('hola', 'ana'));
@@ -110,7 +110,7 @@ describe('a line drawn again in a new node', () => {
     const holder = document.createElement('div');
     holder.innerHTML = messageRow('hola', 'ana');
     const again = holder.firstElementChild!;
-    const old = liste.querySelector('[data-index]')!;
+    const old = liste.querySelector('yt-live-chat-text-message-renderer')!;
     old.parentElement!.replaceChild(again, old);
     created.find((r) => r.target === liste)!.cb!(
       [{ type: 'childList', target: liste, addedNodes: [again] } as unknown as MutationRecord],
@@ -250,7 +250,7 @@ describe('class changes', () => {
     const liste = boundList();
     const rec = created.find((r) => r.target === liste)!;
     expect(rec.options[0]).toEqual({ childList: true, characterData: true, subtree: true });
-    const row = liste.querySelector('.webcast-chatroom___item')!;
+    const row = liste.querySelector('yt-live-chat-text-message-renderer')!;
     expect(rec.targets).toEqual([liste, row]);
     expect(rec.options.slice(1).every((o) => (o as { subtree?: boolean }).subtree !== true)).toBe(true);
     obs.stop();
@@ -315,7 +315,7 @@ describe('a translation removed by the site', () => {
     const obs = new ChatObserver(() => undefined);
     obs.start();
     const cb = created.find((c) => c.cb)?.cb;
-    const host = boundList().querySelector('.webcast-chatroom___item-wrapper')!;
+    const host = boundList().querySelector('#content')!;
     host.setAttribute('data-kt-tr', 'block');
     host.insertAdjacentHTML('beforeend', '<div class="kt-translation">x</div>');
     const gone = document.createElement('div');

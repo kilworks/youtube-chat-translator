@@ -1,18 +1,16 @@
 () => {
-  // Names are masked before a capture goes anywhere. Leaves only: a name is a span with no child.
-  const SAID = '(?:来了|为主播点赞了|关注了|推荐.*|点赞.*|送出.*)';
-  const ONLY_SAID = new RegExp('^[：:]?\\s*' + SAID + '$');
-  const NAME_SAID = new RegExp('^(.+?)\\s*[：:]\\s*(' + SAID + ')$|^(.+?)\\s+(' + SAID + ')$');
-  const NOTICE = '.webcast-chatroom___bottom-message, .webcast-chatroom___bottom_message';
-  for (const s of document.querySelectorAll('.webcast-chatroom span, .webcast-chatroom a')) {
-    if (s.closest('[class*="kt-"]') || s.children.length) continue;
-    const t = s.textContent.trim();
-    if (!t) continue;
-    const notice = !!s.closest(NOTICE);
-    const m = (notice || /[：:]/.test(t)) && t.match(NAME_SAID);
-    if (m) s.textContent = '*** ' + (m[2] || m[4]);
-    else if (notice) { if (!ONLY_SAID.test(t)) s.textContent = '***'; }
-    else if (/[：:]$/.test(t)) s.textContent = '***：';
-    else if (/^@/.test(t)) s.textContent = '@***';
+  // Names are masked before a capture goes anywhere: authors, then every @handle written in a
+  // message, a translation of ours or an address. Photos are viewers' faces: hidden too.
+  const chat = document.querySelector('yt-live-chat-app');
+  for (const n of chat.querySelectorAll('#author-name')) {
+    for (const t of n.childNodes) if (t.nodeType === 3 && t.nodeValue.trim()) t.nodeValue = '@***';
   }
+  const walk = document.createTreeWalker(chat, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const t = walk.currentNode;
+    if (t.nodeValue.includes('@')) t.nodeValue = t.nodeValue.replace(/@[^\s@,:;!?]+/g, '@***');
+  }
+  for (const e of chat.querySelectorAll('yt-img-shadow')) e.style.visibility = 'hidden';
+  // The ticker names the Super Chat authors without an @.
+  for (const e of chat.querySelectorAll('yt-live-chat-ticker-renderer')) e.style.display = 'none';
 }

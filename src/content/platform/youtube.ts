@@ -1,88 +1,119 @@
 /**
- * YouTube web live (`www.youtube.com/<room id>`): every selector the content script reads.
+ * YouTube live chat (`www.youtube.com/live_chat` and `/live_chat_replay`): every selector the
+ * content script reads.
  *
- * Seen signed out on real rooms on 2026-12-14.
- * YouTube ships hashed class names (`NkS2Invn`, `v8LY0gZF`...) that change with each build:
- * nothing here may name one. Only the `webcast-chatroom*` classes and the structure are read.
+ * The chat is its own document: an iframe (`#chatframe`) in the watch page, or the page itself
+ * in the pop-out chat. Measured on 2026-12-18 on real lives, signed out (CloakBrowser) and
+ * signed in (the message box): Polymer elements in the light DOM, no shadow root, ids that
+ * YouTube itself keys its styles on. No class name is read: YouTube's are `style-scope` noise.
  */
 
 export const PLATFORM_NAME = 'YouTube';
 
-/** The chat list: a virtual list, rows absolutely placed inside it, each under a `[data-index]`. */
-export const LIST_SELECTORS = ['.webcast-chatroom___list'] as const;
+/** The scroller: rows live in `#items` below it, YouTube keeps the newest at its bottom. */
+export const LIST_SELECTORS = ['yt-live-chat-item-list-renderer #item-scroller'] as const;
 
 /**
- * A viewer's message. The like and arrival notices carry the same item class plus
- * `___bottom_message` and are left out: they are YouTube's own words, not a viewer's.
+ * A viewer's line: a message, or a Super Chat, whose text is the viewer's own. Left out by
+ * their tag: membership cards, Super Stickers, YouTube's engagement notices (chat rules,
+ * subscribers-only mode) and the placeholders of lines still loading.
  */
-export const ROW_SELECTOR = '.webcast-chatroom___item:not(.webcast-chatroom___bottom_message)';
+export const ROW_SELECTOR = 'yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer';
 
-/** YouTube live has no replay chat. */
+/** Rows draw the same in a recorded chat: the document says it, see `isReplayPage`. */
 export const REPLAY_ROW_SELECTOR = ':not(*)';
 
-/** The text runs of a message body; emoji are images beside them and stay out. */
-export const TEXT_SELECTOR = '.webcast-chatroom___content-with-emoji-text, [data-a-target="chat-message-text"]';
+/** A recorded chat played back with its video (`/live_chat_replay`): seeking brings lines back. */
+export function isReplayPage(): boolean {
+  return location.pathname.startsWith('/live_chat_replay');
+}
 
 /**
- * Notices YouTube draws exactly like a viewer's message (recon2: a follow), so only the whole
- * text tells them apart. 来了 ("arrived") is left out: viewers type it themselves. A gift
- * (送出, never seen) must carry a count: viewers also start a sentence with that word.
+ * The body: text nodes beside emoji images (`img.emoji`), which have no text and stay out. The
+ * Twitch marker is for the tests shared with the sister extensions; YouTube never draws it.
  */
-export const NOTICE_TEXT = /^(?:关注了|为主播点赞了|送出了?(?:\s*\d+\s*个.{0,12}|.{1,12}?\s*[xX×]\s*\d+))$/;
+export const TEXT_SELECTOR = '#message, [data-a-target="chat-message-text"]';
 
-/** No deletion mark was seen in the recon of 2026-12-14. */
+/**
+ * Lines YouTube writes itself into a viewer's row: the "say hi" greeting is drawn exactly like a
+ * message, in the reader's YouTube language. Measured in English and French (2026-12-18).
+ */
+export const NOTICE_TEXT = /^(?:said hi|a dit bonjour)$/;
+
+/** No deletion was seen during the recon of 2026-12-18. */
 export const DELETED_SELECTOR = ':not(*)';
 
-/** No attribute carries the author: the name is read from the structure (selectors.ts). */
+/** No attribute carries the author: the name is the text of `#author-name` (selectors.ts). */
 export const USERNAME_ATTRS = [] as const;
-export const USERNAME_SELECTORS = [] as const;
+export const USERNAME_SELECTORS = ['#author-name'] as const;
 
-/** Both text and emoji runs: the block that holds them follows the name. */
-export const BODY_PART_SELECTOR = `${TEXT_SELECTOR}, .webcast-chatroom___content-with-emoji-emoji`;
-
-/**
- * The block inside the wrapper, which lays the name and the body out as inline runs: a
- * translation put after that block could not share their line. Its own class is hashed.
- */
-export const INJECTION_TARGETS = ['.webcast-chatroom___item-wrapper > div', '.webcast-chatroom___item-wrapper'] as const;
-
-/** The chat column: header tabs, the list, and the message box or the sign-in notice. */
-export const CHAT_PANEL_SELECTOR = '.webcast-chatroom';
-
-/** The editable block itself, `plaintext-only` included; never the emoji search, an `input`. */
-const EDITABLE = '[contenteditable]:not([contenteditable="false"])';
+export const BODY_PART_SELECTOR = TEXT_SELECTOR;
 
 /**
- * The message box of a signed-in viewer. Never seen: writing needs a YouTube account
- * Community userscripts disagree on its shape (a textarea, YouTube's own
- * `zone-container` editor, Slate) and on its place, so each shape is looked for in each
- * place, the narrowest first.
+ * `#content` holds timestamp, name and message as inline runs in a message row, and the
+ * message block in a Super Chat: a translation appended there sits right under the message.
  */
-export const COMPOSE_SELECTORS = [
-  'textarea.webcast-chatroom___textarea',
-  `.webcast-chatroom___textarea${EDITABLE}`,
-  ...[
-    '.webcast-chatroom___textarea',
-    '.webcast-chatroom___input-container',
-    '#chatInput',
-    '.webcast-chatroom',
-    '[data-e2e="live-chatting"]',
-  ].flatMap((place) => [`${place} textarea`, `${place} ${EDITABLE}`]),
-];
+export const INJECTION_TARGETS = ['#content'] as const;
 
-/** The row of the message box, where the language chip sits. Drawn for a signed-in viewer only. */
-export const ACTION_BAR_SELECTOR = '.webcast-chatroom___input-container';
-
-
-/** Site sections that sit where a room id would. */
-const NOT_A_ROOM = new Set(['search', 'category']);
+/** The chat document's own root: header, list, ticker and the message box. */
+export const CHAT_PANEL_SELECTOR = 'yt-live-chat-renderer';
 
 /**
- * The room of a live page, `/100000000001`: a single path segment. Only numeric rooms were
- * seen (recon 2026-12-14), a room named by a word is not ruled out, so a word is read too.
+ * The message box of a signed-in viewer (measured signed in on 2026-12-18): an editable div
+ * inside YouTube's input field element. Signed out, or in a members-only or subscribers-only
+ * chat, YouTube draws no box at all.
  */
-export function channelFromPath(pathname: string): string | undefined {
-  const parts = pathname.split('/').filter(Boolean);
-  const room = parts.length === 1 ? parts[0] : undefined;
-  return room && /^\w+$/.test(room) && !NOT_A_ROOM.has(room) ? room : undefined;
+export const COMPOSE_SELECTORS = ['yt-live-chat-text-input-field-renderer #input[contenteditable]:not([contenteditable="false"])'];
+
+/** The row of the message box (avatar, field, emoji button), where the language chip sits. */
+export const ACTION_BAR_SELECTOR = 'yt-live-chat-message-input-renderer #top';
+
+const VIDEO_ID = /^[\w-]{11}$/;
+
+/**
+ * The live a page belongs to, keyed by its video id: `/watch?v=`, `/live/<id>`, and the chat
+ * documents, which carry `v` in the pop-out. Inside the watch page the chat iframe's address
+ * holds only an opaque `continuation`: its parent page is asked (`pageHref`).
+ * A chat whose live cannot be named still translates, under one shared key.
+ */
+export function channelFromUrl(href: string): string | undefined {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return undefined;
+  }
+  const parts = url.pathname.split('/').filter(Boolean);
+  const v = url.searchParams.get('v') ?? '';
+  if (parts[0] === 'watch' && VIDEO_ID.test(v)) return v;
+  if (parts[0] === 'live' && parts[1] && VIDEO_ID.test(parts[1])) return parts[1];
+  if (parts[0] === 'live_chat' || parts[0] === 'live_chat_replay') return VIDEO_ID.test(v) ? v : 'live';
+  return undefined;
+}
+
+/**
+ * The address that names the live: the chat document's own when it carries `v`, else its parent
+ * page's (same origin inside YouTube). A chat embedded on another site keeps its own.
+ */
+export function pageHref(): string {
+  if (new URLSearchParams(location.search).has('v')) return location.href;
+  try {
+    return window.top?.location.href ?? location.href;
+  } catch {
+    return location.href;
+  }
+}
+
+/**
+ * The chat itself, in the watch page's iframe or the pop-out. The script also lands in the watch
+ * page when it is injected again after an update (every frame of a YouTube tab): it stays idle there.
+ */
+export function isChatDocument(): boolean {
+  return /^\/live_chat(?:_replay)?\/?$/.test(location.pathname);
+}
+
+/** The live this chat document belongs to, or the shared key of a chat that cannot name it. */
+export function currentChannel(): string | undefined {
+  if (!isChatDocument()) return undefined;
+  return channelFromUrl(pageHref()) ?? channelFromUrl(location.href);
 }

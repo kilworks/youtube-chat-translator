@@ -47,7 +47,7 @@ function stubTab(waiting: boolean | 'none', setAnswer = false): void {
       getURL: (p: string) => `ext://${p}`,
     },
     tabs: {
-      query: vi.fn(async () => [{ url: 'https://www.youtube.com/100000000001', id: 7 }]),
+      query: vi.fn(async () => [{ url: 'https://www.youtube.com/watch?v=kTestLive01', id: 7 }]),
       sendMessage,
       create: vi.fn(),
     },

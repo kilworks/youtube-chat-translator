@@ -13,7 +13,7 @@ import { CHAT_PANEL_SELECTOR, findChatPanel } from './selectors';
 import { msg } from './msg';
 import { EXT_NAME } from '~/shared/constants';
 import { channelBlockedBy } from './filters';
-import { channelFromPath as extractChannelSlug } from './platform';
+import { currentChannel } from './platform';
 
 const STYLE_ID = 'kt-inject-style';
 const TRANS_CLASS = 'kt-translation';
@@ -806,7 +806,7 @@ function paintLangFilter(bar: HTMLElement): void {
 }
 
 function blockedHere(settings: Settings): Blocked | null {
-  const channel = extractChannelSlug(location.pathname);
+  const channel = currentChannel();
   return (channel && channelBlockedBy(settings, channel)) || null;
 }
 

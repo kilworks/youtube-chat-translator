@@ -194,8 +194,8 @@
    scroller recycled without one shows its own text again with nothing to undo.
    Keying on the element that HOLDS the translation, rather than on a sibling of
    the text, also reaches a reply, where Kick wraps the message one level deeper
-   than a plain line. On YouTube the words are `.webcast-chatroom___content-with-emoji-text`
-   runs and the emoji are images beside them, so the images stay as they are.
+   than a plain line. On YouTube the words are text nodes of `#message` and the
+   emoji are images beside them, so the images stay as they are.
 
    The words go, the emotes stay. This was `display: none` on the whole span,
    and selectors.ts says in its own words what that costs: Kick renders custom
@@ -231,17 +231,17 @@
    `[data-kt-tr]` now, a stamp inject() puts on the node it writes into, so `:has()` is tried
    on the few nodes that carry a translation and on no other. The `:has` stays, so a stale
    stamp (the site took the translation out of the node) hides nothing. */
-.kt-hide-original [data-kt-tr]:has(> .kt-translation) .webcast-chatroom___content-with-emoji-text,
-.kt-hide-original [data-kt-tr]:has(> .kt-translation-inline) .webcast-chatroom___content-with-emoji-text,
-html[data-kt-display='replace'] div:has(> .kt-translation-replace) .webcast-chatroom___content-with-emoji-text {
+.kt-hide-original [data-kt-tr]:has(> .kt-translation) #message,
+.kt-hide-original [data-kt-tr]:has(> .kt-translation-inline) #message,
+html[data-kt-display='replace'] div:has(> .kt-translation-replace) #message {
   font-size: 0;
   line-height: 0;
   letter-spacing: 0;
   word-spacing: 0;
 }
-.kt-hide-original [data-kt-tr]:has(> .kt-translation) .webcast-chatroom___content-with-emoji-text :is(img, svg, video),
-.kt-hide-original [data-kt-tr]:has(> .kt-translation-inline) .webcast-chatroom___content-with-emoji-text :is(img, svg, video),
-html[data-kt-display='replace'] div:has(> .kt-translation-replace) .webcast-chatroom___content-with-emoji-text :is(img, svg, video) {
+.kt-hide-original [data-kt-tr]:has(> .kt-translation) #message :is(img, svg, video),
+.kt-hide-original [data-kt-tr]:has(> .kt-translation-inline) #message :is(img, svg, video),
+html[data-kt-display='replace'] div:has(> .kt-translation-replace) #message :is(img, svg, video) {
   font-size: 1rem;
   line-height: normal;
 }

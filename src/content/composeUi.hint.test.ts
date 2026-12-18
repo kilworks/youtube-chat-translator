@@ -46,7 +46,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 async function mounted() {
   const ui = await import('./composeUi');
   document.body.innerHTML = youtubeChat('', { composer: true });
-  document.querySelector('.webcast-chatroom___textarea')!.classList.add('composer');
+  document.querySelector('yt-live-chat-text-input-field-renderer #input')!.classList.add('composer');
   const composer = document.querySelector<HTMLElement>('.composer')!;
   ui.mountComposePreview(composer, 'en', { onInsert: () => {} });
   await flush();

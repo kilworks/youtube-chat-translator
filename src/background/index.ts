@@ -10,7 +10,7 @@ import { TranslationCoalescer } from './coalescer';
 import { anyProviderReady, getProviderStatus } from './translator';
 import { armKeepalive, installKeepalive, listenKeepalive, onLastTabGone } from './keepalive';
 import { getUpdateStatus, installUpdateCheck } from './updateChecker';
-import { DEEPL_USAGE_FREE, DEEPL_USAGE_PRO, MAX_TEXT_LENGTH } from '~/shared/constants';
+import { DEEPL_USAGE_FREE, DEEPL_USAGE_PRO, MAX_TEXT_LENGTH, YOUTUBE_TABS } from '~/shared/constants';
 import { getSemanticOverride } from '~/shared/transliterationGuard';
 import { writeToYouTubeComposer } from './youtubeWrite';
 import { getHint, setHint } from './memo';
@@ -465,10 +465,11 @@ chrome.runtime.onInstalled.addListener(() => {
  */
 async function reinjecterOngletsOuverts(): Promise<void> {
   const [cs] = chrome.runtime.getManifest().content_scripts ?? [];
-  if (!cs?.js?.length || !cs.matches?.length) return;
-  const tabs = await chrome.tabs.query({ url: cs.matches }).catch(() => []);
+  if (!cs?.js?.length) return;
+  // Every frame: the chat is an iframe of the watch page. The script stays idle outside a chat.
+  const tabs = await chrome.tabs.query({ url: YOUTUBE_TABS }).catch(() => []);
   for (const tab of tabs) {
     if (tab.id === undefined || tab.discarded) continue;
-    void chrome.scripting.executeScript({ target: { tabId: tab.id }, files: cs.js }).catch(() => undefined);
+    void chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: cs.js }).catch(() => undefined);
   }
 }

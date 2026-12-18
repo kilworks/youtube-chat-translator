@@ -34,7 +34,7 @@ vi.mock('./pipeline', () => ({
 }));
 
 const rangee = (texte: string, i: number): string => messageRow(texte, `pseudo${i}`);
-const liste = (): Element => document.querySelector('.webcast-chatroom___list')!;
+const liste = (): Element => document.querySelector('yt-live-chat-item-list-renderer #items')!;
 const attendre = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 async function injecter(copie: string): Promise<void> {
@@ -59,7 +59,7 @@ afterEach(() => {
 
 describe('a tab that is hidden and paused', () => {
   it('stops reading the chat, and takes in what came meanwhile when it is shown again', async () => {
-    page('/kt_cache');
+    page('/live_chat?is_popout=1&v=kt_cache001');
     await injecter('a');
     recues.length = 0;
     const masque = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
@@ -77,7 +77,7 @@ describe('a tab that is hidden and paused', () => {
 
 describe('a copy that was replaced', () => {
   it('takes its document listeners with it', async () => {
-    page('/kt_vie');
+    page('/live_chat?is_popout=1&v=kt_vie00001');
     const signaux: AbortSignal[] = [];
     const add = document.addEventListener.bind(document);
     vi.spyOn(document, 'addEventListener').mockImplementation(((type: string, fn: EventListener, opt?: AddEventListenerOptions) => {
@@ -110,7 +110,7 @@ describe('a page with no chat', () => {
     document.body.innerHTML = '<main>home</main>';
     await injecter('accueil');
     expect(document.querySelector('style#kt-inject-style')).toBeNull();
-    page('/kt_style');
+    page('/live_chat?is_popout=1&v=kt_style001');
     await injecter('chaine');
     expect(document.querySelector('style#kt-inject-style')).not.toBeNull();
   });

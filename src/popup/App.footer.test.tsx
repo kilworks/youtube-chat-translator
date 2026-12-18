@@ -44,7 +44,7 @@ beforeEach(() => {
   asked = true;
   vi.stubGlobal('chrome', {
     runtime: { getManifest: () => ({ version: '1.0.0' }), openOptionsPage: vi.fn() },
-    tabs: { query: vi.fn(async () => [{ url: 'https://www.youtube.com/100000000001' }]) },
+    tabs: { query: vi.fn(async () => [{ url: 'https://www.youtube.com/watch?v=kTestLive01' }]) },
   });
 });
 afterEach(() => {

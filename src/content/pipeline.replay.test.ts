@@ -12,7 +12,7 @@ it('a line repeated by its author in a live row is not asked again', async () =>
   const pipeline = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false });
   const line = async (id: string) => {
     const rowElement = document.createElement('div');
-    rowElement.className = 'webcast-chatroom___item';
+    rowElement.id = 'ChwKGkNLdGVzdHJvd000001';
     const injectionTarget = rowElement.appendChild(document.createElement('div'));
     const words = injectionTarget.appendChild(document.createElement('span'));
     words.setAttribute('data-a-target', 'chat-message-text');

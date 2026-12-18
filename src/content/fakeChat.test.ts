@@ -41,12 +41,12 @@ function loadFakeChat(): FakeChat {
   return api;
 }
 
-const ROWS = '.webcast-chatroom___item';
+const ROWS = 'yt-live-chat-text-message-renderer';
 
 beforeEach(() => {
   // One real-shaped row, because findChatContainer only accepts a container that
   // already holds one. That is deliberate in the extension and it applies here.
-  document.body.innerHTML = youtubeChat(messageRow('hello', 'someone'));
+  document.body.innerHTML = youtubeChat(messageRow('hello', '@someone'));
 });
 
 describe('the synthetic Cantonese chat', () => {
@@ -69,7 +69,7 @@ describe('the synthetic Cantonese chat', () => {
     expect(extractUsername(row)).toBeTruthy();
     // Not the row itself: the translation has to land inside the message container.
     expect(pickInjectionTarget(row)).not.toBe(row);
-    expect(pickInjectionTarget(row).parentElement?.className).toContain('webcast-chatroom___item-wrapper');
+    expect(pickInjectionTarget(row).id).toBe('content');
   });
 
   it('appends a new node per line', () => {

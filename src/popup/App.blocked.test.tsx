@@ -45,8 +45,8 @@ describe('popup, blocked room on a YouTube live', () => {
   });
 
   it.each([
-    ['https://www.youtube.com/100000000001', '100000000001'],
-    ['https://www.youtube.com/100000000001?enter_from_merge=web_live', '100000000001'],
+    ['https://www.youtube.com/watch?v=kTestLive01', 'kTestLive01'],
+    ['https://www.youtube.com/watch?v=kTestLive01&t=30s', 'kTestLive01'],
   ])('shows the card on %s', async (url, key) => {
     settings = { ...defaultSettings(), enabled: true, usageStatsAsked: true, blacklistChannels: [key] };
     stubTab(url);
@@ -55,8 +55,8 @@ describe('popup, blocked room on a YouTube live', () => {
 
   // Control: the same routes with another channel on the list show no card.
   it.each([
-    'https://www.youtube.com/100000000001',
-    'https://www.youtube.com/100000000001?enter_from_merge=web_live',
+    'https://www.youtube.com/watch?v=kTestLive01',
+    'https://www.youtube.com/watch?v=kTestLive01&t=30s',
   ])('shows no card on %s when another channel is listed', async (url) => {
     settings = { ...defaultSettings(), enabled: true, usageStatsAsked: true, blacklistChannels: ['kt_other'] };
     stubTab(url);
