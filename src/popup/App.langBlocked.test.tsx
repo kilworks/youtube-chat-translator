@@ -58,6 +58,8 @@ describe('popup, language allowlist', () => {
     settings = { ...defaultSettings(), enabled: true, usageStatsAsked: true, sourceLangAllowlist: ['ja'] };
   });
   afterEach(() => {
+    // Unmounted, not only removed: a pending timer would render again without `chrome`.
+    for (const root of document.body.children) render(null, root);
     document.body.innerHTML = '';
     vi.unstubAllGlobals();
   });

@@ -69,6 +69,8 @@ describe('popup, manual start', () => {
     settings = { ...defaultSettings(), enabled: true, usageStatsAsked: true, startMode: 'manual' };
   });
   afterEach(() => {
+    // Unmounted, not only removed: a pending timer would render again without `chrome`.
+    for (const root of document.body.children) render(null, root);
     document.body.innerHTML = '';
     vi.unstubAllGlobals();
   });

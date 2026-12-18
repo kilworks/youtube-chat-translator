@@ -12,6 +12,8 @@ const SISTER_IDS = [
   'douyin-chat-translator', // Douyin, AMO
   'eafomclgcpopmplgmhkhfbdljffolmnf', // Bilibili Chat Translator, Chrome
   'bilibili-chat-translator', // Bilibili, AMO
+  'gadeogiimembkjpkgdbnnokgcabfcohc', // SOOP Chat Translator, Chrome
+  'soop-chat-translator', // SOOP, AMO
 ];
 
 /** The sister listing a value names (an id, a slug or a URL holding one), or null. */

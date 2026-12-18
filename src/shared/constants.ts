@@ -124,9 +124,9 @@ export const GITHUB_REPO = 'kilworks/youtube-chat-translator';
  * review for a single boolean.
  *
  * It held the Kick listing's id once, which would have sent the update notice to Kick's page.
- * Null until this product's own listing exists: a sister's id would send people to the sister's page.
+ * This item was created on 2026-12-18; a sister's id would send people to the sister's page.
  */
-export const CHROME_STORE_ID = null as string | null;
+export const CHROME_STORE_ID = 'fmalmjidgfikhcmgkcoicfgeopcnabhp' as string | null;
 
 /** The Firefox build's id, fixed in manifest.config.ts: every AMO install carries it. */
 export const FIREFOX_ADDON_ID = 'youtube-translator@pkkls.dev';
