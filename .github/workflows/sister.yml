@@ -1,0 +1,31 @@
+name: Sister
+
+# The files listed in sister.txt must match twitch-chat-translator: its branch of the same name when the
+# same fix is pushed there, else its master. Not run on push: master differs while the second PR waits.
+on:
+  pull_request:
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+jobs:
+  shared-files:
+    name: files shared with twitch-chat-translator
+    # Dependabot names its branch the same in both repositories and touches no listed file.
+    if: ${{ !startsWith(github.head_ref, 'dependabot/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare
+        env:
+          BRANCH: ${{ github.head_ref }}
+          SISTER: https://github.com/kilworks/twitch-chat-translator.git
+        run: |
+          ref=master
+          if git ls-remote --exit-code "$SISTER" "refs/heads/$BRANCH" > /dev/null; then ref=$BRANCH; fi
+          git clone --quiet --depth 1 --branch "$ref" "$SISTER" "$RUNNER_TEMP/sister"
+          echo "compared with twitch-chat-translator $ref"
+          node scripts/sister.mjs check "$RUNNER_TEMP/sister"

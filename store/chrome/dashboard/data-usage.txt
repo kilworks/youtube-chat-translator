@@ -1,0 +1,28 @@
+Answer the privacy form as follows.
+
+Personally identifiable information: Yes. If, and only if, the user enters a
+contact e-mail for MyMemory, that address is stored locally and sent to MyMemory
+with the requests made to it. It is never sent anywhere else and is never synced.
+Health information: No.
+Financial and payment information: No.
+Location: No.
+Web history: No. No URL, no room number and no list of pages is collected or sent.
+User activity (clicks, mouse position, scroll): No.
+
+Authentication information: Yes. If, and only if, the user enters a DeepL API
+key, that key is stored locally and sent to DeepL to authenticate their own
+requests. It is never sent anywhere else and is never synced.
+
+Personal communications: Yes. The text of chat messages, and of the draft the
+user types while the compose preview is on, is sent to the first translation
+engine of the user's list, for the sole purpose of translating it. If that engine
+fails, the next one in the list receives the same text. It is sent nowhere else.
+The text and its translation are kept in a cache on the user's own device, for 72
+hours by default (adjustable in the options, where the cache can also be cleared).
+In on-device only mode neither chat text nor drafts are sent.
+
+Website content: Yes, the same chat text described above.
+
+The three certifications all apply: the data is not sold to third parties, it is
+not used or transferred for any purpose unrelated to translating chat, and it is
+not used or transferred to determine creditworthiness or for lending.

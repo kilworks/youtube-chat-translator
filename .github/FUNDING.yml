@@ -1,0 +1,10 @@
+# Adds the "Sponsor" button at the top of the repository page.
+#
+# It only appears once the account is enrolled at github.com/sponsors. Until then
+# GitHub reads this file and renders nothing, which is the harmless failure: no
+# broken link, no dead page, just no button.
+#
+# GitHub takes no commission on sponsorships. Every other platform in this file's
+# schema (ko_fi, buy_me_a_coffee, liberapay, custom) can be added later without
+# removing this one; the button then offers each of them.
+github: [kilworks]

@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, v2-rewrite]
+  pull_request:
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: typecheck + lint + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+      - name: Store clients against fake stores, DOM drift check against fixtures
+        run: node scripts/stores/cws-selftest.mjs && node scripts/stores/amo-selftest.mjs && node scripts/dom-drift-selftest.mjs
+
+  build:
+    name: build (chrome + firefox)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build           # chromium → dist/
+      - run: npm run pack            # → release/…-chromium.zip
+      - run: npm run build:firefox   # rebuild dist/ as the Firefox bundle
+      - run: npm run pack:firefox    # → release/…-firefox.zip
+      # The store texts, checked on every change rather than on release day:
+      # field limits and permissions, then dashes, accents and versions.
+      - run: python3 test/audits/audit_fiche.py
+      - run: node scripts/stores/payloads.mjs "$RUNNER_TEMP/stores"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension-bundles
+          path: |
+            dist/
+            release/
+          retention-days: 14
+
+  # The 41 offline browser gates: the built extension loaded in Chromium, with
+  # every network call routed to a fake. They were run by hand only, and bugs
+  # shipped in the gap. `--headless` passes Chromium's own headless mode, the
+  # one that still loads an MV3 extension and starts its service worker.
+  browser-gates:
+    name: browser gates (Playwright, headless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      # Playwright is not a dependency of the project (see test/e2e/playwright.mjs):
+      # a copy outside the checkout, found through UX_KIT, installed from the
+      # lockfile in .github/uxkit so every package is pinned by hash. Playwright
+      # stays at 1.62.1, the version the gates are run with by hand: 1.56 does not
+      # route requests made by the service worker, so every gate that fakes a
+      # translation engine reached the real one and failed.
+      - name: Install Playwright outside the repository
+        run: |
+          mkdir -p "$RUNNER_TEMP/uxkit"
+          cp .github/uxkit/package.json .github/uxkit/package-lock.json "$RUNNER_TEMP/uxkit/"
+          npm ci --prefix "$RUNNER_TEMP/uxkit" --no-audit --no-fund
+          echo "UX_KIT=$RUNNER_TEMP/uxkit" >> "$GITHUB_ENV"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ hashFiles('.github/uxkit/package-lock.json') }}
+      - run: $UX_KIT/node_modules/.bin/playwright install --with-deps chromium
+      - run: node test/e2e/run-gates.mjs --headless

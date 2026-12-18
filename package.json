@@ -1,0 +1,78 @@
+{
+  "name": "youtube-chat-translator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free live chat translator for YouTube: read any stream's chat in your language. No account, no setup.",
+  "license": "MIT",
+  "author": "kilworks",
+  "homepage": "https://github.com/kilworks/youtube-chat-translator",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kilworks/youtube-chat-translator.git"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b --noEmit && vite build && tsx scripts/bundle-content.ts && tsx scripts/check-strip.ts",
+    "build:firefox": "cross-env BROWSER=firefox vite build && tsx scripts/bundle-content.ts && tsx scripts/check-strip.ts",
+    "build:metrics": "cross-env KT_METRICS=1 npm run build",
+    "build:dev": "cross-env KT_DEV=1 npm run build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,html,json}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage",
+    "icons": "tsx scripts/generate-icons.ts",
+    "pack": "tsx scripts/pack.ts",
+    "metrics": "npm run build:metrics && node test/e2e/metrics-offline.mjs && npm run build",
+    "pack:firefox": "cross-env BROWSER=firefox tsx scripts/pack.ts",
+    "package:all": "npm run build && npm run pack && npm run build:firefox && npm run pack:firefox && npm run build",
+    "release:check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "stores:selftest": "node scripts/stores/cws-selftest.mjs && node scripts/stores/amo-selftest.mjs",
+    "stores:payloads": "node scripts/stores/payloads.mjs",
+    "stores:preflight": "node scripts/stores/preflight.mjs",
+    "stores:verify": "node scripts/stores/verify.mjs",
+    "stores:rank": "node scripts/stores/rank.mjs"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^3.0.0",
+    "@eslint/js": "^10.0.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "cross-env": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "fast-check": "4.11.0",
+    "globals": "^17.15.0",
+    "happy-dom": "^21.0.4",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.2",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "idb-keyval": "^6.3.0",
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "css-what": "^8.1.0"
+  }
+}

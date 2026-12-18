@@ -1,0 +1,31 @@
+Chat Translator for YouTube is a free live chat translator for YouTube. It reads the chat of a live on www.youtube.com and shows each message in your own language, right inside the chat.
+
+Install it, open a live, and the translation of each message shows up under it as the message arrives. You need no YouTube account to read along, and there is no API key to paste.
+
+HOW IT WORKS
+
+1. Open a live on www.youtube.com. A cyan bar at the top of the chat means the translator is on.
+2. Each new message gets its translation underneath, in your browser's language.
+3. To read in another language, pick it from the flag in that bar.
+
+YouTube rooms move fast and their chat keeps only a few messages on screen. The notices YouTube writes itself (arrivals, likes, gifts, the room rules) are left alone, so the translations are only for what people say.
+
+Replying is there too: type in your own language, and a preview shows the message in Chinese before you send it. YouTube only shows its message box to people signed in with a YouTube account, and this part has not been tried on the real site yet. Reading needs none of it.
+
+ENGINES AND SETTINGS
+
+43 languages, with Arabic, Hebrew and Persian shown right to left, and regional variants kept apart, such as Brazilian Portuguese and Traditional Chinese. Google Translate works with no key. You can add your own DeepL API key. If one engine fails, the next one in your order takes over.
+
+There are four display styles: under the message, on the same line, in place of it, or only when you hover. In hover mode nothing is translated until you point at a message, which saves your quota on a fast chat.
+
+Filters mute users or rooms, hide any line that contains a word you choose, or limit translation to the languages you want. Emoji are kept out of what is translated, @mentions and links are set aside before anything is sent, and lines made only of emoji or laughter are skipped. In background tabs the translator pauses itself (a setting, on by default).
+
+The settings also cover text size, line spacing, typeface, accent colour, dark or light chat, a reading language remembered per room, and keyboard shortcuts. The interface comes in the same 43 languages, picked from a menu that shows each flag.
+
+PRIVACY
+
+There is no account with me and no server of mine, and no statistics are sent. Chat text goes only to the translation engines in your list, the first one and then the next if it fails, and so does your draft while the compose preview is on: the text, plus your own key if you use DeepL or the contact e-mail if you gave one for MyMemory. Translations are kept on your device for 72 hours by default. The live you watch and the names of the people who write are never sent.
+
+FREE AND OPEN SOURCE
+
+The code is under the MIT licence at github.com/kilworks/youtube-chat-translator. Report bugs or ask for a language there. Chat Translator for YouTube is an independent project, not affiliated with YouTube or Google.

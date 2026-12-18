@@ -1,0 +1,382 @@
+import { describe, expect, it } from 'vitest';
+import { COMMON_BOTS } from '~/shared/bots';
+import { defaultSettings } from '~/shared/settings';
+import {
+  chatLength,
+  hasBlockedKeyword,
+  isKeyboardSmash,
+  isNoise,
+  isSameLanguageAsTarget,
+  shouldDropBySourceLang,
+  shouldDropByUserOrChannel,
+  skipOnHintForStream,
+  sourceHintForStream,
+  skipOnVerdictForStream,
+  trustedVerdict,
+} from './filters';
+
+describe('shouldDropByUserOrChannel', () => {
+  it('drops the chat bots of the site when ignoreBots is on, whatever the case', () => {
+    const s = { ...defaultSettings(), ignoreBots: true };
+    for (const bot of COMMON_BOTS) {
+      expect(shouldDropByUserOrChannel({ username: bot.toUpperCase(), channel: 'foo', isBot: false }, s)).toBe('bot');
+    }
+  });
+
+  it("drops the user's own bots, and nothing when the option is off", () => {
+    const s = { ...defaultSettings(), ignoreBots: true, extraBots: ['mybot'] };
+    expect(shouldDropByUserOrChannel({ username: 'MyBot', channel: 'foo', isBot: false }, s)).toBe('bot');
+    expect(shouldDropByUserOrChannel({ username: 'MyBot', channel: 'foo', isBot: false }, { ...s, ignoreBots: false })).toBeUndefined();
+  });
+
+  it('drops blacklisted users', () => {
+    const s = { ...defaultSettings(), blacklistUsers: ['spammer'] };
+    expect(shouldDropByUserOrChannel({ username: 'spammer', channel: 'foo', isBot: false }, s)).toBe('user_blacklisted');
+  });
+
+  it('enforces whitelist when non-empty', () => {
+    const s = { ...defaultSettings(), whitelistChannels: ['adin'] };
+    expect(shouldDropByUserOrChannel({ username: 'someone', channel: 'foo', isBot: false }, s)).toBe(
+      'channel_not_whitelisted',
+    );
+  });
+
+  it('passes by default', () => {
+    expect(
+      shouldDropByUserOrChannel({ username: 'someone', channel: 'foo', isBot: false }, defaultSettings()),
+    ).toBeUndefined();
+  });
+});
+
+describe('shouldDropBySourceLang', () => {
+  it('returns undefined when allowlist empty', () => {
+    expect(shouldDropBySourceLang('ja', defaultSettings())).toBeUndefined();
+  });
+  it('drops langs not in allowlist', () => {
+    const s = { ...defaultSettings(), sourceLangAllowlist: ['ja', 'ko'] };
+    expect(shouldDropBySourceLang('fr', s)).toBe('lang_not_allowed');
+    expect(shouldDropBySourceLang('ja', s)).toBeUndefined();
+  });
+});
+
+describe('isSameLanguageAsTarget', () => {
+  it('compares case-insensitively', () => {
+    expect(isSameLanguageAsTarget('EN', 'en')).toBe(true);
+    expect(isSameLanguageAsTarget('ja', 'en')).toBe(false);
+  });
+  it('treats regional variants as the same base language', () => {
+    expect(isSameLanguageAsTarget('pt', 'pt-br')).toBe(true);
+    expect(isSameLanguageAsTarget('zh', 'zh-tw')).toBe(true);
+    expect(isSameLanguageAsTarget('pt', 'es')).toBe(false);
+  });
+  it('is false when detection is undefined', () => {
+    expect(isSameLanguageAsTarget(undefined, 'en')).toBe(false);
+  });
+});
+
+describe('isNoise', () => {
+  it('flags emoji-only', () => {
+    expect(isNoise('🤣🤣🤣')).toBe(true);
+    expect(isNoise('😂')).toBe(true);
+  });
+  it('flags laughter / w-spam (multi-language)', () => {
+    expect(isNoise('wwwww')).toBe(true);
+    expect(isNoise('WWWWWWWW')).toBe(true);
+    expect(isNoise('jajajaja')).toBe(true);
+    expect(isNoise('lolol')).toBe(true);
+    expect(isNoise('kkkkkk')).toBe(true); // BR
+    expect(isNoise('rsrs')).toBe(true); // BR
+    expect(isNoise('huehue')).toBe(true); // BR
+    expect(isNoise('xddd')).toBe(true);
+    expect(isNoise('hehe')).toBe(true);
+    expect(isNoise('uwu')).toBe(true);
+  });
+  it('flags single repeated char and punctuation', () => {
+    expect(isNoise('ーーーー')).toBe(true);
+    expect(isNoise('!!!')).toBe(true);
+    expect(isNoise('123')).toBe(true);
+  });
+  it('does NOT flag real messages', () => {
+    expect(isNoise('その意味は')).toBe(false);
+    expect(isNoise('hola amigo')).toBe(false);
+    expect(isNoise('下ネタきも')).toBe(false);
+  });
+});
+
+describe('isNoise, la syllabe de rire repetee', () => {
+  // `x+d+` attrapait xd, xdd et xddd, et laissait passer xdxd. Toutes les autres
+  // formes a syllabe repetee etaient deja couvertes, ce qui rendait la lacune
+  // difficile a voir : mesure sur la fonction livree, jaja, haha, rsrs, huehue,
+  // lolol, hehe et hihi etaient ecartes sous leur forme repetee, xdxd non.
+  it.each(['xd', 'xdd', 'xddd', 'xdxd', 'xdxdxd', 'xdxdxdxd', 'XDXDXD'])(
+    'ecarte %s',
+    (forme) => {
+      expect(isNoise(forme)).toBe(true);
+    },
+  );
+
+  // Le temoin de la limite : un mot qui commence par les memes lettres reste du
+  // texte. Sans lui, elargir le motif jusqu'a tout avaler passerait le test.
+  it.each(['xdesign', 'jajapan', 'hahaha ha que risa', 'lo mas raro'])(
+    'ne touche pas a %s',
+    (texte) => {
+      expect(isNoise(texte)).toBe(false);
+    },
+  );
+});
+
+describe('username matching across letter case', () => {
+  const drop = (name: string, blacklisted: string) =>
+    shouldDropByUserOrChannel(
+      { username: name.trim().toLowerCase(), channel: 'c', isBot: false },
+      // Stored exactly as the options page stores it.
+      { ...defaultSettings(), blacklistUsers: [blacklisted.trim().toLowerCase()] },
+    );
+
+  it('blocks an ASCII name whatever case it was typed in', () => {
+    expect(drop('Bob', 'bob')).toBe('user_blacklisted');
+    expect(drop('Bob', 'BOB')).toBe('user_blacklisted');
+  });
+
+  // Lowercasing Turkish İ in JS yields "i" plus a combining dot, and the number of
+  // those dots depends on how the name was capitalised, so the same name typed in
+  // a different case stopped matching itself.
+  it('blocks a Turkish name whatever case it was typed in', () => {
+    expect(drop('İbrahim', 'İbrahim')).toBe('user_blacklisted');
+    expect(drop('İbrahim', 'İBRAHİM')).toBe('user_blacklisted');
+    expect(drop('İBRAHİM', 'İbrahim')).toBe('user_blacklisted');
+  });
+
+  it('does not block a different name', () => {
+    expect(drop('İbrahim', 'mehmet')).toBeUndefined();
+  });
+});
+
+describe('isKeyboardSmash', () => {
+  // Quinze formes attestees, dont le turc askfhsjkd et l espagnol asdasdasd.
+  // Mesure avant ce filtre : zero sur quinze etait ecarte, les quinze partaient
+  // au moteur, et trois en ressortaient avec une langue inventee.
+  it.each([
+    'askfhsjkd', 'dksajdksajdosad', 'asdasdasd', 'asdfghjkl', 'sdfsdfsdf',
+    'kjhgfdsa', 'qwertyuiop', 'fjdkslafj', 'aksjdhaksjd', 'zxcvbnm',
+    'hjkhjkhjk', 'lkjhgfdsa', 'ashdkjashd', 'dfghjkl', 'sdjfhskjdfh',
+  ])('reconnait %s', (forme) => {
+    expect(isKeyboardSmash(forme)).toBe(true);
+  });
+
+  // Les temoins de frontiere. Ce sont eux qui interdisent d elargir la regle :
+  // le critere evident, l absence de voyelles, avale krk, prst et smrt, qui sont
+  // de vrais mots tcheques. Ils sont ici pour que ce chemin reste ferme.
+  it.each([
+    'krk', 'prst', 'smrt', 'vlk', 'zmrzlina', 'ctvrtek', 'strc', 'trh',
+    'wszystko', 'przypadek', 'szczescie', 'brzmi', 'pstrag', 'wzglad',
+    'strength', 'rhythms', 'sphinx', 'schmutz', 'angstschreeuw',
+    'hola', 'increible', 'jugada', 'bonsoir', 'magnifique',
+    'aksamlar', 'nasilsiniz', 'tebrikler', 'gorusuruz',
+    'obrigado', 'saudade', 'geschwindigkeit', 'goedenavond', 'alsjeblieft',
+  ])('laisse passer %s', (mot) => {
+    expect(isKeyboardSmash(mot)).toBe(false);
+  });
+
+  // Les mots etires. Ce sont eux qui ont casse la premiere version : une lettre
+  // tenue vit forcement sur une seule rangee, donc `siiiiiiii` et `NOOOOOO`
+  // portaient la signature d'un martelement et etaient ecartes comme du bruit.
+  // Ce qui les separe est le nombre de lettres differentes, ou bien un GROUPE
+  // repete plutot qu'une lettre tenue.
+  it.each([
+    'siiiiiiii', 'noooooo', 'holaaaaa', 'ouiiiii', 'siiii', 'yesssss',
+    'claroooo', 'vamosss', 'goooool', 'nooooo', 'eyyyyy', 'ahhhhh', 'ouahhhh',
+  ])('laisse passer le mot etire %s', (mot) => {
+    expect(isKeyboardSmash(mot)).toBe(false);
+  });
+
+  // Les mots sur une seule rangee. Tous pris par la regle des rangees seule,
+  // releves le 2026-10-17 : 62 dans les 27 297 mots Tatoeba de langCorpus.ts,
+  // 6 sur le vrai chat Kick. Un message fait d'un seul d'entre eux etait jete.
+  it.each([
+    'regals', 'ritual', 'xiquet', 'europa', 'skjorter', 'bageriet', 'politiet', 'antworte',
+    'karotten', 'airport', 'quiero', 'muerto', 'quejarte', 'yorkshire', 'quiera', 'quieres',
+    'porque', 'naljakad', 'peaksite', 'toredad', 'nuoret', 'euroopan', 'saadakseen',
+    'puuhaamassa', 'supporte', 'courrier', 'peinture', 'seperti', 'spirito', 'portarti',
+    'proteggerti', 'aperto', 'aktore', 'neturiu', 'kompiuterio', 'popierius', 'triskart',
+    'pasakyti', 'dariet', 'itulah', 'perlahan', 'perasaan', 'paspoort', 'rotterdam',
+    'foretrekker', 'flerlags', 'papierowy', 'klasie', 'quieto', 'primeiro', 'leitores',
+    'direto', 'oprostite', 'sprehajal', 'skorajda', 'utopila', 'slaget', 'tillsagd', 'djupet',
+    'nagdasal', 'pasaporte', 'hayrete', 'equipo', 'portugal', 'inshallah', 'DENTROOOOOOOO',
+    'PIJAMADAAAAA', 'PREDICTIONNNNNNNNNNNN', 'gaaaaaaybruuuuuu',
+  ])('laisse passer le mot sur une rangee %s', (mot) => {
+    expect(isKeyboardSmash(mot)).toBe(false);
+  });
+
+  it('reconnait le martelement vu sur le vrai chat', () => {
+    expect(isKeyboardSmash('DJASKLJDASKJD')).toBe(true);
+  });
+
+  it('ne touche pas a une phrase, meme si un mot y ressemble', () => {
+    expect(isKeyboardSmash('asdfghjkl mais je rigole')).toBe(false);
+    expect(isKeyboardSmash('regarde asdfghjkl')).toBe(false);
+  });
+
+  it('ne juge pas sous six lettres, ou le signal ne veut rien dire', () => {
+    expect(isKeyboardSmash('asdf')).toBe(false);
+    expect(isKeyboardSmash('asdfg')).toBe(false);
+    expect(isKeyboardSmash('asdfgh')).toBe(true);
+  });
+
+  it('ecarte le martelement au titre du bruit, comme le rire', () => {
+    expect(isNoise('asdfghjkl')).toBe(true);
+    expect(isNoise('hola amigos')).toBe(false);
+  });
+});
+
+describe('hasBlockedKeyword', () => {
+  const s = (blockedKeywords: string[]) => ({ ...defaultSettings(), blockedKeywords });
+  it('matches case-insensitively as a substring', () => {
+    expect(hasBlockedKeyword('!FISH', s(['!fish']))).toBe(true);
+    expect(hasBlockedKeyword('!fish 3', s(['!fish']))).toBe(true);
+    expect(hasBlockedKeyword('hi covfefe', s(['!fish']))).toBe(false);
+    expect(hasBlockedKeyword('anything', s(['']))).toBe(false);
+  });
+
+  // The help says each line is a word or a phrase. As a substring, "rat"
+  // hid "congrats" and "pirate".
+  it('matches a whole word, not a piece of one', () => {
+    expect(hasBlockedKeyword('congrats on the win', s(['rat']))).toBe(false);
+    expect(hasBlockedKeyword('pirate ship lol', s(['rat']))).toBe(false);
+    expect(hasBlockedKeyword('rat!', s(['rat']))).toBe(true);
+    expect(hasBlockedKeyword('RAT run', s(['rat']))).toBe(true);
+    expect(hasBlockedKeyword('you are a dirty rat', s(['dirty rat']))).toBe(true);
+    expect(hasBlockedKeyword('baat se', s(['bat']))).toBe(false);
+  });
+
+  it('keeps a word whole in scripts that mark word ends with signs', () => {
+    expect(hasBlockedKeyword('वो बातें करता है', s(['बात']))).toBe(false);
+    expect(hasBlockedKeyword('यह बात सही है', s(['बात']))).toBe(true);
+  });
+
+  // No spaces between words in these scripts, so a whole-word rule would never
+  // match inside a sentence: they keep the substring match.
+  it('keeps the substring match for scripts written without spaces', () => {
+    expect(hasBlockedKeyword('お前死ねよ', s(['死ね']))).toBe(true);
+    expect(hasBlockedKeyword('ไอ้ควายเอ๊ย', s(['ควาย']))).toBe(true);
+  });
+
+  it('folds case the way the rest of the filters do', () => {
+    expect(hasBlockedKeyword('İstanbul bugün', s(['istanbul']))).toBe(true);
+  });
+});
+
+// A one-word East Asian answer is a word, and the repeated-character rule took
+// every one of these as noise; the default length of 2 dropped the single ones
+// before that. Laughter and crying marks in the same scripts must still go.
+describe('isNoise and chatLength, one-word CJK answers', () => {
+  const words = ['好', '对', '是', '네', '헐', '对对对', '好好', '네네', '嗯嗯'];
+  for (const w of words) {
+    it(`lets ${w} through`, () => {
+      expect(isNoise(w)).toBe(false);
+      expect(chatLength(w)).toBeGreaterThanOrEqual(2);
+    });
+  }
+  for (const n of ['草草', '草草草', 'ㅠㅠ', 'ㅜㅜ', 'ーーー', '哈', '呜呜呜', 'ㅋㅋㅋ', 'ㅇㅇ', 'wwww', '!!!']) {
+    it(`still skips ${n}`, () => expect(isNoise(n)).toBe(true));
+  }
+  it('counts like before outside those scripts', () => {
+    expect(chatLength('ok')).toBe(2);
+    expect(chatLength('😭')).toBe(2);
+    expect(chatLength('你好')).toBe(4);
+  });
+});
+
+// Each of these reached the provider as a lone message.
+describe('isNoise, mixed-key laughter, scores and gamer tokens', () => {
+  const noise = [
+    'JAJSJAJSJAJ', 'jajsjajs', 'HAHAHSHAHSHA', 'ksksk', 'kkkj', 'hauhau', 'азаза', 'хд', 'kwkw',
+    'awokawok', 'ワロタ', '笑死', 'xswl', 'อิอิ', '3:1', '8/10', '10/10', 'o7', 'o7 o7', '1v5', 'KEKWWWW',
+    'wwwwwwww草',
+  ];
+  for (const n of noise) it(`skips ${n}`, () => expect(isNoise(n)).toBe(true));
+  for (const s of ['jajaja que golazo', 'hasta luego', 'saja', 'o7 gg wp bro', '3:1 for them', 'ksksk que isso']) {
+    it(`keeps ${s}`, () => expect(isNoise(s)).toBe(false));
+  }
+});
+
+describe('trustedVerdict', () => {
+  // The engine answers `en` for a good share of short traditional Chinese lines.
+  it('drops an English verdict that the line itself contradicts', () => {
+    expect(trustedVerdict('en', '這個問題很難')).toBeUndefined();
+    expect(trustedVerdict('en-US', 'これはテスト')).toBeUndefined();
+    expect(trustedVerdict('en', 'café time')).toBeUndefined();
+  });
+  it('keeps an English verdict on a line written in plain English letters', () => {
+    expect(trustedVerdict('en', 'this is a test')).toBe('en');
+    expect(trustedVerdict('en', 'gg wp 123')).toBe('en');
+  });
+  it('keeps every other verdict as it is', () => {
+    expect(trustedVerdict('ja', '感謝')).toBe('ja');
+    expect(trustedVerdict('zh-TW', 'hello')).toBe('zh-TW');
+    expect(trustedVerdict(undefined, '感謝')).toBeUndefined();
+  });
+});
+
+describe('skipOnVerdictForStream', () => {
+  // Invented lines. A Han-only line that no character rule named: only the engine verdict and the stream can speak.
+  const hanOnly = '今日'; // two Han characters shared by Chinese and Japanese
+  it('does not skip a Han-only line on a Japanese verdict in a Chinese stream', () => {
+    expect(skipOnVerdictForStream('ja', 'ja', true, hanOnly, undefined, 'zh')).toBe(false);
+  });
+  it('does not skip a Han-only line on a Chinese verdict in a Japanese stream', () => {
+    expect(skipOnVerdictForStream('zh', 'zh', true, hanOnly, undefined, 'ja')).toBe(false);
+    expect(skipOnVerdictForStream('zh-tw', 'zh-tw', true, hanOnly, undefined, 'ja')).toBe(false);
+  });
+  it('skips a Han-only line when the verdict agrees with the stream', () => {
+    expect(skipOnVerdictForStream('ja', 'ja', true, hanOnly, undefined, 'ja')).toBe(true);
+    expect(skipOnVerdictForStream('zh', 'zh-tw', true, hanOnly, undefined, 'zh')).toBe(true);
+  });
+  it('does not skip a Han-only line when the stream is unknown', () => {
+    expect(skipOnVerdictForStream('ja', 'ja', true, hanOnly, undefined, undefined)).toBe(false);
+  });
+  it('decides every other line as before', () => {
+    expect(skipOnVerdictForStream('ja', 'ja', true, 'こんにちは', undefined, 'zh')).toBe(true); // kana
+    expect(skipOnVerdictForStream('ja', 'ja', true, hanOnly, 'ja', 'zh')).toBe(true); // a sure hint
+    expect(skipOnVerdictForStream('fr', 'ja', true, hanOnly, undefined, 'ja')).toBe(false); // other language
+    expect(skipOnVerdictForStream('ja', 'ja', false, hanOnly, undefined, 'ja')).toBe(false); // the setting is off
+  });
+});
+
+describe('skipOnHintForStream', () => {
+  const hanOnly = '這個問題'; // Han only, named Traditional by the lists
+  it('does not skip a Han-only line named Chinese in a Japanese stream', () => {
+    expect(skipOnHintForStream('zh-tw', 'zh-tw', hanOnly, 'ja')).toBe(false);
+    expect(skipOnHintForStream('zh', 'zh', hanOnly, 'ja')).toBe(false);
+  });
+  it('skips it in a Chinese or unknown stream, as before', () => {
+    expect(skipOnHintForStream('zh-tw', 'zh-tw', hanOnly, 'zh')).toBe(true);
+    expect(skipOnHintForStream('zh-tw', 'zh-tw', hanOnly, undefined)).toBe(true);
+  });
+  it('leaves a line with kana, another language and a different reader alone', () => {
+    expect(skipOnHintForStream('ja', 'ja', 'こんにちは', 'zh')).toBe(true); // Japanese hint in a Chinese stream is not vetoed
+    expect(skipOnHintForStream('zh-tw', 'ja', hanOnly, 'ja')).toBe(false); // not the reader's language anyway
+    expect(skipOnHintForStream('zh-tw', 'zh-tw', hanOnly + 'あ', 'ja')).toBe(true); // kana in the line
+  });
+});
+
+describe('Cantonese stream', () => {
+  const han = '你而家去邊度';
+  it('keeps a Traditional Han-only line for a Traditional reader, and reads it as Cantonese', () => {
+    expect(skipOnHintForStream('zh-tw', 'zh-tw', han, 'zh', false)).toBe(true);
+    expect(skipOnHintForStream('zh-tw', 'zh-tw', han, 'zh', true)).toBe(false);
+    expect(sourceHintForStream('zh-tw', han, 'zh', true)).toBe('yue');
+    expect(sourceHintForStream('zh-tw', han, 'zh', false)).toBe('zh-tw');
+  });
+
+  it('leaves other languages and scripts alone', () => {
+    expect(skipOnHintForStream('zh-tw', 'zh-tw', 'hello 你好', 'zh', true)).toBe(true);
+    expect(sourceHintForStream('zh', han, 'zh', true)).toBe('zh');
+    expect(skipOnHintForStream('ja', 'ja', han, 'zh', true)).toBe(true);
+  });
+
+  it('does not skip a Han-only line the engine calls Chinese', () => {
+    expect(skipOnVerdictForStream('zh', 'zh-tw', true, han, undefined, 'zh', false)).toBe(true);
+    expect(skipOnVerdictForStream('zh', 'zh-tw', true, han, undefined, 'zh', true)).toBe(false);
+  });
+});

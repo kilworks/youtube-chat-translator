@@ -1,0 +1,535 @@
+/**
+ * Compose preview controller, translates what the user types, live, before they
+ * send it, and shows it in a floating panel above the chat box.
+ *
+ * Flow per settled keystroke: debounce → cheap gates (`decideComposeAction`) →
+ * in-tab cache → DeepL-first cloud chain (same background path as incoming). A
+ * monotonic sequencer drops stale responses so the preview never flickers, and a
+ * rolling rate limiter caps network calls. The panel keeps the previous text
+ * visible while a new one loads, so it never blanks. Typing is never blocked: the
+ * input listener is passive and the heavy work is fully off the keystroke path.
+ */
+import type { Settings } from '~/shared/settings';
+import { withFavorite } from '~/shared/languages';
+import { rootLogger } from '~/shared/logger';
+import { detectExtensions } from './platform';
+import { countUsage } from './usage';
+import { createMetrics } from '~/shared/metrics';
+import { send } from '~/shared/messages';
+import { confidentLanguage, detectLanguageWithBrowser } from './langDetect';
+import { findComposer } from './selectors';
+import type { ChipHandlers, ChipState } from './langChip';
+import { mountLangChip, unmountLangChip, updateLangChip } from './langChip';
+import { memCache } from './memcache';
+import {
+  COMPOSE_DEBOUNCE_MS,
+  COMPOSE_MAX_PER_MIN,
+  RateLimiter,
+  Sequencer,
+  decideComposeAction,
+  maskProtected,
+  unmaskProtected,
+  toucheEchange,
+  sansEmotes,
+  rienAEchanger,
+  motsPourMoteur,
+  remettreEmotes,
+} from './composeLogic';
+import {
+  insertIntoComposer,
+  isComposePreviewMounted,
+  isComposePreviewVisible,
+  isSuggestionOpen,
+  mountComposePreview,
+  readComposerText,
+  setComposeTargetLang,
+  setComposeThrottle,
+  unmountComposePreview,
+  updateComposePreview,
+  setComposeInsertKey,
+  noteComposeInserted,
+} from './composeUi';
+
+const log = rootLogger.child('compose');
+const metrics = createMetrics('content');
+
+export class ComposeController {
+  private settings: Settings;
+  private composer: HTMLElement | undefined;
+  private readonly onInput = (): void => this.scheduleEvaluate();
+  /**
+   * A click anywhere in the window can mean the emote picker put an emote in the box, so it has
+   * to look. Looking reads the text with `innerText`, a forced layout, and most clicks change
+   * nothing: compare what a read without layout sees, and evaluate only if it moved.
+   */
+  private readonly onWindowClick = (): void => {
+    if (this.snapshot() !== this.seen) this.scheduleEvaluate();
+  };
+  private seen = '';
+  /** Whether compose_session has already been recorded for the current draft. */
+  private sessionCounted = false;
+  private snapshot(): string {
+    const c = this.composer;
+    if (!c) return '';
+    const value = c instanceof HTMLTextAreaElement || c instanceof HTMLInputElement ? c.value : (c.textContent ?? '');
+    return `${value}${Array.from(c.querySelectorAll<HTMLImageElement>('img[alt]'), (i) => i.alt).join(',')}`;
+  }
+  private readonly onKeydown = (e: KeyboardEvent): void => this.handleKeydown(e);
+  private debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  private pollTimer: ReturnType<typeof setTimeout> | undefined;
+  private polling = false;
+  private guard: MutationObserver | undefined;
+  private guardTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly seq = new Sequencer();
+  private readonly limiter = new RateLimiter(COMPOSE_MAX_PER_MIN, 60_000);
+  /** Source text we last produced a preview for, drives dedup. */
+  private lastSource: string | undefined;
+  /** Last translation shown, what a click inserts. */
+  private lastTranslation = '';
+  /** Channel's chat language (ISO-2) from Kick's API, the auto compose target. */
+  private channelLang: string | undefined;
+  private running = false;
+
+  /** Persists a settings change made from the chip (favourites, target language). */
+  private readonly persist: (patch: Partial<Settings>) => void;
+
+  constructor(settings: Settings, persist: (patch: Partial<Settings>) => void = () => {}) {
+    this.settings = settings;
+    this.persist = persist;
+  }
+
+  /** The preview only knows the cloud engines, so on-device only leaves it nothing to ask. */
+  private previewOff(): boolean {
+    return !this.settings.enabled || this.settings.engineMode === 'local-only';
+  }
+
+  /** What the chip in the message box should currently show. */
+  private chipState(): ChipState {
+    const favorites = this.settings.favoriteLangs;
+    if (this.previewOff()) return { mode: 'off', code: '', favorites };
+    const auto = this.settings.composeTargetLang === 'auto';
+    return {
+      mode: auto ? 'auto' : 'pinned',
+      code: this.resolveTarget(),
+      favorites,
+    };
+  }
+
+  private syncChip(): void {
+    if (this.settings.showComposerChip) updateLangChip(this.chipState());
+  }
+
+  private chipHandlers(): ChipHandlers {
+    return {
+      onPick: (code) => {
+        this.persist({
+          composeTargetLang: code,
+          favoriteLangs: withFavorite(this.settings.favoriteLangs, code),
+        });
+      },
+      onAuto: () => this.persist({ composeTargetLang: 'auto' }),
+    };
+  }
+
+  start(): void {
+    if (this.running) return;
+    if (!this.settings.composeEnabled) return;
+    this.running = true;
+    this.attach();
+    this.watch();
+  }
+
+  stop(): void {
+    this.running = false;
+    if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    if (this.guardTimer) clearTimeout(this.guardTimer);
+    // Left set, it made every later watch() return at once: the composer of the next channel was never bound.
+    this.guardTimer = undefined;
+    this.guard?.disconnect();
+    this.guard = undefined;
+    this.polling = false;
+    this.detachComposer();
+    unmountComposePreview();
+    unmountLangChip();
+  }
+
+  updateSettings(next: Settings): void {
+    const wasEnabled = this.settings.composeEnabled;
+    const prevTarget = this.settings.composeTargetLang;
+    const wasOff = this.previewOff();
+    this.settings = next;
+    // Avant les sorties anticipees qui suivent : le marqueur doit suivre le
+    // reglage meme quand l'apercu est simplement rallume ou eteint.
+    setComposeInsertKey(next.composeInsertKey);
+
+    if (next.composeEnabled && !wasEnabled) {
+      this.start();
+      return;
+    }
+    if (!next.composeEnabled && wasEnabled) {
+      this.stop();
+      return;
+    }
+    // Output language override changed (options), or the preview went off or on → re-sync the badge + re-translate.
+    if (next.composeEnabled && (next.composeTargetLang !== prevTarget || this.previewOff() !== wasOff)) {
+      setComposeTargetLang(this.resolveTarget());
+      this.lastSource = undefined;
+      void this.evaluate();
+    }
+    this.syncChip();
+  }
+
+  /**
+   * The channel's chat language, set from Kick's API on each route change. When the
+   * target is 'auto' (the default), this becomes the compose target, so the user
+   * writes in whatever language the channel speaks, with zero configuration.
+   */
+  setChannelLang(lang: string | undefined): void {
+    if (lang === this.channelLang) return;
+    this.channelLang = lang;
+    if (this.running && this.settings.composeTargetLang === 'auto') {
+      setComposeTargetLang(this.resolveTarget());
+      this.lastSource = undefined;
+      void this.evaluate();
+    }
+    this.syncChip();
+  }
+
+  /** Effective output language: the detected channel language in 'auto' mode. */
+  private resolveTarget(): string {
+    return this.settings.composeTargetLang === 'auto'
+      ? this.channelLang ?? 'en'
+      : this.settings.composeTargetLang;
+  }
+
+  // ─── Attach / self-heal ────────────────────────────────────────────────────
+
+  private attach(): void {
+    if (!this.running) return;
+    const composer = findComposer();
+    if (!composer) {
+      this.schedulePoll();
+      return;
+    }
+    if (this.composer === composer && isComposePreviewMounted()) return;
+    this.bindComposer(composer);
+  }
+
+  private schedulePoll(): void {
+    if (this.polling) return;
+    this.polling = true;
+    let attempt = 0;
+    const tick = (): void => {
+      if (!this.running) {
+        this.polling = false;
+        return;
+      }
+      const composer = findComposer();
+      if (composer) {
+        this.polling = false;
+        this.bindComposer(composer);
+        return;
+      }
+      if (attempt++ < 40) this.pollTimer = setTimeout(tick, 500);
+      else this.polling = false;
+    };
+    tick();
+  }
+
+  private bindComposer(composer: HTMLElement): void {
+    this.detachComposer();
+    this.composer = composer;
+    composer.addEventListener('input', this.onInput);
+    // Kick's Lexical composer does NOT fire a catchable `input` event on
+    // delete-to-empty (it emits beforeinput/keyup only), so the preview used to
+    // stay up after you cleared the box. `keyup` fires on every key release,
+    // Backspace included, and after Enter sends, so re-evaluate there too: an
+    // empty box then resolves to 'skip-empty' and the panel hides.
+    composer.addEventListener('keyup', this.onInput);
+    // Twitch's Slate cancels `beforeinput` and writes the DOM itself, so no `input`
+    // follows, and text that arrives without a key (a paste from the menu, dictation,
+    // a script) left the preview hidden until the next key (measured: 10 s, then up
+    // 796 ms after the next keyup). `beforeinput` is fired before Slate cancels it.
+    composer.addEventListener('beforeinput', this.onInput);
+    // Capture on window: Kick's own listener on the box runs before a bubbling
+    // one, and blurred the box on Escape before we could stop it (measured).
+    window.addEventListener('keydown', this.onKeydown, true);
+    // Kick's emote picker opens on a click, with no key to wake evaluate().
+    window.addEventListener('click', this.onWindowClick, true);
+    mountComposePreview(composer, this.resolveTarget(), {
+      onInsert: () => this.handleInsert(),
+    });
+    // Apres le montage : le marqueur est dans le panneau qui vient d'etre pose.
+    setComposeInsertKey(this.settings.composeInsertKey);
+    // The chip lives in Kick's message box, not above it: switching the language
+    // you write in must never send the pointer to the top of the chat.
+    if (this.settings.showComposerChip) {
+      mountLangChip(composer, this.chipState(), this.chipHandlers());
+    }
+    this.lastSource = undefined;
+    log.debug('bound to composer', composer.tagName);
+    void this.evaluate();
+  }
+
+  private detachComposer(): void {
+    unmountLangChip();
+    this.composer?.removeEventListener('input', this.onInput);
+    this.composer?.removeEventListener('keyup', this.onInput);
+    this.composer?.removeEventListener('beforeinput', this.onInput);
+    window.removeEventListener('keydown', this.onKeydown, true);
+    window.removeEventListener('click', this.onWindowClick, true);
+    this.composer = undefined;
+  }
+
+  /**
+   * Kick's SPA re-renders the chat subtree, which can swap the composer node or
+   * wipe our panel. Re-attach when that happens (debounced, like the floating bar).
+   */
+  private watch(): void {
+    if (this.guard) return;
+    this.guard = new MutationObserver(() => {
+      if (this.guardTimer) return;
+      this.guardTimer = setTimeout(() => {
+        this.guardTimer = undefined;
+        if (!this.running) return;
+        const live = findComposer();
+        if (!live) {
+          if (this.composer) {
+            this.detachComposer();
+            unmountComposePreview();
+          }
+          return;
+        }
+        if (live !== this.composer || !isComposePreviewMounted()) this.bindComposer(live);
+      }, 500);
+    });
+    this.guard.observe(document.body, { childList: true, subtree: true });
+  }
+
+  // ─── Translation pipeline ──────────────────────────────────────────────────
+
+  private scheduleEvaluate(): void {
+    if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    this.debounceTimer = setTimeout(() => void this.evaluate(), COMPOSE_DEBOUNCE_MS);
+  }
+
+  private async evaluate(): Promise<void> {
+    const composer = this.composer;
+    if (!composer) return;
+    if (this.previewOff()) {
+      // Makes the answer of a request already out stale, or it would reopen the panel.
+      this.seq.next();
+      this.lastSource = undefined;
+      updateComposePreview({ kind: 'hidden' });
+      return;
+    }
+
+    this.seen = this.snapshot();
+    const raw = readComposerText(composer);
+    // Half-typed emote/mention name: don't translate it, and don't cover the list.
+    // A list can animate shut after a typed space with no key following: look
+    // again until it is gone, or the preview stays hidden until the next keystroke.
+    if (isSuggestionOpen()) {
+      updateComposePreview({ kind: 'hidden' });
+      // Same text after the popup closes must show again, not 'skip-unchanged'.
+      this.lastSource = undefined;
+      this.scheduleEvaluate(); // ponytail: polls every debounce while a list is open, cheap
+      return;
+    }
+    const trimmed = raw.trim();
+    const words = sansEmotes(trimmed);
+    const target = this.resolveTarget();
+    const detected = words ? await detectLanguageWithBrowser(words) : undefined;
+    // Drop if the user kept typing while the service worker / browser detector answered.
+    if (this.previewOff() || !this.composer || readComposerText(this.composer).trim() !== trimmed) return;
+    // Looked up or classified above 0.9; undefined when uncertain so the engine detects for itself.
+    const confident = words ? confidentLanguage(words) : undefined;
+
+    const action = decideComposeAction(trimmed, this.lastSource, detected, target);
+    if (__KT_METRICS__) metrics.count(`compose.action.${action}`);
+    if (action === 'skip-same-lang') {
+      // The number that decides whether this guard should trust `detected` at all.
+      // A skip on a guess is a message silently left untranslated; a skip on a
+      // lookup is the guard doing its job. Counting them apart is the only way to
+      // tell those two apart after the fact.
+      if (__KT_METRICS__) metrics.count(`compose.skipSameLang.${confident ? 'lookedUp' : 'guessed'}`);
+    }
+    if (action !== 'translate') {
+      // 'skip-unchanged' → the panel already shows the right thing, leave it.
+      if (action !== 'skip-unchanged') {
+        updateComposePreview({ kind: 'hidden' });
+        if (action === 'skip-empty') {
+          this.lastSource = undefined;
+          this.sessionCounted = false;
+        }
+      }
+      return;
+    }
+
+    // Instant path: in-tab cache hit, zero network, no spinner.
+    const cached = memCache.get(trimmed, target);
+    if (cached && rienAEchanger(trimmed, cached.translatedText)) {
+      this.lastSource = trimmed;
+      updateComposePreview({ kind: 'hidden' });
+      return;
+    }
+    if (cached) {
+      setComposeThrottle(false);
+      this.lastSource = trimmed;
+      this.lastTranslation = cached.translatedText;
+      updateComposePreview({ kind: 'ready', text: cached.translatedText, provider: cached.provider });
+      countUsage('compose_preview');
+      if (!this.sessionCounted) {
+        this.sessionCounted = true;
+        countUsage('compose_session');
+      }
+      return;
+    }
+
+    if (!this.limiter.tryAcquire()) {
+      log.debug('compose rate-limited, skipping network for now');
+      setComposeThrottle(true);
+      // Keep the last preview and look again: the user may have stopped typing,
+      // and without a retry nothing would come until their next key.
+      this.scheduleEvaluate(); // ponytail: polls every debounce until the window frees a slot
+      return;
+    }
+
+    const id = this.seq.next();
+    // Protect @handles and URLs from being translated/mangled in your own message,
+    // and send the words without the emotes (see motsPourMoteur).
+    const { masked, tokens } = maskProtected(motsPourMoteur(trimmed));
+    updateComposePreview({ kind: 'loading' });
+    try {
+      const res = await send({
+        type: 'translate',
+        payload: {
+          messageId: `compose:${id}`,
+          text: masked,
+          targetLang: target,
+          // Only a language that was looked up, never one franc guessed. Handing
+          // the engine a wrong source makes it translate from a language the text
+          // is not in: it either returns the text unchanged, so the preview shows
+          // nothing useful, or returns something that is not what was typed.
+          // Sending nothing lets the engine detect for itself, which it does well.
+          // The incoming path has done this since it was written; this one had not.
+          sourceLangHint: confident,
+          // Outgoing message -> prefer the polite register where supported (keigo for JA).
+          formal: true,
+        },
+      });
+      // Drop stale responses (user kept typing) or ones for text that's since changed.
+      if (!this.seq.isCurrent(id)) return;
+      if (!this.composer || readComposerText(this.composer).trim() !== trimmed) return;
+
+      if (res.type === 'translate.result' && res.payload.ok) {
+        const r = res.payload.result;
+        const finalText = remettreEmotes(unmaskProtected(r.translatedText, tokens), trimmed);
+        setComposeThrottle(false);
+        memCache.set(trimmed, target, {
+          translatedText: finalText,
+          detectedLang: r.detectedLang,
+          provider: r.provider,
+        });
+        this.lastSource = trimmed;
+        if (rienAEchanger(trimmed, finalText)) {
+          this.lastTranslation = '';
+          updateComposePreview({ kind: 'hidden' });
+          return;
+        }
+        this.lastTranslation = finalText;
+        updateComposePreview({ kind: 'ready', text: finalText, provider: r.provider });
+        countUsage('compose_preview');
+        if (!this.sessionCounted) {
+          this.sessionCounted = true;
+          countUsage('compose_session');
+        }
+      } else {
+        // No valid translation for the current text (provider failed, or a guard
+        // rejected it), hide rather than leave a stale result from earlier text.
+        this.lastSource = undefined;
+        updateComposePreview({ kind: 'hidden' });
+      }
+    } catch (err: unknown) {
+      if (this.seq.isCurrent(id)) {
+        this.lastSource = undefined;
+        updateComposePreview({ kind: 'hidden' });
+      }
+      log.debug('compose translate failed', err);
+    }
+  }
+
+  // ─── User actions ──────────────────────────────────────────────────────────
+
+  private handleInsert(): void {
+    if (!this.composer || !this.lastTranslation) return;
+    // The preview stays up through the debounce after a keystroke: inserting now
+    // would swap the newer text for the translation of the older one. Translate
+    // what is there instead; the key itself stays swallowed by the caller.
+    if (readComposerText(this.composer).trim() !== this.lastSource) {
+      if (this.debounceTimer) clearTimeout(this.debounceTimer);
+      void this.evaluate();
+      return;
+    }
+    insertIntoComposer(this.composer, this.lastTranslation, this.settings.composeInsertMode);
+    countUsage('compose_insert');
+    noteComposeInserted();
+    // The preview did its job, hide it (the synthetic insert doesn't re-fire `input`).
+    this.dismiss();
+  }
+
+  /**
+   * Keyboard: Tab or Ctrl/Cmd+Enter swaps what you typed for its translation,
+   * Esc dismisses it. Only while the preview is on screen.
+   *
+   * TAB IS THE KEY THAT MOVES FOCUS, so taking it is a real cost and the guard
+   * above is what pays for it: with no preview showing there is nothing to
+   * accept and Tab is never touched. Shift+Tab is left alone in every case, so
+   * walking backwards out of the message box always works, and Escape hides
+   * the preview and hands Tab back on the spot. A reader who would rather keep
+   * Tab as navigation at all times sets composeInsertKey to 'ctrl-enter'.
+   */
+  private handleKeydown(e: KeyboardEvent): void {
+    // Tab and Escape belong to the input method while it composes.
+    if (e.isComposing) return;
+    if (!isComposePreviewVisible()) return;
+    if (!(e.target instanceof Node) || !this.composer?.contains(e.target)) return;
+    // Tab finishes an open completion list, not ours.
+    if (e.key === 'Tab' && isSuggestionOpen()) return;
+    // 7TV and BTTV complete a word into an emote on Tab ("Kap" + Tab gives
+    // "KappaCool" in 6/8 configs, RECON/<config>/compose). So they get the key
+    // first, and only a Tab that changed nothing inserts the translation. Moving
+    // the insert to Ctrl+Enter instead was unsafe on Kick, which SENT the
+    // untranslated line on it. Re-detected each time: both load after us.
+    const ext = detectExtensions();
+    if (e.key === 'Tab' && !e.shiftKey && this.settings.composeInsertKey === 'tab-and-enter' && (ext.seventv || ext.bttv)) {
+      const composer = this.composer;
+      const before = readComposerText(composer).trim();
+      window.setTimeout(() => {
+        if (readComposerText(composer).trim() === before && isComposePreviewVisible()) this.handleInsert();
+      }, 60);
+      return;
+    }
+    if (toucheEchange(e, this.settings.composeInsertKey)) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.handleInsert();
+    } else if (e.key === 'Escape') {
+      // Kick blurs the box on Escape: closing our preview must not cost the
+      // user their caret (measured: focus left the composer).
+      e.preventDefault();
+      e.stopPropagation();
+      countUsage('compose_dismiss');
+      this.dismiss();
+    }
+  }
+
+  /** Hide the preview and mark the current text handled (re-shows when it changes). */
+  private dismiss(): void {
+    this.lastSource = this.composer ? readComposerText(this.composer).trim() : undefined;
+    this.lastTranslation = '';
+    this.sessionCounted = false;
+    updateComposePreview({ kind: 'hidden' });
+  }
+}

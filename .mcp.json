@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "graft": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@nanonets/graft@0.30.1",
+        "mcp"
+      ]
+    }
+  }
+}

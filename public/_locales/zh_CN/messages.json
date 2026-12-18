@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Chat Translator for YouTube by kilworks",
+    "description": "Extension and store listing name: the brand, then the query this language types. 45 character limit."
+  },
+  "extDescription": {
+    "message": "免费的YouTube直播聊天翻译：用你的语言阅读任何直播的聊天。无需账号，无需设置。",
+    "description": "Store listing blurb and manifest description. 132 character limit."
+  }
+}

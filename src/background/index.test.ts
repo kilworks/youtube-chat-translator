@@ -1,0 +1,386 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { STORAGE_KEY_DEEPL_KEY, STORAGE_KEY_SETTINGS } from '~/shared/constants';
+import type { RuntimeMessage, RuntimeResponse } from '~/shared/messages';
+import type { Settings } from '~/shared/settings';
+
+// The worker module wires listeners at import time. Its heavy neighbours (IndexedDB
+// cache, alarms, usage counters) are not what these tests are about.
+const gate = vi.hoisted(() => ({ warm: Promise.resolve() as Promise<void> }));
+vi.mock('./cache', () => ({
+  TranslationCache: class {
+    setConfig(): void {}
+    key(text: string, lang: string): string {
+      return `${lang}::${text}`;
+    }
+    async get(): Promise<undefined> {
+      return undefined;
+    }
+    async setMany(): Promise<void> {}
+    warm(): Promise<void> {
+      return gate.warm;
+    }
+    async clear(): Promise<void> {}
+    async stats(): Promise<{ entries: number }> {
+      return { entries: 0 };
+    }
+    async prune(): Promise<void> {}
+  },
+  warmTargets: () => [],
+}));
+vi.mock('./keepalive', () => ({
+  listenKeepalive: () => undefined,
+  armKeepalive: () => undefined,
+  installKeepalive: async () => undefined,
+  onLastTabGone: () => undefined,
+}));
+vi.mock('./updateChecker', () => ({
+  installUpdateCheck: () => undefined,
+  getUpdateStatus: async () => ({}),
+}));
+vi.mock('./lid', () => ({
+  classifyLine: async (text: string) => (text === 'bonjour le monde' ? { lang: 'fr', p: 0.99 } : undefined),
+}));
+vi.mock('./usage', () => ({
+  installUsage: () => undefined,
+  addUsage: async () => undefined,
+  dropUsage: async () => undefined,
+  recordProviderError: async () => undefined,
+  recordTranslation: async () => undefined,
+  flushUsage: async () => undefined,
+  syncUsageAlarm: async () => undefined,
+}));
+vi.mock('./stats', () => ({
+  StatsTracker: class {
+    async load(): Promise<void> {}
+    current(): { byLang: Record<string, number> } {
+      return { byLang: {} };
+    }
+    recordRequest(): void {}
+    recordThrottled(): void {}
+    recordError(): void {}
+    async flush(): Promise<void> {}
+    async reset(): Promise<object> {
+      return {};
+    }
+  },
+}));
+
+type Listener = (msg: RuntimeMessage, sender: chrome.runtime.MessageSender, reply: (r: RuntimeResponse) => void) => unknown;
+
+const EXT = 'chrome-extension://abcdefghijklmnop/';
+const YOUTUBE_TAB: chrome.runtime.MessageSender = { tab: { id: 1 } as chrome.tabs.Tab, url: 'https://www.youtube.com/100000000001' };
+const OPTIONS_PAGE: chrome.runtime.MessageSender = { url: `${EXT}src/options/index.html` };
+
+async function loadWorker(
+  sync: Record<string, unknown>,
+  local: Record<string, unknown>,
+  { slowSync = false } = {},
+): Promise<{
+  syncWrites: Record<string, unknown>[];
+  alarms: string[];
+  access: string[];
+  sent: unknown[];
+  queries: unknown[];
+  ask: (m: RuntimeMessage, s: chrome.runtime.MessageSender) => Promise<RuntimeResponse>;
+}> {
+  const syncWrites: Record<string, unknown>[] = [];
+  const alarms: string[] = [];
+  const access: string[] = [];
+  const sent: unknown[] = [];
+  const queries: unknown[] = [];
+  let listener: Listener | undefined;
+  const area = (store: Record<string, unknown>, writes?: Record<string, unknown>[], slow = false) => ({
+    get: async (key: string | string[]) => {
+      if (slow) await new Promise((r) => setTimeout(r, 5));
+      return Object.fromEntries([key].flat().filter((k) => k in store).map((k) => [k, structuredClone(store[k])]));
+    },
+    set: async (obj: Record<string, unknown>) => {
+      writes?.push(structuredClone(obj));
+      Object.assign(store, structuredClone(obj));
+    },
+    remove: async (key: string) => {
+      delete store[key];
+    },
+    setAccessLevel: async (o: { accessLevel: string }) => void access.push(o.accessLevel),
+  });
+  // init() asks DeepL for its usage when a key is set: nothing leaves the test.
+  vi.stubGlobal('fetch', async () => ({ ok: false }));
+  vi.stubGlobal('chrome', {
+    storage: {
+      sync: area(structuredClone(sync), syncWrites, slowSync),
+      local: area(structuredClone(local)),
+      session: area({}),
+      onChanged: { addListener: () => undefined, removeListener: () => undefined },
+    },
+    runtime: {
+      id: 'abcdefghijklmnop',
+      lastError: undefined,
+      onMessage: { addListener: (l: Listener) => (listener = l) },
+      onInstalled: { addListener: () => undefined },
+      getManifest: () => ({ version: '3.6.2', content_scripts: [{ matches: ['https://www.youtube.com/*'] }] }),
+      getURL: (p = '') => EXT + p,
+      openOptionsPage: async () => undefined,
+    },
+    alarms: { create: (name: string) => void alarms.push(name), get: async () => undefined, onAlarm: { addListener: () => undefined } },
+    commands: { onCommand: { addListener: () => undefined } },
+    tabs: { query: async (q: unknown) => (queries.push(q), [{ id: 7 }]), sendMessage: async (id: number, m: unknown) => void sent.push([id, m]) },
+    scripting: { executeScript: async () => [] },
+  });
+  vi.resetModules();
+  await import('./index');
+  const ask = (m: RuntimeMessage, s: chrome.runtime.MessageSender): Promise<RuntimeResponse> =>
+    new Promise((resolve) => {
+      listener!(m, s, resolve);
+    });
+  return { syncWrites, alarms, access, sent, queries, ask };
+}
+
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('worker start with a DeepL key on the device', () => {
+  // Removing DeepL from the chain is a choice. The worker used to put it back
+  // first, and wrote the whole settings object, key included, into browser sync.
+  it('neither syncs the key nor puts DeepL back into the chain', async () => {
+    const { syncWrites } = await loadWorker(
+      { [STORAGE_KEY_SETTINGS]: { providerOrder: ['google', 'mymemory'], engineModeMoved: true } },
+      { [STORAGE_KEY_DEEPL_KEY]: 'secret-key:fx' },
+    );
+    await settle();
+    for (const w of syncWrites) {
+      const s = w[STORAGE_KEY_SETTINGS] as Partial<Settings>;
+      expect(s.deeplApiKey ?? '').toBe('');
+      expect(s.providerOrder).not.toContain('deepl');
+    }
+  });
+});
+
+describe('storage is closed to content scripts', () => {
+  const stored = { [STORAGE_KEY_SETTINGS]: { providerOrder: ['deepl', 'google'] } };
+  const key = { [STORAGE_KEY_DEEPL_KEY]: 'secret-key:fx' };
+
+  // S-01: the DeepL key and the settings blob were readable and writable from a page's script.
+  it('asks for trusted contexts on both areas, and an update keeps the key and the settings', async () => {
+    const { access, ask } = await loadWorker(stored, key);
+    await settle();
+    expect(access).toEqual(['TRUSTED_CONTEXTS', 'TRUSTED_CONTEXTS']);
+    const res = await ask({ type: 'settings.get' }, OPTIONS_PAGE);
+    expect((res as { payload: Settings }).payload.deeplApiKey).toBe('secret-key:fx');
+    expect((res as { payload: Settings }).payload.providerOrder).toEqual(['deepl', 'google']);
+  });
+
+  it('tells the chat tabs when settings change, once, and without the key', async () => {
+    const { ask, sent } = await loadWorker(stored, key);
+    await settle();
+    sent.length = 0;
+    await ask({ type: 'settings.set', payload: { targetLang: 'de' } }, OPTIONS_PAGE);
+    await new Promise((r) => setTimeout(r, 120));
+    expect(sent).toEqual([[7, { type: 'settings.changed' }]]);
+  });
+
+  // R-01: a chat embedded in another site lives in a tab whose own URL is not the platform's.
+  it('asks every tab, not only those whose URL matches, so embedded chats hear it', async () => {
+    const { ask, queries } = await loadWorker(stored, key);
+    await settle();
+    queries.length = 0;
+    await ask({ type: 'settings.set', payload: { targetLang: 'fr' } }, OPTIONS_PAGE);
+    await new Promise((r) => setTimeout(r, 120));
+    expect(queries).toEqual([{}]);
+  });
+
+  // S-05: a page names its own text, channel and locale.
+  it('refuses a request of the wrong shape and a locale that is not a catalogue', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    const bad = (payload: object) => ask({ type: 'translate', payload } as RuntimeMessage, YOUTUBE_TAB);
+    const outcome = async (payload: object) => ((await bad(payload)) as { payload: { ok: boolean; error?: { code: string } } }).payload;
+    expect((await outcome({ messageId: 'a', text: 'x'.repeat(2001), targetLang: 'fr' })).error?.code).toBe('invalid');
+    expect((await outcome({ messageId: 'a', text: 5, targetLang: 'fr' })).error?.code).toBe('invalid');
+    expect((await outcome({ messageId: 'a', text: 'hi', targetLang: 'fr', channel: 'c'.repeat(81) })).error?.code).toBe('invalid');
+    expect(await ask({ type: 'i18n.chat', locale: 'constructor' }, YOUTUBE_TAB)).toEqual({ type: 'i18n.chat', payload: undefined });
+    expect(((await ask({ type: 'i18n.chat', locale: 'fr' }, YOUTUBE_TAB)) as { payload?: object }).payload).toBeTypeOf('object');
+  });
+
+  // R-02: stats.local carried whatever a page put in it into the persisted counters.
+  it('refuses a stats.local that is not a known language and a plain number', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    const send = (payload: unknown) => ask({ type: 'stats.local', payload } as RuntimeMessage, YOUTUBE_TAB);
+    expect((await send({ lang: 'ja', chars: 12 })).type).toBe('ack');
+    for (const bad of [{ lang: {}, chars: 1 }, { lang: 'ja', chars: 'abc' }, { lang: 'zz-nope', chars: 1 }, { lang: 'ja', chars: -1 }, { lang: 'ja', chars: 1e9 }, undefined]) {
+      expect((await send(bad)).type).toBe('error');
+    }
+  });
+
+  // R-03: a fresh channel name was a fresh budget.
+  it('holds a ceiling over all channels together, whatever names a page rotates', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    const codes = await Promise.all(
+      Array.from({ length: 900 }, (_, i) =>
+        ask({ type: 'translate', payload: { messageId: `m${i}`, text: `hello ${i}`, targetLang: 'fr', channel: `chan${i}` } } as RuntimeMessage, YOUTUBE_TAB).then(
+          (r) => (r as { payload?: { error?: { code: string }; message?: string } }).payload?.error?.code ?? (r as { payload?: { message?: string } }).payload?.message,
+        ),
+      ),
+    );
+    expect([...new Set(codes)]).toContain('channel_budget');
+  }, 20_000);
+
+  // R-08: optional fields of a translate request reached the providers unchecked.
+  it('refuses a translate request whose optional fields are not what they should be', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    const code = async (p: object) =>
+      ((await ask({ type: 'translate', payload: { messageId: 'a', text: 'hi', targetLang: 'fr', ...p } } as RuntimeMessage, YOUTUBE_TAB)) as { payload: { error?: { code: string } } }).payload.error?.code;
+    expect(await code({ sourceLangHint: { x: 1 } })).toBe('invalid');
+    expect(await code({ noCache: 'yes' })).toBe('invalid');
+    expect(await code({ messageId: 7 })).toBe('invalid');
+  });
+
+  it('keeps the hint counter for a tab, validated', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    expect((await ask({ type: 'hint.set', value: 3 }, YOUTUBE_TAB)).type).toBe('ack');
+    expect(await ask({ type: 'hint.get' }, YOUTUBE_TAB)).toEqual({ type: 'hint', value: 3 });
+    expect((await ask({ type: 'hint.set', value: 'x' as unknown as number }, YOUTUBE_TAB)).type).toBe('error');
+  });
+});
+
+// P10: every message waited for the cache warm-up, the content script's first one included.
+describe('a slow cache warm-up', () => {
+  afterEach(() => {
+    gate.warm = Promise.resolve();
+  });
+
+  it('does not hold up the settings a page asks for at start', async () => {
+    gate.warm = new Promise(() => undefined);
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { targetLang: 'ja' } }, {});
+    const res = await Promise.race([
+      ask({ type: 'settings.get' }, YOUTUBE_TAB),
+      new Promise<'late'>((r) => setTimeout(() => r('late'), 300)),
+    ]);
+    expect(res).not.toBe('late');
+    expect((res as { payload: Settings }).payload.targetLang).toBe('ja');
+  });
+});
+
+describe('cache housekeeping', () => {
+  it('schedules the daily prune at start', async () => {
+    const { alarms } = await loadWorker({}, {});
+    await settle();
+    expect(alarms).toContain('kt-cache-prune');
+  });
+});
+
+/**
+ * A YouTube tab is the least trusted place that can reach the worker: a renderer
+ * compromised through the page can send anything the content script can. It
+ * used to get the DeepL key with every settings answer, and could reset
+ * everything, clear the cache or point the chat at another server.
+ */
+describe('what a YouTube tab may ask the worker', () => {
+  const stored = { [STORAGE_KEY_SETTINGS]: { providerOrder: ['deepl', 'google'], myMemoryEmail: 'me@example.com', lingvaInstance: 'https://lingva.example/secret-token' } };
+  const key = { [STORAGE_KEY_DEEPL_KEY]: 'secret-key:fx' };
+
+  it('gets settings without the DeepL key or the MyMemory email', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    const res = await ask({ type: 'settings.get' }, YOUTUBE_TAB);
+    expect(res.type).toBe('settings');
+    expect((res as { payload: Settings }).payload.deeplApiKey).toBe('');
+    expect((res as { payload: Settings }).payload.myMemoryEmail).toBe('');
+  });
+
+  it('takes the answer to the stats question once, then never again', async () => {
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { usageStatsAsked: false } }, key);
+    await settle();
+    const res = await ask({ type: 'settings.set', payload: { usageStats: true, usageStatsAsked: true } }, YOUTUBE_TAB);
+    expect((res as { payload: Settings }).payload.usageStats).toBe(true);
+    expect((await ask({ type: 'settings.set', payload: { usageStats: false } }, YOUTUBE_TAB)).type).toBe('error');
+  });
+
+  it('cannot reset the settings or clear the cache', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    expect((await ask({ type: 'settings.reset' }, YOUTUBE_TAB)).type).toBe('error');
+    expect((await ask({ type: 'cache.clear' }, YOUTUBE_TAB)).type).toBe('error');
+  });
+
+  it('never reads the address of your own Lingva server', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    for (const m of [{ type: 'settings.get' }, { type: 'settings.set', payload: { targetLang: 'de' } }] as const) {
+      expect(JSON.stringify(await ask(m, YOUTUBE_TAB))).not.toContain('secret-token');
+    }
+  });
+
+  it('cannot write the key, the engines or the Lingva server', async () => {
+    const { ask, syncWrites } = await loadWorker(stored, key);
+    await settle();
+    syncWrites.length = 0;
+    for (const payload of [{ deeplApiKey: 'x' }, { providerOrder: ['lingva'] as Settings['providerOrder'] }, { lingvaInstance: 'https://evil.example' }]) {
+      expect((await ask({ type: 'settings.set', payload }, YOUTUBE_TAB)).type).toBe('error');
+    }
+    expect(syncWrites).toEqual([]);
+  });
+
+  it('can still write what the chat bar and the composer write', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    const res = await ask({ type: 'settings.set', payload: { targetLang: 'de', pausedChannels: ['x'] } }, YOUTUBE_TAB);
+    expect(res.type).toBe('settings');
+    expect((res as { payload: Settings }).payload.deeplApiKey).toBe('');
+    expect((res as { payload: Settings }).payload.myMemoryEmail).toBe('');
+  });
+
+  it('leaves the options page every right, the key included', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    const res = await ask({ type: 'settings.get' }, OPTIONS_PAGE);
+    expect((res as { payload: Settings }).payload.deeplApiKey).toBe('secret-key:fx');
+    expect((res as { payload: Settings }).payload.myMemoryEmail).toBe('me@example.com');
+    expect((res as { payload: Settings }).payload.lingvaInstance).toBe('https://lingva.example/secret-token');
+    expect((await ask({ type: 'cache.clear' }, OPTIONS_PAGE)).type).toBe('ack');
+  });
+
+  it('answers lid.detect for valid strings and rejects oversized or non-string payloads', async () => {
+    const { ask } = await loadWorker(stored, key);
+    await settle();
+    expect(await ask({ type: 'lid.detect', text: 'bonjour le monde' }, YOUTUBE_TAB)).toEqual({
+      type: 'lid.result',
+      payload: { lang: 'fr', p: 0.99 },
+    });
+    expect((await ask({ type: 'lid.detect', text: 'x'.repeat(2001) }, YOUTUBE_TAB)).type).toBe('error');
+    expect((await ask({ type: 'lid.detect', text: 42 as unknown as string }, YOUTUBE_TAB)).type).toBe('error');
+  });
+});
+
+// A message can wake the worker and arrive before init() has read storage:
+// it used to be answered with the defaults, not the reader's settings.
+describe('a message that wakes the worker', () => {
+  it('is answered with the stored settings, not the defaults', async () => {
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { targetLang: 'ja', engineModeMoved: true } }, {}, { slowSync: true });
+    const res = await ask({ type: 'settings.get' }, OPTIONS_PAGE);
+    expect((res as { payload: Settings }).payload.targetLang).toBe('ja');
+  });
+});
+
+// "On-device only" is a promise about the network: the draft went to Google, then to MyMemory.
+describe('on-device only', () => {
+  it('sends neither a chat line nor a draft to an engine', async () => {
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { engineMode: 'local-only', engineModeMoved: true } }, {});
+    await settle();
+    const fetched: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => (fetched.push(String(url)), { ok: false, status: 503 }));
+    for (const messageId of ['dom', 'compose:1']) {
+      const res = await ask({ type: 'translate', payload: { messageId, text: `mon texte ${messageId}`, targetLang: 'zh' } } as RuntimeMessage, YOUTUBE_TAB);
+      expect(fetched).toEqual([]);
+      expect((res as { payload: { error?: { code: string } } }).payload.error?.code).toBe('disabled');
+    }
+  });
+});

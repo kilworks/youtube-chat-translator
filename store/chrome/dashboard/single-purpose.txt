@@ -1,0 +1,5 @@
+Chat Translator for YouTube does one thing: it translates the chat of lives on
+www.youtube.com. Incoming messages get their translation rendered under, inside or
+in place of the original, and the message a signed-in user is typing gets a preview
+in Chinese. Every permission exists to serve that, and the extension is inert on
+every other site.

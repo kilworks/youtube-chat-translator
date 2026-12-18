@@ -1,0 +1,50 @@
+Paste each one into the matching field. Every claim here is checkable in the
+source at github.com/kilworks/youtube-chat-translator.
+
+storage
+Keeps the user's own settings and nothing else: reading language, display style,
+provider order, filters, per-room choices (a remembered reading language, a
+paused room), the cache of recent translations (chat messages and drafts, 72 hours
+by default), and the per-day counters the popup
+shows (kt.settings.v2, kt.stats.v1, kt.update.v1). A DeepL API key and a MyMemory
+contact e-mail, if the user chooses to add them, are held in local storage
+(kt.deeplKey.v1, kt.myMemoryEmail.v1) rather than synced storage, so they stay on
+the machine they were typed on instead of travelling to every Chrome signed into
+the same account.
+
+alarms
+Periodic alarms that carry no data:
+kt.keepalive touches chrome.storage.session so the MV3 service worker is not
+evicted between bursts of chat (without it the first messages after an idle gap
+wait for the worker to cold-start); kt.update wakes the update check of a copy
+installed by hand, every six hours; kt-usage closes the day of the anonymous
+statistics, which this version does not send; kt-cache-prune runs once a day and
+deletes expired entries from the local translation cache.
+
+scripting
+Used in two places, always with the extension's own packaged code and on
+www.youtube.com only.
+First, once, when the extension is installed or updated, to load its own packaged
+content script into www.youtube.com tabs that were already open. Chrome only injects
+a content script into pages loaded after an install, and an update cuts off the copy
+in pages already open, so without it a tab open at that moment shows the chat
+untranslated until the user reloads it.
+Second, when the user inserts a translation into the message box (Tab,
+Ctrl/Cmd+Enter or a click), to run one packaged function in the page's own world
+that writes the text into YouTube's message box, which the isolated world cannot
+update. The function takes the translated text as its only argument; nothing is
+evaluated from a string and nothing is fetched.
+
+Host permission: www.youtube.com
+The only site it acts on: it reads the live chat, shows translations in place and
+writes a translation into the message box when the user inserts it. It sends YouTube
+no request of its own.
+
+Host permissions: translate.googleapis.com, api.deepl.com, api-free.deepl.com, api.mymemory.translated.net
+The translation engines of the user's list. The text being translated goes to the
+first one and, if it fails, to the next one in the list. DeepL also receives the
+user's own API key, and MyMemory the contact e-mail if the user entered one.
+
+Remote code
+None. All JavaScript ships inside the package. Nothing is fetched and executed
+at runtime, and there is no eval, no remote script tag and no hosted module.

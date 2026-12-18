@@ -1,0 +1,85 @@
+/* Tailwind for the popup and the options page, stated once for both (the
+   injected chat stylesheet is plain CSS and reads src/shared/theme.css alone).
+   Only those two pages are scanned for class names, as the v3 config did. */
+@import 'tailwindcss' source(none);
+@source '../popup';
+@source '../options';
+
+@theme {
+  /* Kick's art direction has two radii, 4 and 8, measured on about.kick.com.
+     Tailwind's own scale has nine, and the one the codebase reaches for most,
+     `rounded-md`, is 0.375rem: 460 elements across the popup and the six
+     option tabs were drawing a 6px corner that the direction does not have.
+     Redefined here rather than corrected at 460 call sites.
+     The two radii come from the token file too, so the direction is stated
+     in one place for all three surfaces rather than twice. */
+  --radius-*: initial;
+  --radius-none: 0;
+  --radius-sm: var(--kt-r-sm);
+  --radius: var(--kt-r-sm);
+  --radius-md: var(--kt-r-sm);
+  --radius-lg: var(--kt-r-md);
+  --radius-xl: var(--kt-r-md);
+  --radius-2xl: var(--kt-r-md);
+  --radius-3xl: var(--kt-r-md);
+  /* A pill or a knob: a shape, not a step on the scale. */
+  --radius-full: 9999px;
+
+  /* Nothing is decided here. Every value points at src/shared/theme.css,
+     which is also what the injected chat stylesheet reads, so the popup, the
+     options page and the chat UI cannot drift apart the way they had: the old
+     config held a fourth palette whose page was #0a0e12 and whose card was
+     #13181f, neither of which is the ink and surface the art direction names.
+     Opacity modifiers (`bg-kick-primary/10`) mix these with transparent. */
+  --color-kick-primary: rgb(var(--kt-green-rgb));
+  --color-kick-dark: rgb(var(--kt-ink-rgb));
+  --color-kick-surface: rgb(var(--kt-surface-rgb));
+  --color-kick-border: rgb(var(--kt-divider-rgb));
+  /* Kick's own secondary grey. The previous #6b7888 failed AA on every ground
+     it was rendered on (4.30 on the page, 3.96 on a card, 3.18 on an active
+     green card), which is most of the secondary text in the options page and
+     the popup. This measures 7.99 on the page and 7.10 on a card, and it is
+     the value Kick uses. */
+  --color-kick-muted: rgb(var(--kt-muted-rgb));
+  --color-kick-text: rgb(var(--kt-text-rgb));
+  /* The boundary of an interactive control, which WCAG 1.4.11 holds to 3:1:
+     `border` is 1.21 and is fine for a card's edge but invisible on a
+     checkbox. Measured 3.75 on the page, 3.33 on a card. */
+  --color-kick-stroke: rgb(var(--kt-edge-rgb));
+  /* The same boundary under the pointer or held down. */
+  --color-kick-stroke-strong: rgb(var(--kt-edge-strong-rgb));
+
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Menlo, monospace;
+}
+
+/* Three defaults Tailwind 4 changed, put back as v3 drew them so the move
+   changes no pixel: a bare `border` was gray-200 (now currentcolor), a
+   placeholder was gray-400 (now half the text colour), and a button showed the
+   hand (now the arrow). */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Chrome adds `body { font-family: 'Segoe UI', Tahoma, sans-serif }` to every
+   extension page, outside any cascade layer, and an unlayered rule beats every
+   layered one whatever its weight: Tailwind 4's `font-sans` on the body lost
+   to it (Tahoma on a Mac, where v3 drew Inter or the system face). Restated
+   outside the layers, one class heavier than Chrome's rule. */
+:root body {
+  font-family: var(--font-sans);
+}

@@ -1,0 +1,27 @@
+{
+  "01-chat-traduit.png": {
+    "en-us": "Each message gets its translation right underneath, as it arrives.",
+    "en-gb": "Each message gets its translation right underneath, as it arrives.",
+    "en-ca": "Each message gets its translation right underneath, as it arrives."
+  },
+  "02-langues.png": {
+    "en-us": "Choose the language you read from the bar at the top of the chat.",
+    "en-gb": "Choose the language you read from the bar at the top of the chat.",
+    "en-ca": "Choose the language you read from the bar at the top of the chat."
+  },
+  "03-composition.png": {
+    "en-us": "Signed in to YouTube, you write in your language and a preview shows it in Chinese.",
+    "en-gb": "Signed in to YouTube, you write in your language and a preview shows it in Chinese.",
+    "en-ca": "Signed in to YouTube, you write in your language and a preview shows it in Chinese."
+  },
+  "04-reglages.png": {
+    "en-us": "Four ways to show the translation, and the size, spacing and colours to go with them.",
+    "en-gb": "Four ways to show the translation, and the size, spacing and colours to go with them.",
+    "en-ca": "Four ways to show the translation, and the size, spacing and colours to go with them."
+  },
+  "05-popup.png": {
+    "en-us": "The toolbar popup: reading language, display, and the day's numbers.",
+    "en-gb": "The toolbar popup: reading language, display, and the day's numbers.",
+    "en-ca": "The toolbar popup: reading language, display, and the day's numbers."
+  }
+}

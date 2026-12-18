@@ -1,0 +1,247 @@
+/* The token source, shared with the injected chat stylesheet so all three
+   surfaces read one palette. YouTube's: mark #25F4EE, ink #0E0E10,
+   surface #18181B (.agent/PROMPT.md section 3). */
+@import '../shared/theme.css' layer(base);
+/* Les memes drapeaux que le chat : la liste des langues y est la meme. */
+@import '../shared/flags.css' layer(base);
+
+@import '../shared/tailwind.css';
+
+@layer base {
+  body { color-scheme: dark; }
+
+  /* The list a select opens is painted by the browser, and it reads the control's
+     own background rather than the page scheme. A control left transparent leaves
+     that list white while our option text stays near white, so only the row under
+     the pointer can be read. color-scheme alone does not win against that, the
+     colours have to be named on the options themselves.
+     Targeted on every select rather than on .kt-select: the language picker in the
+     header carries its own classes and never had that one, which is why it stayed
+     unreadable after the first attempt. */
+  select {
+    color-scheme: dark;
+    background-color: var(--kt-surface);
+  }
+  select option {
+    background-color: var(--kt-surface);
+    color: var(--kt-text);
+  }
+}
+
+@layer components {
+  /* The scheme is already set on body, but it is not reaching the list the
+     browser opens for a select, which paints light under our light option text.
+     Declared on the control itself, where the list actually reads it. This page
+     has no light theme, so dark is the real theme and not a guess. */
+  .kt-select { @apply w-full appearance-none rounded-md border border-kick-border bg-kick-surface px-3 py-2 text-sm text-kick-text outline-hidden focus:border-kick-primary; color-scheme: dark; }
+  /* An icon-only button sized by its glyph came out 23.7px wide, three tenths
+     of a pixel under the 24px WCAG 2.5.8 asks of a target. Floored rather than
+     padded, so the number does not drift with the glyph. */
+  /* A link on its own line is a target, not prose, and 2.5.8's inline
+     exception does not cover it: these measured 19px tall. */
+  /* The bar scrolls rather than the page. A visible track under six tabs is
+     noise, so it is thinned; the tabs stay reachable by keyboard either way,
+     since focus() scrolls its own element into view. */
+  /* The explanatory prose ran 105 to 114 characters a line on every tab, in
+     11px type. Long measures are hard to track back to the next line, and the
+     page is 768px wide because the controls need it, not the sentences. */
+  .kt-card p,
+  .kt-card .kt-hint,
+  .kt-card-lead p,
+  .kt-card-lead .kt-hint,
+  .kt-card .kt-prose {
+    max-inline-size: 68ch;
+  }
+
+  /* .kt-hint n'avait QUE sa largeur : pas de taille, pas de couleur. Il
+     heritait donc du corps de texte et une note de bas de carte s'affichait
+     aussi grosse que le contenu qu'elle commente. */
+  .kt-hint {
+    @apply text-xs leading-relaxed text-kick-muted;
+  }
+
+  .kt-tabs {
+    scrollbar-width: thin;
+    scrollbar-color: var(--kt-edge) transparent;
+  }
+  .kt-tabs::-webkit-scrollbar {
+    block-size: 6px;
+  }
+  .kt-tabs::-webkit-scrollbar-thumb {
+    background: var(--kt-edge);
+    /* A pill, a shape rather than a step: the scale has 4 and 8 and no 3. */
+    border-radius: 9999px;
+  }
+
+  .kt-link-target {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+  }
+
+  .kt-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    padding-inline: 0.25rem;
+  }
+
+  .kt-input { @apply w-full rounded-md border border-kick-border bg-kick-surface px-3 py-2 text-sm text-kick-text outline-hidden focus:border-kick-primary placeholder:text-kick-muted; }
+  /* 110px is about six lines, reserved for lists that are usually empty and
+     rarely pass three entries (measured: the three of them held 330px of the
+     Filters tab between them). Four lines to start, and the textarea still
+     grows by drag like any other. Proportional, not monospace: these hold
+     names and phrases, and a code font made a list of channels read as code. */
+  .kt-textarea { @apply w-full min-h-[76px] resize-y rounded-md border border-kick-border bg-kick-surface px-3 py-2 text-sm text-kick-text outline-hidden focus:border-kick-primary placeholder:text-kick-muted leading-relaxed; border-color: var(--kt-edge); }
+  .kt-textarea:hover:not(:disabled) { border-color: var(--kt-edge-strong); }
+  .kt-textarea:focus-visible { outline: 2px solid var(--kt-green); outline-offset: 1px; }
+  .kt-label { @apply text-xs uppercase tracking-wider text-kick-muted; }
+  /* No capitals or tracking in caseless scripts: letter spacing pulls Arabic's
+     joined letters apart. Same rule as the popup. */
+  .kt-label:is(:lang(ar), :lang(fa), :lang(he), :lang(hi), :lang(bn), :lang(ta), :lang(th), :lang(ja), :lang(ko), :lang(zh), :lang(yue)) { text-transform: none; letter-spacing: normal; }
+  .kt-btn { @apply rounded-md bg-kick-primary px-3 py-2 text-sm font-semibold text-kick-dark hover:brightness-95 transition; }
+  .kt-btn-ghost { @apply rounded-md border border-kick-stroke bg-transparent px-3 py-2 text-sm font-medium text-kick-text hover:bg-kick-surface transition; }
+  .kt-btn-ghost:disabled, .kt-btn-ghost[aria-disabled='true'] { opacity: 0.4; cursor: not-allowed; }
+  .kt-btn-ghost:disabled:hover, .kt-btn-ghost[aria-disabled='true']:hover { background: transparent; }
+  /* Structure carried by rhythm, not by outlines.
+     Measured on the rendered pages: the card fill separates from the page at
+     1.09:1 and its border at 1.18:1, so neither edge was visible. That is not
+     a bug to fix by raising them, it is how Kick draws: its own surface sits
+     at 1.13:1 on its ink, and about.kick.com has no decorative borders at all.
+     What made 113 boxes across six tabs read as noise is that they added
+     corners and edges without delimiting anything legible. So the card keeps
+     its fill and loses its border, the settings inside it lose their box
+     entirely, and space does the separating. */
+
+  /* A section heading was `text-sm font-semibold`: 14px, the same size as the
+     body text under it, told apart by weight alone. */
+  .kt-section {
+    @apply text-base font-semibold tracking-tight text-kick-text;
+  }
+
+  /* One setting. No frame, no fill: it is a row in a card, not a card in a card. */
+  .kt-setting {
+    @apply py-2;
+  }
+
+  .kt-card { @apply rounded-lg bg-kick-surface p-5; }
+
+  /* Un interrupteur de la taille d'une etiquette, pour les listes de chaines.
+     aria-pressed porte l'etat, donc la couleur n'en est pas le seul porteur. */
+  .kt-chip-toggle {
+    @apply shrink-0 rounded border border-kick-stroke px-2 py-0.5 text-xs text-kick-muted transition hover:border-kick-primary hover:text-kick-text;
+  }
+  .kt-chip-toggle.is-on {
+    @apply border-kick-primary bg-kick-primary/10 text-kick-primary;
+  }
+
+  /* La carte de tete d'un onglet : ce qu'on vient lire, avant les reglages.
+     Elle se distingue par l'air seul. Le filet qu'elle portait etait le trait
+     de controle a 3:1 pose sur une carte, ce que la direction (.agent/PROMPT.md
+     section 3) exclut : pas de bordure decorative, la structure passe par
+     l'espace. */
+  .kt-card-lead {
+    @apply rounded-lg bg-kick-surface p-6;
+  }
+  /* 8px between a label and its control: gap-1.5 measured 7.5px. */
+  .kt-row { @apply flex flex-col gap-2; }
+  /* A setting with a compact control (segments, a slider): label at the start,
+     control at the end, the same column as the switches. When the row wraps on
+     a narrow window, ms-auto on the control keeps it on that end column, and
+     the row gap keeps 8px under the label. At least 41px tall, the height of a
+     switch row (.kt-setting), so sliders and switches keep one pitch. */
+  .kt-row-inline { @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2; min-block-size: 41px; }
+}
+
+@layer components {
+  /* Boolean settings render the shared switch (src/shared/switch.css). The
+     whole label is the target: WCAG 2.5.8 measures what activates, and the
+     20px rail alone would miss the 24px floor. */
+  .kt-check {
+    min-block-size: 24px;
+  }
+
+  /* ─── Select ──────────────────────────────────────────────────────────────
+     appearance:none already, so the only thing the browser still draws is the
+     arrow, replaced by an inline chevron so the control matches the rest. */
+  .kt-select {
+    border-color: var(--kt-edge);
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239fa6ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 15px;
+    padding-inline-end: 2rem;
+    transition: border-color 0.15s ease;
+  }
+  html[dir='rtl'] .kt-select {
+    background-position: left 0.6rem center;
+  }
+  .kt-select:hover:not(:disabled) {
+    border-color: var(--kt-edge-strong);
+  }
+  .kt-select:focus-visible {
+    outline: 2px solid var(--kt-green);
+    outline-offset: 1px;
+  }
+  .kt-select:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+
+  .kt-input {
+    border-color: var(--kt-edge);
+    transition: border-color 0.15s ease;
+  }
+  .kt-input:hover:not(:disabled) {
+    border-color: var(--kt-edge-strong);
+  }
+  .kt-input:focus-visible {
+    outline: 2px solid var(--kt-green);
+    outline-offset: 1px;
+  }
+  .kt-input[aria-invalid='true'] {
+    border-color: var(--kt-danger);
+  }
+  .kt-input:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+}
+
+/* Forced colours repaint every fill with Canvas, and the chosen segment was told
+   apart by its fill alone: in high contrast all segments read the same. The
+   system's own selection pair marks it instead. */
+@media (forced-colors: active) {
+  .kt-seg[aria-checked='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* forced-color-adjust: none above also keeps the authored green focus ring,
+     1.37:1 on a white Canvas. The checked segment is the radiogroup's tab stop,
+     so its ring goes back to a system colour. 0,3,0 beats the Tailwind utility. */
+  .kt-seg[aria-checked='true']:focus-visible {
+    outline-color: CanvasText;
+  }
+  /* A swatch is its colour: repainted with Canvas, the four read the same. */
+  .kt-swatch {
+    forced-color-adjust: none;
+  }
+  .kt-swatch[aria-checked='true'] {
+    border-color: CanvasText;
+  }
+}
+
+/* This used to name `.kt-check-box` alone, which passed a harness holding
+   nothing but checkboxes while the selects, the inputs, the textareas and the
+   tab underline all still animated on the real page. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,1 @@
+Free live chat translator for YouTube: every message of a live is translated into your language as it arrives. You need no YouTube account to read along, no API key and no setup.

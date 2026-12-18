@@ -1,0 +1,50 @@
+node_modules/
+dist/
+release/
+coverage/
+*.log
+.DS_Store
+.idea/
+.vscode/
+*.zip
+*.tsbuildinfo
+.env
+.env.local
+
+# graft's local graph cache, regenerable, not committed (run `graft build`).
+graft/
+
+# Working notes stay out of the repository.
+scratchpad/*
+
+# The gates, harnesses (test/e2e) and audits (test/audits) are tracked: a fresh
+# clone must be able to run them. What the harnesses write next to themselves,
+# screenshots, HTML dumps, bundles and browser profiles, stays out: it came to
+# 272 MB against 422 KB of scripts.
+test/e2e/*
+!test/e2e/*.mjs
+!test/e2e/*.py
+!test/e2e/youtube-mask.js
+
+# Local Claude Code tooling. The graft shims bake an absolute npm-cache path
+# from the machine that generated them, and none of it is project source.
+#
+# The skills are the exception, for the same reason the harness scripts above
+# are tracked: a skill is the checklist a fresh clone needs, and ignoring it
+# leaves it on exactly one machine.
+.claude/*
+!.claude/skills/
+.recon-ext/
+.recon-profile/
+node_modules/
+
+# Raw recon captures show the handles of chat viewers on drawn channels: they stay on the
+# machine that took them (the probes regenerate them). Measures stay tracked. The owner's own channel (k01, k02) is kept.
+.agent/RECON/**/dom.html
+.agent/RECON/**/*.png
+!.agent/RECON/k01/*.png
+!.agent/RECON/k02/*.png
+
+# Snapshot and captures of the live tool (test/e2e/youtube_live.py).
+.agent/RECON/live/
+__pycache__/

@@ -1,0 +1,112 @@
+/* The token source, shared with the injected chat stylesheet so all three
+   surfaces read one palette. YouTube's: mark #25F4EE, ink #0E0E10,
+   surface #18181B (.agent/PROMPT.md section 3). */
+@import '../shared/theme.css' layer(base);
+
+@import '../shared/tailwind.css';
+
+@layer base {
+  body {
+    color-scheme: dark;
+  }
+
+  /* Same reason as the options page: the browser paints the list a select opens
+     from the control's own colours, so they are named on the options rather than
+     left to the page scheme. */
+  select option {
+    background-color: var(--kt-surface);
+    color: var(--kt-text);
+  }
+}
+
+@layer components {
+  /* `border` is the card token: 1.18 on a card, 1.28 on the page. Fine for a
+     panel edge, but on a select or a text field it is the control's only
+     boundary, which WCAG 1.4.11 holds to 3:1, the same correction the options
+     page already carries. `stroke` measures 3.07 on a card. */
+  .kt-select {
+    @apply w-full appearance-none rounded-md border border-kick-stroke bg-kick-surface px-2 py-1.5 text-sm text-kick-text outline-hidden;
+    /* Same as the options page: the list the browser opens needs the scheme on
+       the control, not only on body. */
+    color-scheme: dark;
+    transition: border-color 0.15s ease;
+  }
+  .kt-select:hover:not(:disabled) {
+    @apply border-kick-stroke-strong;
+  }
+  /* appearance:none drew these as text fields. The chevron is the options page's own,
+     on the end side of the control. */
+  .kt-select {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239fa6ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 15px;
+    padding-inline-end: 2rem;
+  }
+  html[dir='rtl'] .kt-select {
+    background-position: left 0.6rem center;
+  }
+  .kt-input {
+    @apply w-full rounded-md border border-kick-stroke bg-kick-surface px-2 py-1.5 text-sm text-kick-text outline-hidden placeholder:text-kick-muted;
+    transition: border-color 0.15s ease;
+  }
+  .kt-input:hover:not(:disabled) {
+    @apply border-kick-stroke-strong;
+  }
+  /* `outline-none` removed the only focus indicator the browser gave these,
+     and a 1px border recolour is a thin replacement. Two solid pixels outside
+     the control, as on the options page. */
+  .kt-select:focus-visible,
+  .kt-input:focus-visible {
+    outline: 2px solid var(--kt-green);
+    outline-offset: 1px;
+  }
+  .kt-label {
+    @apply text-xs uppercase tracking-wider text-kick-muted;
+  }
+  /* Capitals and wide tracking are a habit of cased scripts. Arabic, Persian
+     and Hebrew have no case, and letter spacing pulls Arabic's joined letters
+     apart; the other caseless scripts of the interface gain nothing from
+     either. Same rule on the options page. */
+  .kt-label:is(:lang(ar), :lang(fa), :lang(he), :lang(hi), :lang(bn), :lang(ta), :lang(th), :lang(ja), :lang(ko), :lang(zh), :lang(yue)) {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  /* A text action: the underline carries it. Not green, which belongs to the
+     one primary button of each state. */
+  .kt-link {
+    @apply rounded text-xs text-kick-text underline underline-offset-2 hover:no-underline;
+  }
+  .kt-link:focus-visible {
+    outline: 2px solid var(--kt-green);
+    outline-offset: 2px;
+  }
+  .kt-btn {
+    @apply rounded-md bg-kick-primary px-3 py-1.5 text-sm font-semibold text-kick-dark hover:brightness-95 transition;
+  }
+  /* Transparent background, so the border is the whole button. */
+  .kt-btn-ghost {
+    @apply rounded-md border border-kick-stroke bg-transparent px-3 py-1.5 text-sm font-medium text-kick-text hover:bg-kick-surface hover:border-kick-stroke-strong transition;
+  }
+  /* 10px top and bottom, under the 12px between cards: the space between two
+     cards has to read wider than the space inside one, or the stack is one
+     flat size (App.tsx explains the scale). */
+  .kt-card {
+    @apply rounded-lg bg-kick-surface px-3 py-2.5;
+  }
+}
+
+/* The popup carried no reduced-motion policy at all: the switch knob slides,
+   the rails and borders cross-fade, the buttons brighten. None of it is
+   essential, so all of it stops. Kept to transitions and animations so the
+   layout is untouched. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

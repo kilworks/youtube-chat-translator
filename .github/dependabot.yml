@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # The types follow the Node the workflows and .nvmrc run (26, the active LTS), not the newest Node:
+    # a major bump of @types/node waits for that move.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+  # Keeps the commit SHAs the workflows are pinned to current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

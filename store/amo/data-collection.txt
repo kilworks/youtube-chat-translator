@@ -1,0 +1,27 @@
+The manifest declares this already, under browser_specific_settings, as
+data_collection_permissions required: websiteContent. In the submission form:
+
+Website content: yes. The text of a chat message, and only that, is sent to the
+first translation engine of the user's list, to be translated. If that engine
+fails, the next one in the list receives the same text. The same goes for the
+draft the user types in the message box while the compose preview is on. Not the
+username, not the room, not who said what. It is sent nowhere else. The text and
+its translation are kept in a cache on the user's own device, for 72 hours by
+default (adjustable in the options, where the cache can also be cleared). In
+on-device only mode neither chat text nor drafts are sent.
+
+Authentication information: yes, conditionally. If the user enters a DeepL API
+key, it is kept in local storage, never synced, and sent only to DeepL to
+authenticate that user's own request.
+
+Personally identifying information: yes, conditionally. If the user enters a
+contact e-mail for MyMemory, it is kept in local storage, never synced, and sent
+only to MyMemory with the requests made to it.
+
+Technical and interaction data: no. This version sends no statistics and does not
+request that permission.
+
+Everything else: no. No location, no
+browsing history, no financial or health data, no user activity tracking, no
+accounts, and no server operated by the developer. Nothing tells YouTube or any
+other service which live the user watches.

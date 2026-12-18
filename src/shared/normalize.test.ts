@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { cacheKey, lowerShouted, normalizeForKey } from './normalize';
+
+describe('lowerShouted', () => {
+  it('lowers a line of several words typed all in capitals, and nothing else', () => {
+    expect(lowerShouted('ALL U, WE BALL')).toBe('all u, we ball');
+    expect(lowerShouted('\u041f\u0420\u0418\u0412\u0415\u0422 \u0412\u0421\u0415\u041c')).toBe('\u043f\u0440\u0438\u0432\u0435\u0442 \u0432\u0441\u0435\u043c');
+    for (const t of ['CINEMA', 'I LOVE Paris', 'hello THERE', '\u3053\u3093\u306b\u3061\u306f \u4e16\u754c']) expect(lowerShouted(t)).toBe(t);
+  });
+
+  it('keeps the Turkish letters when the line is known to be Turkish', () => {
+    expect(lowerShouted('\u0130Y\u0130 AK\u015eAMLAR KIZLAR', 'tr')).toBe('iyi ak\u015famlar k\u0131zlar');
+    // Unknown: no stray combining dot after the plain i.
+    expect(lowerShouted('\u0130Y\u0130 GECELER')).toBe('iyi geceler');
+  });
+});
+
+describe('normalizeForKey', () => {
+  // A run of three identical digits used to collapse like an elongated letter, so
+  // "1000" shared a key with "100" and the in-tab cache, read before any network
+  // call, showed the earlier line's translation with the wrong number in it.
+  it('keeps numbers that differ only by a digit run apart', () => {
+    const lines = ['100 subs', '1000 subs', '10000 subs', '100000 subs'];
+    expect(new Set(lines.map((t) => cacheKey(t, 'fr'))).size).toBe(lines.length);
+    expect(cacheKey('555', 'en')).not.toBe(cacheKey('55', 'en'));
+    expect(cacheKey('gg 3000 viewers', 'de')).not.toBe(cacheKey('gg 300 viewers', 'de'));
+  });
+
+  it('still folds elongation, emoji runs and punctuation runs', () => {
+    expect(normalizeForKey('goooood')).toBe(normalizeForKey('goood'));
+    expect(normalizeForKey('LOOOOOL')).toBe(normalizeForKey('lool'));
+    expect(normalizeForKey('wow 😂😂😂😂')).toBe(normalizeForKey('wow 😂😂😂'));
+    expect(normalizeForKey('what???? no')).toBe(normalizeForKey('what??? no'));
+  });
+});
