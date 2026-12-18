@@ -27,14 +27,14 @@ const EXT = process.env.KT_EXT ?? path.resolve('dist');
 const LARGEURS = [1500, 1280, 1024, 900, 760, 600, 480, 420, 375, 340];
 
 const MSGS = [
-  ['观众甲', '大家晚上好今天过得怎么样'],
-  ['观众乙', '刚才那个操作真的太厉害了'],
-  ['观众丙', '有人知道比赛几点开始吗'],
+  ['@viewer-a', '大家晚上好今天过得怎么样'],
+  ['@viewer-b', '刚才那个操作真的太厉害了'],
+  ['@viewer-c', '有人知道比赛几点开始吗'],
 ];
 // The chat as YouTube lays it out: the video on the left, a 340px chat panel on the right.
 const PAGE = () => youtubePage(MSGS.map(([u, t]) => messageRow(t, u)).join(''), {
   style: `#video{position:fixed;inset:0 340px 0 0;background:#14181b}
-.webcast-chatroom{background:#101013}`,
+yt-live-chat-app{background:#101013}`,
   after: '<div id="video"></div>',
 });
 

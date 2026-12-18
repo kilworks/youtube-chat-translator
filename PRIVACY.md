@@ -1,6 +1,6 @@
 # Privacy Policy: Chat Translator for YouTube
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-18_
 
 Chat Translator for YouTube is an independent project. It is not affiliated with or endorsed by YouTube or Google.
 
@@ -102,7 +102,7 @@ These pieces of data live in your browser's extension storage:
   are in it.
 - A cache of recent translations (text + translation pair), keyed by text, on
   this device. It holds chat messages and the drafts the compose preview
-  translated, without usernames or room. Entries are deleted after the age and count set in the options
+  translated, without usernames or live. Entries are deleted after the age and count set in the options
   (72 hours and 15,000 entries by default), checked once a day.
 - A daily counter of how many requests you made, broken down by provider,
   detected language and channel. It stays on this device.

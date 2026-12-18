@@ -26,7 +26,7 @@ const snapshot = (name, html, date = new Date().toISOString().slice(0, 10)) => {
 
 try {
   const good = youtubeChat(
-    roomMessage('欢迎来到直播间') + ['九万', '主播好', '这把稳了', '太慢了吧'].map((t, i) => messageRow(t, i % 2 ? 'Y*****' : '观众甲')).join(''),
+    roomMessage('Welcome to live chat!') + ['九万', '主播好', '这把稳了', '太慢了吧'].map((t, i) => messageRow(t, i % 2 ? '@***' : '@viewer-a')).join(''),
   );
   let r = run(snapshot('good', good), '--fresh');
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -37,10 +37,10 @@ try {
     assert.match(r.stdout, what, name);
   };
   red('stale', good, /snapshot dated 2000-01-01/, '2000-01-01');
-  red('list', good.replaceAll('webcast-chatroom___list', 'x1'), /no list/);
-  red('text', good.replaceAll('webcast-chatroom___content-with-emoji-text', 'x2'), /0 rows with text/);
-  red('author', good.replaceAll('：', ''), /author on 0\/4/);
-  red('target', good.replaceAll('webcast-chatroom___item-wrapper', 'x3'), /injection target on 0\/4/);
+  red('list', good.replaceAll('id="item-scroller"', 'x1'), /no list/);
+  red('text', good.replaceAll('id="message"', 'x2'), /0 rows with text/);
+  red('author', good.replaceAll('id="author-name"', 'x4'), /author on 0\/4/);
+  red('target', good.replaceAll('id="content"', 'x3'), /injection target on 0\/4/);
 
   const empty = path.join(dir, 'empty');
   mkdirSync(empty);

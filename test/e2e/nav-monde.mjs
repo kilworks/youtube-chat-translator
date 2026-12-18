@@ -43,10 +43,10 @@ if (!fs.existsSync(path.join(EXT, 'manifest.json'))) {
 }
 
 const TRADUIT = 'ZZTRADUCTIONZZ';
-const LISTE = '[data-kt-rows]';
-const TEXTE_RANGEE = '.webcast-chatroom___content-with-emoji-text';
+const LISTE = '#items';
+const TEXTE_RANGEE = '#message';
 
-const rangee = (texte, i) => messageRow(texte, `观众${i}`);
+const rangee = (texte, i) => messageRow(texte, `@viewer-${i}`);
 
 const FIXTURE = youtubePage(rangee('大家晚上好啊', 0));
 
@@ -80,7 +80,7 @@ await ctx.route('**://translate.googleapis.com/**', async (route) => {
 await routeYouTube(ctx, { page: () => FIXTURE });
 
 const page = ctx.pages()[0] ?? (await ctx.newPage());
-await page.goto(roomUrl('1001'), { waitUntil: 'domcontentloaded' });
+await page.goto(roomUrl('kTestLive01'), { waitUntil: 'domcontentloaded' });
 const SEL_TR = '.kt-translation, .kt-translation-inline, .kt-translation-replace';
 // Waits for the first translation, not a fixed 4 s: under the parallel gates it came
 // later and the probe reported itself mute (2026-12-03).
@@ -90,13 +90,13 @@ await page.waitForSelector(SEL_TR, { timeout: 20000 }).catch(() => {});
 async function etat(texteAttendu) {
   return page.evaluate(
     ({ sel, texte, selTexte }) => {
-      const rangees = [...document.querySelectorAll('.webcast-chatroom___item')];
+      const rangees = [...document.querySelectorAll('yt-live-chat-text-message-renderer')];
       const cible = rangees.find((r) => (r.querySelector(selTexte)?.textContent ?? '') === texte);
       return {
         traduite: !!cible?.querySelector(sel),
         barre: !!document.querySelector('#kt-floating-bar'),
         chipCompose: document.querySelector('#kt-floating-bar .kt-float-lang')?.textContent?.trim() ?? null,
-        url: location.pathname,
+        url: new URL(location.href).searchParams.get('v'),
       };
     },
     { sel: SEL_TR, texte: texteAttendu, selTexte: TEXTE_RANGEE },
@@ -112,7 +112,7 @@ async function naviguer({ vers, texte, index, remplacerConteneur }) {
         // Le chat est retire et un neuf est construit, comme le fait la navigation du site.
         const tmp = document.createElement('div');
         tmp.innerHTML = chat;
-        document.querySelector('.webcast-chatroom').replaceWith(tmp.firstElementChild);
+        document.querySelector('yt-live-chat-app').replaceWith(tmp.firstElementChild);
       } else {
         // Le composant est reutilise : le conteneur reste, son contenu change.
         document.querySelector(liste).innerHTML = html;
@@ -167,14 +167,14 @@ const barreApresClic = await cliquerPause();
 const enPause = await poser('今天播到几点', 1);
 
 // La chaine suivante ne doit PAS heriter de la pause.
-const C = await naviguer({ vers: '/1002', texte: '主播早上好', index: 2, remplacerConteneur: false });
+const C = await naviguer({ vers: '/live_chat?is_popout=1&v=kTestLive02', texte: '主播早上好', index: 2, remplacerConteneur: false });
 // Et le retour sur la chaine mise en pause doit la retrouver en pause.
-const D = await naviguer({ vers: '/1001', texte: '现在还是暂停吗', index: 3, remplacerConteneur: false });
+const D = await naviguer({ vers: '/live_chat?is_popout=1&v=kTestLive01', texte: '现在还是暂停吗', index: 3, remplacerConteneur: false });
 // Reprise explicite, puis les deux formes de navigation sur une chaine active.
 await cliquerPause();
 const reprise = await poser('这首歌叫什么名字', 4);
-const A = await naviguer({ vers: '/1003', texte: '我先下了明天见', index: 5, remplacerConteneur: true });
-const B = await naviguer({ vers: '/1004', texte: '我又回来看直播了', index: 6, remplacerConteneur: false });
+const A = await naviguer({ vers: '/live_chat?is_popout=1&v=kTestLive03', texte: '我先下了明天见', index: 5, remplacerConteneur: true });
+const B = await naviguer({ vers: '/live_chat?is_popout=1&v=kTestLive04', texte: '我又回来看直播了', index: 6, remplacerConteneur: false });
 
 // E. Le cas ou deux listes coexistent : l'ancienne reste dans la page, masquee,
 // AVEC ses lignes, et la nouvelle arrive devant elle, vide, ses messages un peu
@@ -182,8 +182,8 @@ const B = await naviguer({ vers: '/1004', texte: '我又回来看直播了', ind
 // lignes etait la copie cachee, l'observateur s'y accrochait et plus rien n'etait
 // traduit jusqu'a un rechargement (0 sur 13 lignes mesure sur un vrai chat).
 await page.evaluate(({ chat }) => {
-  history.pushState({}, '', '/1005');
-  const ancien = document.querySelector('.webcast-chatroom');
+  history.pushState({}, '', '/live_chat?is_popout=1&v=kTestLive05');
+  const ancien = document.querySelector('yt-live-chat-app');
   const tmp = document.createElement('div');
   tmp.innerHTML = chat;
   const neuf = tmp.firstElementChild;
@@ -192,14 +192,14 @@ await page.evaluate(({ chat }) => {
 }, { chat: youtubeChat('') });
 await page.waitForTimeout(1500);
 await page.evaluate(({ html, liste }) => {
-  const vivant = [...document.querySelectorAll('.webcast-chatroom')].find((s) => s.style.display !== 'none');
+  const vivant = [...document.querySelectorAll('yt-live-chat-app')].find((s) => s.style.display !== 'none');
   vivant.querySelector(liste).insertAdjacentHTML('beforeend', html);
 }, { html: rangee('这个主播太有意思了', 7), liste: LISTE });
 await page.waitForTimeout(9000);
 const E = await page.evaluate(({ sel, selTexte }) => {
-  const vivant = [...document.querySelectorAll('.webcast-chatroom')].find((s) => s.style.display !== 'none');
-  const cible = [...vivant.querySelectorAll('.webcast-chatroom___item')].find((r) => (r.querySelector(selTexte)?.textContent ?? '') === '这个主播太有意思了');
-  return { traduite: !!cible?.querySelector(sel), barre: !!vivant.querySelector('#kt-floating-bar'), url: location.pathname };
+  const vivant = [...document.querySelectorAll('yt-live-chat-app')].find((s) => s.style.display !== 'none');
+  const cible = [...vivant.querySelectorAll('yt-live-chat-text-message-renderer')].find((r) => (r.querySelector(selTexte)?.textContent ?? '') === '这个主播太有意思了');
+  return { traduite: !!cible?.querySelector(sel), barre: !!vivant.querySelector('#kt-floating-bar'), url: new URL(location.href).searchParams.get('v') };
 }, { sel: SEL_TR, selTexte: TEXTE_RANGEE });
 
 await ctx.close();

@@ -20,8 +20,8 @@ if (!fs.existsSync(path.join(EXT, 'manifest.json'))) {
   process.exit(2);
 }
 
-const ROW = '.webcast-chatroom___item';
-const LIST = '[data-kt-rows]';
+const ROW = 'yt-live-chat-text-message-renderer';
+const LIST = '#items';
 const TR = '.kt-translation, .kt-translation-inline, .kt-translation-replace';
 const rowHtml = (t) => messageRow(t);
 

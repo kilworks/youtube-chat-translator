@@ -46,6 +46,6 @@ node_modules/
 !.agent/RECON/k02/*.png
 
 # Snapshot and captures of the live tool (test/e2e/youtube_live.py).
-.agent/RECON/live/
+.agent/RECON/
 __pycache__/
 .vitest/

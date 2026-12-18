@@ -81,7 +81,7 @@ describe('popup, manual start', () => {
     expect(root.textContent).not.toContain('Today');
     resume(root)!.click();
     for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
-    expect(sendMessage).toHaveBeenCalledWith(7, { type: 'start.set' }, { frameId: 0 });
+    expect(sendMessage).toHaveBeenCalledWith(7, { type: 'start.set' });
     expect(resume(root)).toBeUndefined();
   });
 
@@ -103,7 +103,7 @@ describe('popup, manual start', () => {
     stubTab(true);
     expect(resume(await mount())).toBeUndefined();
     // Auto mode has nothing to ask the tab.
-    expect(sendMessage).not.toHaveBeenCalledWith(7, { type: 'start.state' }, { frameId: 0 });
+    expect(sendMessage).not.toHaveBeenCalledWith(7, { type: 'start.state' });
   });
 
   it('shows nothing when the tab has no content script', async () => {

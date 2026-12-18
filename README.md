@@ -7,61 +7,61 @@
 **Read the chat of any YouTube live in your own language.**<br>
 Free, no YouTube account, nothing to set up. 43 languages, in the chat and in the extension itself.
 
-<img src="screenshots/demo.gif" alt="Chinese chat messages arrive one by one, each with its English translation underneath; then an English reply is typed, a Chinese preview appears above the message box, and Tab swaps it in" width="360">
+<img src="screenshots/demo.gif" alt="Spanish chat messages arrive one by one, each with its English translation underneath; then an English reply is typed, a Spanish preview appears above the message box, and Tab swaps it in" width="360">
 
 </div>
 
-Sister of [Kick Chat Translator](https://github.com/kilworks/kick-chat-translator) and
-[Twitch Chat Translator](https://github.com/kilworks/twitch-chat-translator). On the
-[Chrome Web Store](https://chromewebstore.google.com/detail/youtube-chat-translator-by/djahhidpfdeeppcjcpmmbkjhfdkhjmia)
-for Chrome, Brave and Edge. The Firefox listing is in review: until it is live, load the zip by hand (see
-[Install](#install)).
+Sister of [Kick Chat Translator](https://github.com/kilworks/kick-chat-translator),
+[Twitch Chat Translator](https://github.com/kilworks/twitch-chat-translator),
+[Douyin Chat Translator](https://github.com/kilworks/douyin-chat-translator) and
+[Bilibili Chat Translator](https://github.com/kilworks/bilibili-chat-translator). Chrome, Brave, Edge and Firefox, by hand
+until the store listings are live (see [Install](#install)).
 
 ## How it works
 
-1. Install it and open a live on `www.youtube.com`. A cyan bar at the top of the chat says it is on.
+1. Install it and open a live on `www.youtube.com`, or its pop-out chat. A cyan bar at the top of the chat says it is on.
 2. Every message gets its translation right underneath as it arrives, in your browser's language.
-3. To read in another language, click the flag in that bar. The choice can be remembered per room.
+3. To read in another language, click the flag in that bar. The choice can be remembered per live.
 
-Signed out, YouTube shows the chat and hides the message box. Reading therefore works without an account, and that is
-how this extension was built and tested.
+Signed out, YouTube shows the chat and hides the message box. Reading therefore works without an account, and that is how
+this extension was tested on real lives.
 
-**Writing was not tested on the real site.** YouTube only lets people write with a YouTube account, created in its phone
-app. The compose path is complete (type in your language, a preview shows the Chinese version, Tab or a click puts it in
-the box) and is covered by tests in a real browser on two made-up message boxes, a text area and an editable block, but
-nobody has sent a real message with it yet. If the box refuses the translation, it is copied instead, ready for Ctrl+V.
-The settings also say it was not tested.
+**Writing was not tested on the real site.** Type in your language, a preview shows the translation, and Tab or a click puts
+it in the box. YouTube does not say which language a stream speaks, so the preview writes in English until you pick another
+language from the flag beside the box. The box itself was measured signed in (an editable block), and the whole path runs in
+a real browser on a copy of it, but no draft has been written into the real one yet. If the box refuses the translation, it
+is copied instead, ready for Ctrl+V. The settings also say it was not tested.
 
 ## Features
 
 - **43 reading languages**, right to left included (Arabic, Hebrew, Persian), with regional variants kept apart
   (Brazilian and European Portuguese, Simplified and Traditional Chinese, Cantonese)
 - **The extension speaks them too**: settings, popup and chat bar in all 43, picked from a menu with flags
-- **Only what viewers say**: arrivals, likes, gifts, follows and the room rules, which YouTube draws among the messages, are
-  never sent to an engine
+- **Only what viewers say**: messages and Super Chats. Membership cards, stickers, the "said hi" greetings and YouTube's own
+  notices (chat rules, subscribers-only mode) are never sent to an engine
 - **Free out of the box** with Google Translate. Add your own free DeepL key for better European languages;
   MyMemory takes over when an engine fails or gives no answer within 8 seconds (and you can point Lingva at your own
   `https://` server)
 - **On-device translation** in Chrome and Edge where the browser offers it: no network, no quota, and
   the text never leaves your computer
-- **Filters**: mute users or rooms, hide lines containing a word, translate only the languages you pick, a glossary for
+- **Filters**: mute users or lives, hide lines containing a word, translate only the languages you pick, a glossary for
   names the engines mangle
 - **Four display styles**: under the message, on the same line, in place of it, or only on hover
-- **Pause one room** from the chat bar without stopping the others. Changing rooms or updating the extension keeps open
+- **Pause one live** from the chat bar without stopping the others. Changing lives or updating the extension keeps open
   tabs translating, no reload
-- **Start on demand**: an option leaves every new room untranslated until you switch it on from the chat bar or the
+- **Start on demand**: an option leaves every new live untranslated until you switch it on from the chat bar or the
   toolbar popup
 - **Chrome, Brave, Edge and Firefox**
 
 | Chat, translated as it scrolls | The toolbar popup |
 |---|---|
-| <img src="screenshots/chat.png" alt="YouTube chat where each Chinese message carries an English translation underneath, with the extension's status bar above the list" width="360"> | <img src="screenshots/popup.png" alt="The extension popup with target language, display style, the compose preview setting and the provider chain" width="340"> |
+| <img src="screenshots/chat.png" alt="YouTube chat where each Spanish message carries an English translation underneath, with the extension's status bar above the list" width="360"> | <img src="screenshots/popup.png" alt="The extension popup with target language, display style, the compose preview setting and the provider chain" width="340"> |
 
 | What you type, before you send it | Pick a language, or let it pick |
 |---|---|
-| <img src="screenshots/compose.png" alt="The message box holding an English message, with a preview above it showing the Chinese version that will be sent" width="360"> | <img src="screenshots/languages.png" alt="A searchable grid of language flags and names" width="360"> |
+| <img src="screenshots/compose.png" alt="The message box holding an English message, with a preview above it showing the Spanish version that will be sent" width="360"> | <img src="screenshots/languages.png" alt="A searchable grid of language flags and names" width="360"> |
 
-<sub>Taken from the build in a room this repository makes up: the usernames and messages are invented and the translations
+<sub>Taken from the build in a chat this repository makes up: the usernames and messages are invented and the translations
 are answered locally, so no real person's name ends up on this page. [How they are made](screenshots/README.md)</sub>
 
 ## Privacy
@@ -75,11 +75,7 @@ installed by hand asks GitHub for the latest release tag, at most every six hour
 
 ## Install
 
-Chrome, Brave, Edge 111+: install it from the
-[Chrome Web Store](https://chromewebstore.google.com/detail/youtube-chat-translator-by/djahhidpfdeeppcjcpmmbkjhfdkhjmia),
-which keeps it up to date. Firefox 128+: the addons.mozilla.org listing is in review, so load the zip by hand for now.
-
-To load it by hand, download the zip for your browser from the
+The store listings are not live yet. Download the zip for your browser from the
 [latest release](https://github.com/kilworks/youtube-chat-translator/releases/latest) and unzip it, or build both with
 `npm run package:all` (see [Development](#development)).
 
@@ -94,28 +90,27 @@ exists, and the popup links to it. The Firefox build never checks.
 ## How it reads YouTube
 
 Everything that depends on YouTube's page is in one file, [src/content/platform/youtube.ts](src/content/platform/youtube.ts).
-YouTube ships hashed class names (`NkS2Invn`, `v8LY0gZF`) that change with its builds, so that file names none of them: it
-reads the stable `webcast-chatroom*` classes and the structure.
+The chat is a document of its own: an iframe (`#chatframe`, `/live_chat`) in the watch page, or the page itself in the
+pop-out. The script runs there and nowhere else. Its elements are Polymer tags in the light DOM, found by tag name and id;
+no class name is read. Measured on 2026-12-18.
 
 | What | How it is found |
 |---|---|
-| The list | `.webcast-chatroom___list`, a virtual list that keeps about twenty rows, each placed under a `[data-index]` |
-| A message | `.webcast-chatroom___item`, except the like and arrival strip, which carries `___bottom_message` |
-| Its text | the `___content-with-emoji-text` runs; emoji are images beside them and stay out |
-| Its author | the run ending in a full-width colon just before the body. Signed out, YouTube masks names (`Y*****`): a masked name is read as no name |
-| Notices drawn as messages | the whole text: `关注了`, `为主播点赞了`, or a gift with its count (`送出了 1 个…`, `送出… x10`) |
-| Where the translation goes | the block that holds the name and the body, so "same line" and "in place" stay on the author's line |
-| The room | the number in the address. Its language is always Chinese, which settles lines written only with Han characters |
-| The message box | a text area or an editable block, in the places community userscripts name, never seen: see [How it works](#how-it-works) |
+| The list | `yt-live-chat-item-list-renderer #item-scroller`, with the rows in `#items` |
+| A message | `yt-live-chat-text-message-renderer`, or `yt-live-chat-paid-message-renderer` for a Super Chat |
+| Its text | `#message`; emoji are images inside it and stay out |
+| Its author | `#author-name` |
+| What is skipped | other tags: membership cards, stickers, engagement notices, placeholders. The "said hi" greeting is drawn exactly like a message and is known by its text, in English and French |
+| Where the translation goes | `#content`, which holds the name and the message |
+| The live | the 11-character video id: `v` in the address, read from the watch page when the chat is in its iframe |
+| The message box | `#input[contenteditable]` in `yt-live-chat-text-input-field-renderer`, drawn only for people allowed to write |
 
-In the rooms measured the list replaced 18 to 25 of its rows every 30 seconds. The raw captures behind these choices show
-viewers' names, so they are not in this repository.
+The raw captures behind these choices show viewers' names, so they are not in this repository.
 
-Translations make the list taller. YouTube then takes the reader for someone who scrolled up and holds new messages behind a
-`1 条新消息` button, so the extension keeps the list on the newest message, lets go as soon as the reader scrolls up, and
-follows again once they are back at the end. A language change rewrites every translation and makes the browser move the
-list on its own; those moves decide nothing, so a reader who scrolled up stays where they are
-([src/content/followBottom.ts](src/content/followBottom.ts)).
+Translations make the list taller. A chat that thinks its reader scrolled up stops following, so the extension keeps the
+list on the newest message, lets go as soon as the reader scrolls up, and follows again once they are back at the end. A
+language change rewrites every translation and makes the browser move the list on its own; those moves decide nothing, so a
+reader who scrolled up stays where they are ([src/content/followBottom.ts](src/content/followBottom.ts)).
 
 When YouTube changes its page, two tools say what broke:
 
@@ -124,9 +119,9 @@ py -X utf8 test/e2e/youtube_live.py --langs fr,en,ja,ar   # a real live, signed 
 npx tsx scripts/dom-drift.ts --fresh                      # the snapshot it took, against the real selectors
 ```
 
-The first one needs the CloakBrowser Python package and a build in `dist/`. It picks a busy room from the home page (or
-takes `--room <address>`), switches the reading language from the bar, and fails when a language got no translation or when
-a notice was translated. Its captures mask the viewers' names and stay out of git.
+The first one needs the CloakBrowser Python package and a build in `dist/`. It picks a busy live from a search (or takes
+`--video <id>`), reads the chat in the watch page (or `--page popout`), switches the reading language from the bar, and fails
+when a language got no translation or when a notice was translated. Its captures mask the viewers' names and stay out of git.
 
 ## Translation engines
 
@@ -155,9 +150,9 @@ Click the gear on the chat bar, or right-click the extension icon and choose Opt
 - **Providers**: engine order, your DeepL key, the MyMemory contact email, a Lingva server, and the mode: cloud first (the
   default), on-device first, or on-device only (the compose preview is then off, it only knows the cloud engines)
 - **Display**: target language, display style, original text and language badge, text size, line spacing, typeface, accent
-  colour, chat theme, the compose preview (with its "not tested" note), and whether rooms start on their own or on demand
-- **Filters**: bots, users, rooms, keywords (matched as whole words), source languages, and a glossary of replacements
-- **Advanced**: cache size and lifetime, concurrent requests, a per-room rate limit, backup and restore (the file never
+  colour, chat theme, the compose preview (with its "not tested" note), and whether lives start on their own or on demand
+- **Filters**: bots, users, lives, keywords (matched as whole words), source languages, and a glossary of replacements
+- **Advanced**: cache size and lifetime, concurrent requests, a per-live rate limit, backup and restore (the file never
   holds your DeepL key, your MyMemory email or your Lingva server)
 - **Activity**: messages translated, cache hits, every language seen in chat, and why each of the last 50 lines was
   translated or left alone
@@ -176,10 +171,11 @@ English · French · Spanish · Portuguese · Portuguese (Brazil) · German · I
 ## Known limits
 
 - Writing in the chat is untested on the real site (above).
-- Signed out, YouTube masks viewers' names, so muting a user only works on the names you can see.
-- The notices YouTube draws exactly like a message are recognised by their text. A new wording would be translated until
-  it is added to `NOTICE_TEXT`.
-- No deletion mark was seen on YouTube: if a message is removed from the list, its translation goes with the row, but a
+- YouTube does not tell the extension which language a stream speaks, so the compose preview starts in English.
+- Settings kept per live (pause, remembered language) follow the video id. A channel's next stream has a new one.
+- The greeting YouTube draws exactly like a message is recognised by its text, in English and French only. In another
+  YouTube language it is translated like a message until its wording is added to `NOTICE_TEXT`.
+- No deletion was seen while measuring: if a message is removed from the list, its translation goes with the row, but a
   message only marked as deleted would keep it.
 
 ## FAQ
@@ -189,13 +185,13 @@ English · French · Spanish · Portuguese · Portuguese (Brazil) · German · I
 characters, only emoji or laughter, or already in your reading language. If the tab shows nothing at all, the extension is
 not seeing the chat: run the live tool above, or open an issue.
 
-**The chat bar says "Not translated here".** Your room lists leave this room out. The popup has a button to Filters.
+**The chat bar says "Not translated here".** Your lists leave this live out. The popup has a button to Filters.
 
 **A small filter mark appeared in the chat bar.** Your source language allowlist left 3 of the last 10 lines untranslated.
 The popup links straight to that list.
 
 **There is no button to choose the language I write in.** It sits beside the message box, which YouTube only shows to people
-signed in.
+signed in and allowed to write.
 
 ## Development
 
@@ -223,9 +219,8 @@ node test/e2e/store-shots-fixture.mjs --gif     # the store images, the images o
 node scripts/dom-drift-selftest.mjs             # proves the drift check can turn red
 ```
 
-`translate-seventv` belongs to the shared list of gates and has no object here (7TV does not exist on YouTube): it says so and
-passes. To try a build by hand without waiting for a busy room, paste `scripts/youtube-fake-chat.js` in the console of a
-live: it adds made-up rows the extension reads like real ones.
+`translate-seventv` belongs to the shared list of gates and measures nothing here: it says so and passes. To try a build by hand without waiting for a busy live, paste `scripts/youtube-fake-chat.js` in the console of a
+pop-out chat: it adds made-up rows the extension reads like real ones.
 
 ### Files shared with the sister extensions
 

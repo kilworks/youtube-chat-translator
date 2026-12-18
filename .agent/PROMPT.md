@@ -69,10 +69,9 @@ observation of the running product.
 
 ## 3. Art direction
 
-YouTube's, not yours. Of its two brand colours the mark is the cyan `#25F4EE`, on
-the dark ink `#0E0E10` and surface `#18181B`. Its red `#FE2C55` is never an
-accent here: it stands at 1.03:1 from the error red, and a "Translating" light in
-it reads as a failure. Radii of 4 and 8
+The family's, not YouTube's. The mark is the cyan `#25F4EE`, shared with the Douyin build, on
+the dark ink `#0E0E10` and surface `#18181B`. YouTube's red is never used: its branding
+guidelines keep it for YouTube, and a "Translating" light in it reads as a failure. Radii of 4 and 8
 and nothing else, one duration of `0.15s`, no drop shadow anywhere, no
 decorative border on a card. The Twitch build's purple `#A970FF` and the Kick
 build's green `#53FC18` survive only as accent choices for the reader. Token names still say "green": that is a
@@ -102,7 +101,7 @@ that is how a script that threw once reported green.
 
 The offline runner pools one worker per core and takes `--jobs`, `--only` and
 `--no-build`. The live tool `py -X utf8 test/e2e/youtube_live.py` opens a real YouTube
-room signed out, reads its chat in four languages and writes its dated
+live signed out, reads its chat in four languages and writes its dated
 report to `.agent/RECON/live/`; `ETAT.json` lists which harnesses no runner covers.
 
 **If `test/e2e/` is not there, you are not on the machine this was

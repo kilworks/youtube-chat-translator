@@ -22,7 +22,7 @@ h1{font-size:44px;line-height:1.1;letter-spacing:-.5px;max-width:470px}h1 b{colo
 .shot{border-radius:8px;outline:1px solid #2f2f35}.col{display:flex;flex-direction:column;gap:20px;align-items:flex-start}`;
 
 const pages = {
-  'promo-small.png': [440, 280, `<div class="col" style="align-items:center;gap:14px"><img src="${icon}" width="88" height="88"><h1 style="font-size:28px;text-align:center;max-width:380px">YouTube Chat <b>Translator</b></h1><p style="margin:0;font-size:15px;text-align:center">by kilworks</p></div>`],
+  'promo-small.png': [440, 280, `<div class="col" style="align-items:center;gap:14px"><img src="${icon}" width="88" height="88"><h1 style="font-size:28px;text-align:center;max-width:380px">Chat <b>Translator</b> for YouTube</h1><p style="margin:0;font-size:15px;text-align:center">by kilworks</p></div>`],
 };
 
 const browser = await chromium.launch();

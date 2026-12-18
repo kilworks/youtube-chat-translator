@@ -6,7 +6,7 @@ with the requests made to it. It is never sent anywhere else and is never synced
 Health information: No.
 Financial and payment information: No.
 Location: No.
-Web history: No. No URL, no room number and no list of pages is collected or sent.
+Web history: No. No URL, no video id and no list of pages is collected or sent.
 User activity (clicks, mouse position, scroll): No.
 
 Authentication information: Yes. If, and only if, the user enters a DeepL API

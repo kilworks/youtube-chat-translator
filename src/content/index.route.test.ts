@@ -83,6 +83,23 @@ describe('a move to another YouTube room', () => {
     await wait(600);
   });
 
+  // The path never changes on YouTube, only `?v=`: the poll compared paths and saw nothing until a line came.
+  it('notices the new live by itself, with no message and no popstate', async () => {
+    vi.stubGlobal('chrome', {
+      runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p },
+    });
+    history.replaceState(null, '', '/live_chat?is_popout=1&v=kTestLive40');
+    document.body.innerHTML = youtubeChat('');
+    vi.resetModules();
+    await import('./index');
+    await wait(50);
+    expect(answers.has('kTestLive41')).toBe(false);
+    history.pushState(null, '', '/live_chat?is_popout=1&v=kTestLive41');
+    await vi.waitFor(() => expect(answers.has('kTestLive41')).toBe(true), { timeout: 3000 });
+    vi.unstubAllGlobals();
+    await wait(600);
+  });
+
   // The new list already holds rows when the route is noticed: the first of them resets the
   // observer from inside its own attach, and the pair of that inner attach must not be orphaned.
   it('leaves one observer on the list after four moves', async () => {

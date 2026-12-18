@@ -30,11 +30,11 @@ if (!fs.existsSync(path.join(EXT, 'manifest.json'))) {
 }
 
 const TRADUIT = 'ZZTRADUCTIONZZ';
-const LISTE = '[data-kt-rows]';
-const TEXTE_RANGEE = '.webcast-chatroom___content-with-emoji-text';
-const COMPOSEUR = '.webcast-chatroom___textarea';
+const LISTE = '#items';
+const TEXTE_RANGEE = '#message';
+const COMPOSEUR = 'div#input[contenteditable]';
 
-const rangee = (texte, i) => messageRow(texte, `观众${i}`);
+const rangee = (texte, i) => messageRow(texte, `@viewer-${i}`);
 
 const FIXTURE = youtubePage(rangee('主播今天唱什么歌', 0), { composer: true });
 
@@ -84,7 +84,7 @@ await page.bringToFront();
 // de #14, 3 lancements sur 4). Le plancher de 4 s est celui d'origine.
 const montee = Date.now();
 await page
-  .waitForSelector('.webcast-chatroom___item :is(.kt-translation, .kt-translation-inline, .kt-translation-replace)', { timeout: 20000 })
+  .waitForSelector('yt-live-chat-text-message-renderer :is(.kt-translation, .kt-translation-inline, .kt-translation-replace)', { timeout: 20000 })
   .catch(() => undefined);
 await page
   .waitForFunction(
@@ -103,7 +103,7 @@ const SEL_TR = '.kt-translation, .kt-translation-inline, .kt-translation-replace
 async function etat(texte) {
   return page.evaluate(
     ({ sel, texte, selTexte }) => {
-      const rangees = [...document.querySelectorAll('.webcast-chatroom___item')];
+      const rangees = [...document.querySelectorAll('yt-live-chat-text-message-renderer')];
       const cible = rangees.find((r) => (r.querySelector(selTexte)?.textContent ?? '') === texte);
       return {
         traduite: !!cible?.querySelector(sel),
@@ -132,7 +132,7 @@ async function etat(texte) {
  */
 async function copies(texte) {
   return page.evaluate(({ texte, selTexte }) => {
-    const r = [...document.querySelectorAll('.webcast-chatroom___item')].find(
+    const r = [...document.querySelectorAll('yt-live-chat-text-message-renderer')].find(
       (x) => (x.querySelector(selTexte)?.textContent ?? '') === texte,
     );
     return new Set((r?.__ktMarques ?? []).map((m) => m.split(':')[0])).size;
@@ -161,7 +161,7 @@ async function poser(texte, index) {
 const avant = await etat('主播今天唱什么歌');
 const diagMuette = await page.evaluate(() => ({
   vis: document.visibilityState,
-  marque: document.querySelector('.webcast-chatroom___item')?.getAttribute('data-kt-id') ?? null,
+  marque: document.querySelector('yt-live-chat-text-message-renderer')?.getAttribute('data-kt-id') ?? null,
   instance: document.documentElement.getAttribute('data-kt-instance'),
   bar: !!document.querySelector('#kt-floating-bar'),
 }));

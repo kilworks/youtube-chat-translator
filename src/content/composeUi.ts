@@ -409,7 +409,7 @@ export function unmountComposePreview(): void {
  * Insert `text` into the composer, replacing its current content. Falls back to
  * the clipboard (with a toast) when the editor genuinely doesn't accept the write.
  *
- * Never run against the real box, which needs a YouTube account. A textarea is written
+ * Never run against the real box (measured on 2026-12-18, nothing typed). A textarea is written
  * here; an editable block is written in the page world, with a synthetic
  * `beforeinput`/insertText over a full selection as the fallback. Either way the page may
  * refuse, cut or undo the write a frame later, so success is checked async.

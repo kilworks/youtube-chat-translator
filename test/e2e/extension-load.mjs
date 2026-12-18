@@ -44,7 +44,7 @@ const manifeste = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'u
 // Une page pauvre exprès. On ne teste pas que la barre trouve le chat de Kick,
 // ce que font deja d'autres portes : on teste que le code arrive dans la page.
 const FIXTURE = `<!doctype html><html><head><meta charset="utf-8"><title>fixture</title></head>
-<body><div class="webcast-chatroom"></div></body></html>`;
+<body><yt-live-chat-app></yt-live-chat-app></body></html>`;
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'kct-load-'));
 const ctx = await chromium.launchPersistentContext(profile, {

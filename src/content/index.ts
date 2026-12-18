@@ -132,9 +132,9 @@ async function main(): Promise<void> {
   applyTypography(settings);
   applyAccent(settings.accent);
 
-  // Kick's theme switch repaints the page without reloading it, so the stamp
-  // has to follow. Watching the root's class and style attributes is enough:
-  // every theme system on the site flips one of the two, and the probe is a
+  // YouTube's theme switch may repaint the page without reloading it, so the stamp
+  // has to follow. Its dark theme is the `dark` attribute of the root (2026-12-18);
+  // class and style are watched with it, and the probe is a
   // handful of getComputedStyle calls.
   const themeWatch = new MutationObserver(() =>
     applyChatScheme(document.body, settings.chatScheme),
@@ -142,7 +142,7 @@ async function main(): Promise<void> {
   for (const node of [document.documentElement, document.body]) {
     themeWatch.observe(node, {
       attributes: true,
-      attributeFilter: ['class', 'style', 'data-theme'],
+      attributeFilter: ['class', 'style', 'dark'],
     });
   }
 
@@ -443,18 +443,20 @@ async function main(): Promise<void> {
   // sort tout de suite quand il n'a pas bouge, donc le prix est une comparaison
   // de chaines deux fois par seconde. `popstate` reste pour que le retour arriere
   // soit immediat au lieu d'attendre le prochain tour.
-  let dernierChemin = location.pathname;
+  // The live is in the query (`?v=`) or in the parent page's address, never in the path.
+  let lastChannel = currentChannel();
   sondage.route = setInterval(() => {
     if (estOrphelin()) return;
-    if (location.pathname === dernierChemin) return;
-    dernierChemin = location.pathname;
+    const channel = currentChannel();
+    if (channel === lastChannel) return;
+    lastChannel = channel;
     attachForRoute();
   }, ROUTE_POLL_MS);
   window.addEventListener(
     'popstate',
     () => {
       if (estOrphelin()) return;
-      dernierChemin = location.pathname;
+      lastChannel = currentChannel();
       attachForRoute();
     },
     { signal: life.signal },

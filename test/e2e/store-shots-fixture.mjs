@@ -33,7 +33,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromium } from './playwright.mjs';
 import { youtubePage, messageRow, roomUrl, routeYouTube } from './youtube-dom.mjs';
-import { LINES, PSEUDOS, SETTINGS, TYPED } from './store-shots-lines.mjs';
+import { LINES, PSEUDOS, ROOM_ES, SETTINGS, TYPED } from './store-shots-lines.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Par defaut le repertoire de build. `KT_EXT` permet de pointer sur un paquet
@@ -41,9 +41,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 // personne n'avait jamais lance ces portes sur l'archive elle-meme.
 const EXT = process.env.KT_EXT ?? path.resolve(HERE, '../../dist');
 const LANG = process.argv.find((a) => a.startsWith('--lang='))?.slice(7) ?? 'en';
-// Le salon parle chinois : une fiche chinoise ne montrerait aucune traduction.
-if (!SETTINGS[LANG] || LANG === 'zh') {
-  console.error(`langue de fiche inconnue : ${LANG}, connues : ${Object.keys(SETTINGS).filter((l) => l !== 'zh').join(' ')}`);
+if (!SETTINGS[LANG]) {
+  console.error(`langue de fiche inconnue : ${LANG}, connues : ${Object.keys(SETTINGS).join(' ')}`);
   process.exit(2);
 }
 // --firefox : les captures de la fiche AMO. Firefox n'a pas l'API de traduction
@@ -60,13 +59,14 @@ if (!fs.existsSync(path.join(EXT, 'manifest.json'))) {
 fs.mkdirSync(OUT, { recursive: true });
 
 /**
- * Le salon : chinois vers la langue de la fiche. Les pseudos sont inventes et volontairement quelconques.
+ * Le salon : espagnol vers la langue de la fiche (anglais pour la fiche espagnole). Les pseudos sont inventes et volontairement quelconques.
  * Aucun ne doit ressembler a un vrai diffuseur : ces images partent sur une page
  * publique.
  */
 const [READ, UI, CODE] = SETTINGS[LANG];
-const SALON = 'zh-CN';
-const CONVERSATION = PSEUDOS.map((p, i) => [p, LINES.zh[i]]);
+const SALON = LANG === 'es' ? 'en' : 'es';
+const ECRIT = LANG === 'es' ? LINES.en : ROOM_ES;
+const CONVERSATION = PSEUDOS.map((p, i) => [`@${p}`, ECRIT[i]]);
 
 /**
  * Ce que le faux moteur rend, phrase par phrase : les lignes du salon vers la
@@ -74,11 +74,11 @@ const CONVERSATION = PSEUDOS.map((p, i) => [p, LINES.zh[i]]);
  * derniere entree l'apercu rendait la phrase telle quelle et la capture montrait
  * la fonctionnalite en train de ne rien faire.
  */
-const ENVOI = TYPED.zh[0];
+const ENVOI = TYPED[LANG][1];
 const TRADUCTIONS = new Map([...CONVERSATION.map(([, t], i) => [t, LINES[LANG][i]]), [TYPED[LANG][0], ENVOI]]);
 
-const LISTE = '[data-kt-rows]';
-const COMPOSEUR = '.webcast-chatroom___textarea';
+const LISTE = '#items';
+const COMPOSEUR = 'div#input[contenteditable]';
 
 const rangee = ([pseudo, texte]) => messageRow(texte, pseudo);
 
@@ -86,7 +86,7 @@ const PAGE = youtubePage(CONVERSATION.map(rangee).join('\n'), {
   composer: true,
   style: `
   :root { color-scheme: dark; }
-  html, body { background: #161823; color: #e8e8ec;
+  html, body { background: #0f0f0f; color: #f1f1f1;
                font: 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
   /* La zone du lecteur. Volontairement abstraite : une capture de store ne doit
      pas fabriquer le flux de quelqu'un ni une marque qui n'existe pas. Un aplat
@@ -103,22 +103,20 @@ const PAGE = youtubePage(CONVERSATION.map(rangee).join('\n'), {
   #player { position: absolute; left: 24px; right: 24px; bottom: 22px; height: 4px;
             border-radius: 2px; background: #ffffff1f; }
   #player i { display: block; height: 100%; width: 62%; border-radius: 2px;
-              background: #25f4ee; }
+              background: #22d3ee; }
   #live { position: absolute; left: 24px; top: 22px; display: flex; align-items: center;
           gap: 8px; font-size: 12px; letter-spacing: .04em; color: #cfd4d8; }
-  #live b { width: 8px; height: 8px; border-radius: 50%; background: #fe2c55; }
+  #live b { width: 8px; height: 8px; border-radius: 50%; background: #f87171; }
   /* overflow: hidden : le panneau de langues se borne a la colonne
      qui rogne son ancre ; sans elle il retombait sur la boite du bouton, 80px de
      haut, et la liste debordait sur le chat de toutes les captures 02. */
-  .webcast-chatroom { width: 360px; border-left: 1px solid #2a2c38; background: #1c1e2a; overflow: hidden; }
-  .NkS2Invn > span:first-child { display: none; }
+  yt-live-chat-app { width: 360px; margin-left: auto; border-left: 1px solid #303030; background: #0f0f0f; overflow: hidden; }
   /* Le chat se lit par le bas, comme un vrai salon : la liste est ancree en bas
      de sa colonne et ce qui deborde par le haut est rogne. */
-  .webcast-chatroom___list { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
-  .webcast-chatroom___item { padding: 3px 10px; }
-  .webcast-chatroom___input-container { border-top: 1px solid #2a2c38; padding: 10px; }
-  .webcast-chatroom___textarea { display: block; border-radius: 4px; padding: 8px; outline: none; resize: none; font: inherit; }
-  .webcast-chatroom___send-btn { display: none; }`,
+  #item-scroller { display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden !important; }
+  #top { display: flex; align-items: center; } #avatar { flex: none; width: 24px; height: 24px; margin-right: 16px; border-radius: 50%; background: #555; }
+  #input-container { flex: 1; min-width: 0; }
+  div#input { outline: none; }`,
   after: '<div id="video"><div id="live"><b></b>LIVE</div><div id="player"><i></i></div></div>',
 });
 
@@ -172,20 +170,20 @@ await page.waitForTimeout(3000);
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker', { timeout: 20000 }));
 const extId = await sw.evaluate(() => chrome.runtime.id);
 await sw.evaluate(
-  async ([read, ui]) => {
+  async ([read, ui, room]) => {
     const KEY = 'kt.settings.v2';
     const cur = (await chrome.storage.sync.get(KEY))[KEY] ?? {};
     // The usual popup, not the one-time consent card: the README promises providers and counts.
-    await chrome.storage.sync.set({ [KEY]: { ...cur, targetLang: read, uiLang: ui, usageStatsAsked: true } });
+    await chrome.storage.sync.set({ [KEY]: { ...cur, targetLang: read, uiLang: ui, composeTargetLang: room, usageStatsAsked: true } });
   },
-  [READ, UI],
+  [READ, UI, SALON],
 );
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(9000);
 
 // Le chat se lit par le bas, comme un vrai salon.
 await page.evaluate(() => {
-  const l = document.querySelector('.webcast-chatroom___list');
+  const l = document.querySelector('#item-scroller');
   if (l) l.scrollTop = l.scrollHeight;
 });
 await page.waitForTimeout(600);
@@ -271,21 +269,21 @@ async function prendreReadme(nom, selecteurs, sujet) {
 const alignement = await page.evaluate(({ liste }) => {
   const l = document.querySelector(liste);
   // Le cadre qui rogne est la colonne de la liste, pas la liste elle-meme.
-  const cadre = document.querySelector('.webcast-chatroom___list');
+  const cadre = document.querySelector('#item-scroller');
   if (!l || !cadre) return { absent: true };
   const depassante = () => {
     const haut = cadre.getBoundingClientRect().top;
-    return [...l.querySelectorAll('.webcast-chatroom___item')].find((r) => r.getBoundingClientRect().top < haut - 1);
+    return [...l.querySelectorAll('yt-live-chat-text-message-renderer')].find((r) => r.getBoundingClientRect().top < haut - 1);
   };
   let retirees = 0;
   let r;
   // Un plafond, sinon une mise en page cassee viderait le chat en silence et
   // l'image partirait vide en passant le controle du sujet de justesse.
   while ((r = depassante()) && retirees < 5) {
-    (r.closest('[data-index]') ?? r).remove();
+    r.remove();
     retirees += 1;
   }
-  return { retirees, reste: depassante() ? 1 : 0, rangees: l.querySelectorAll('.webcast-chatroom___item').length };
+  return { retirees, reste: depassante() ? 1 : 0, rangees: l.querySelectorAll('yt-live-chat-text-message-renderer').length };
 }, { liste: LISTE });
 await page.waitForTimeout(300);
 console.log(`alignement       ${alignement.retirees} rangee(s) retiree(s), ${alignement.rangees} restantes, ${alignement.reste} encore coupee(s)`);
@@ -303,7 +301,7 @@ await prendre(
 // la zone video vide qui occupe les trois quarts de l'image du store.
 await prendreReadme(
   'chat',
-  ['#kt-floating-bar', '.webcast-chatroom___list'],
+  ['#kt-floating-bar', '#item-scroller'],
   () => document.querySelectorAll('.kt-translation, .kt-translation-inline, .kt-translation-replace').length >= 6,
 );
 
@@ -357,7 +355,7 @@ await prendreReadme(
     // L'avant-derniere rangee du chat plutot qu'une marge en pixels : le cadre
     // reste derive du DOM et il donne son contexte a l'apercu, qui seul ne
     // montrait qu'une boite de saisie coupee en haut.
-    `${LISTE} > div:nth-last-child(2)`,
+    `${LISTE} > :nth-last-child(2)`,
     '.kt-compose',
     COMPOSEUR,
   ],
@@ -420,7 +418,7 @@ if (LANG === 'en' && process.argv.includes('--gif')) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(9000);
   const images = fs.mkdtempSync(path.join(os.tmpdir(), 'kct-gif-'));
-  const clip = await cadreDe(page, ['.webcast-chatroom']);
+  const clip = await cadreDe(page, ['yt-live-chat-app']);
   let n = 0;
   const image = async (fois = 1) => {
     const b = await page.screenshot({ clip });
@@ -463,7 +461,7 @@ if (LANG === 'en' && process.argv.includes('--gif')) {
     '-vf', 'split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none', '-loop', '0', gif]);
   fs.rmSync(images, { recursive: true, force: true });
   const taille = fs.existsSync(gif) ? fs.statSync(gif).size : 0;
-  const echange = await saisie.inputValue();
+  const echange = await saisie.innerText();
   console.log(`readme/demo.gif      ${n} images, ${Math.round(taille / 1024)}Ko, Tab a remplace la saisie: ${echange.trim() === ENVOI}`);
   if (r.status !== 0 || !taille) failsAlign.push(`demo.gif : ffmpeg a echoue (${r.error?.code ?? String(r.stderr).trim().slice(0, 120)})`);
   if (echange.trim() !== ENVOI) failsAlign.push(`demo.gif : apres Tab la saisie porte "${echange.trim()}"`);

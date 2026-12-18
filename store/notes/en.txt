@@ -2,6 +2,6 @@ First version of Chat Translator for YouTube.
 
 It translates the chat of lives on www.youtube.com into your language, message by message, without a YouTube account. 43 languages, four display styles, filters, and a choice of engines: Google Translate without a key, DeepL with your own, MyMemory, a Lingva server of your own, or the translator built into Chrome and Edge.
 
-The notices YouTube writes itself (arrivals, likes, gifts, the room rules) are never translated.
+Super Chats are translated too. Membership cards and YouTube's own notices (chat rules, subscribers-only mode) are left alone.
 
-Writing in the chat needs a YouTube account. The preview in Chinese is included, but it has not been tried on the real site yet.
+Writing in the chat needs a YouTube account. The preview, in English unless you pick another language, is included, but it has not been tried on the real site yet.

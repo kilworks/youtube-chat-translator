@@ -80,11 +80,11 @@ export function App() {
       .catch(() => undefined);
   }, []);
 
-  // Manual start only: auto mode has nothing to ask. Frame 0 is the page itself, not an embed that also runs the script.
+  // Manual start only: auto mode has nothing to ask. No frameId: in the watch page the chat is an iframe, and only a chat document answers.
   useEffect(() => {
     if (tabId === undefined || settings.startMode !== 'manual') return;
     void chrome.tabs
-      .sendMessage(tabId, { type: START_ASK }, { frameId: 0 })
+      .sendMessage(tabId, { type: START_ASK })
       .then((res: { waiting?: boolean } | undefined) => setWaiting(res?.waiting === true))
       .catch(() => undefined);
   }, [tabId, settings.startMode]);
@@ -131,7 +131,7 @@ export function App() {
   async function resumeHere(): Promise<void> {
     if (pausedHere) return patch('pausedChannels', settings.pausedChannels.filter((c) => c !== channel));
     if (tabId === undefined) return;
-    const res = (await chrome.tabs.sendMessage(tabId, { type: START_SET }, { frameId: 0 }).catch(() => undefined)) as
+    const res = (await chrome.tabs.sendMessage(tabId, { type: START_SET }).catch(() => undefined)) as
       | { waiting?: boolean }
       | undefined;
     setWaiting(res?.waiting === true);

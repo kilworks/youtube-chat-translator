@@ -6,6 +6,6 @@ Privacy policy URL: https://raw.githubusercontent.com/kilworks/youtube-chat-tran
 Support / homepage URL: https://github.com/kilworks/youtube-chat-translator
 Screenshots: 1280x800 PNGs from test/e2e/store-fixture/en/,
   produced by store-shots-fixture.mjs. They are taken on a fabricated chat
-  with invented handles and a locally answered engine, so no real room,
+  with invented handles and a locally answered engine, so no real live,
   streamer or viewer appears, while the shipped build does the
   actual translating in the image.

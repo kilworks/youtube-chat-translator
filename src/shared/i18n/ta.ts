@@ -189,7 +189,7 @@ export const ta: Record<string, string> = {
   'Free keys end with :fx.': 'இலவச கீகள் :fx இல் முடியும்.',
   'Get a key:': 'கீ பெற:',
   "Help improve Chat Translator for YouTube?": "Chat Translator for YouTube-ஐ மேம்படுத்த உதவுவீர்களா?",
-  "Once a day, anonymous counts: engines used, errors, speed. Never your messages, names or channels.": "நாளுக்கு ஒருமுறை, அநாமதேய எண்ணிக்கைகள்: பயன்படுத்திய எஞ்சின்கள், பிழைகள், வேகம். உங்கள் செய்திகள், பெயர்கள் அல்லது சேனல்கள் ஒருபோதும் இல்லை.",
+  "Once a day, anonymous counts: engines used, errors, speed. Never your messages, names or channels.": "தினமும் அநாமதேய எண்ணிக்கை: எஞ்சின்கள், பிழைகள், வேகம். செய்திகள், பெயர்கள், சேனல்கள் இல்லை.",
   "No thanks": "வேண்டாம், நன்றி",
   "Share": "பகிர்",
   "Share anonymous usage statistics": "அநாமதேய பயன்பாட்டு புள்ளிவிவரங்களைப் பகிர்",

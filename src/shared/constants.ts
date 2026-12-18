@@ -124,7 +124,7 @@ export const GITHUB_REPO = 'kilworks/youtube-chat-translator';
  * review for a single boolean.
  *
  * It held the Kick listing's id once, which would have sent the update notice to Kick's page.
- * Null until this product's own listing exists: the tree came from Douyin, whose id would send Douyin's page.
+ * Null until this product's own listing exists: a sister's id would send people to the sister's page.
  */
 export const CHROME_STORE_ID = null as string | null;
 
@@ -139,7 +139,7 @@ export const CHROME_STORE_URL = CHROME_STORE_ID
   : `https://github.com/${GITHUB_REPO}/releases/latest`;
 
 /** Permanent invite to the Discord server shared with Kick Chat Translator, lands in #welcome. */
-export const DISCORD_URL = 'https://discord.gg/qJYzrYHUdy';
+export const DISCORD_URL = 'https://discord.gg/z4sBDKKFuc';
 
 /** The sister extension, the same translator for Twitch chat: named in the About tab. */
 export const TWITCH_EXTENSION_URLS = {

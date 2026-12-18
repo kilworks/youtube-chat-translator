@@ -5,7 +5,7 @@ Website content: yes. The text of a chat message, and only that, is sent to the
 first translation engine of the user's list, to be translated. If that engine
 fails, the next one in the list receives the same text. The same goes for the
 draft the user types in the message box while the compose preview is on. Not the
-username, not the room, not who said what. It is sent nowhere else. The text and
+username, not the live, not who said what. It is sent nowhere else. The text and
 its translation are kept in a cache on the user's own device, for 72 hours by
 default (adjustable in the options, where the cache can also be cleared). In
 on-device only mode neither chat text nor drafts are sent.

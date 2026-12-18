@@ -91,7 +91,7 @@ const RECYCLAGE = process.argv.includes('--recyclage');
 
 /**
  * Quatrieme mode, `--navigation`. Changer de salle est une navigation
- * d'application : l'URL change (`pushState` vers un autre `/<salle>`) et le chat
+ * d'application : l'URL change (`pushState` vers un autre `?v=<direct>`) et le chat
  * est remonte, sans rechargement. Si
  * l'extension ne se raccroche pas, la traduction s'arrete pour de bon et rien ne
  * le dit.
@@ -217,15 +217,15 @@ const RANGEES = 8;
 // est presente des le depart, parce que `findChatContainer` ne retient une liste
 // qu'une fois qu'elle porte une rangee. Le champ de saisie n'existe que pour les
 // modes qui ecrivent : sans compte, YouTube n'en montre pas.
-const LISTE = '[data-kt-rows]';
-const SEL_RANGEE = '.webcast-chatroom___item';
-const SEL_SOURCE = '.webcast-chatroom___content-with-emoji-text';
+const LISTE = '#items';
+const SEL_RANGEE = 'yt-live-chat-text-message-renderer';
+const SEL_SOURCE = '#message';
 
 const htmlRangee = (texte, pseudo) => messageRow(texte, pseudo);
 
 /** Les mots de YouTube et du salon, poses comme des rangees : jamais traduits. */
-const REGLEMENT = '欢迎来到直播间，请文明发言';
-const AVIS = '关注了';
+const REGLEMENT = 'Welcome to live chat! Remember to guard your privacy and abide by our community guidelines.';
+const AVIS = 'said hi';
 
 const FIXTURE = youtubePage(
   roomMessage(REGLEMENT) + htmlRangee('大家早上好', 'pseudo0') + htmlRangee(AVIS, 'pseudo00'),
@@ -383,8 +383,8 @@ async function remplacerTextes(textes, depart = 1) {
   }, { textes, depart, sel: LISTE, selSource: SEL_SOURCE });
 }
 
-/** Le champ de saisie d'un compte connecte (jamais vu). */
-const COMPOSEUR = '.webcast-chatroom___textarea';
+/** Le champ de saisie d'un compte connecte (vu le 2026-12-18). */
+const COMPOSEUR = 'div#input[contenteditable]';
 
 const SEL_TR = '.kt-translation, .kt-translation-inline, .kt-translation-replace';
 
@@ -461,7 +461,7 @@ if (OVERRIDE) {
 } else if (ESQUIVE) {
   const saisie = page.locator(COMPOSEUR);
   await saisie.click();
-  await saisie.type('hello everyone how is it going', { delay: 25 });
+  await saisie.type('bonjour tout le monde comment ca va ce soir', { delay: 25 });
   await page.waitForTimeout(8000);
 
   const sans = await page.evaluate(() => {
@@ -516,7 +516,7 @@ if (OVERRIDE) {
     );
   traductionVue = 'sans objet';
 } else if (COMPOSE) {
-  const ECRIT = 'hello everyone how is it going';
+  const ECRIT = 'bonjour tout le monde comment ca va ce soir';
   const saisie = page.locator(COMPOSEUR);
   await saisie.click();
   await saisie.type(ECRIT, { delay: 25 });
@@ -541,15 +541,14 @@ if (OVERRIDE) {
   }
   if (versChaine.length === 0)
     fails0.push('ce qui a ete tape n a jamais ete envoye au moteur : pas d apercu possible');
-  else if (!versChaine.every((c) => c.startsWith('zh')))
+  else if (!versChaine.every((c) => c.startsWith('en')))
     fails0.push(
-      `l apercu ne part pas vers la langue de la chaine : demande [${versChaine
+      `l apercu ne part pas vers l anglais, la cible d une chaine dont YouTube ne dit pas la langue : demande [${versChaine
         .map((c) => c.split('|')[0])
-        .join(',')}] au lieu du chinois`,
+        .join(',')}] au lieu de en`,
     );
 
-  // Tab writes it, in a real browser: happy-dom has no insertText. Then the same in the editable
-  // block userscripts describe, outside the old container (a real box needs a YouTube account).
+  // Tab writes it, in a real browser: happy-dom has no insertText.
   const apercuPret = () =>
     page.evaluate(() => {
       const p = document.querySelector('.kt-compose[data-state="ready"]');
@@ -564,20 +563,7 @@ if (OVERRIDE) {
     console.log(`ecriture         ${forme} : ${exact ? 'la traduction, une fois' : JSON.stringify(ecrit.slice(0, 80))}`);
     if (!exact) fails0.push(`${forme} : Tab a laisse ${JSON.stringify(ecrit)} au lieu de ${JSON.stringify(attenduChamp)}`);
   };
-  await ecrire('textarea', saisie, () => saisie.inputValue());
-  await page.evaluate(() => {
-    const bloc = document.createElement('div');
-    bloc.className = 'zone-container editor-kit-container';
-    bloc.contentEditable = 'true';
-    bloc.style.minHeight = '40px';
-    document.querySelector('.webcast-chatroom___input-container').replaceWith(bloc);
-  });
-  await page.waitForTimeout(1500);
-  const bloc = page.locator('.zone-container');
-  await bloc.click();
-  await bloc.type(`${ECRIT} today`, { delay: 25 });
-  await page.waitForTimeout(6000);
-  await ecrire('bloc editable', bloc, () => bloc.innerText());
+  await ecrire('bloc editable', saisie, () => saisie.innerText());
   traductionVue = 'sans objet';
 } else if (MAJ || COMPOSE || ESQUIVE) {
   const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker', { timeout: 20000 }));
@@ -684,7 +670,7 @@ if (OVERRIDE) {
     )
     .catch(() => {});
   // Suivi du bas : liste pleine (elle defile), lecteur en bas, traductions presentes.
-  const SEL_DEFIL = '.webcast-chatroom___list';
+  const SEL_DEFIL = '#item-scroller';
   const ecart = () =>
     page.evaluate((s) => {
       const l = document.querySelector(s);
@@ -750,7 +736,7 @@ if (OVERRIDE) {
   const appelsAvant = vuParLeMoteur.length;
   const arme = await page.evaluate(() => document.querySelectorAll('.kt-hover-armed').length);
 
-  const ligne = page.locator('[data-kt-idx="1"]');
+  const ligne = page.locator('[data-kt-idx="1"] #message');
   await ligne.hover();
   // La garde attend HOVER_DWELL_MS avant de demander quoi que ce soit.
   await page.waitForTimeout(8000);
@@ -771,10 +757,10 @@ if (OVERRIDE) {
   const avant = (await lireRangees()).reduce((n, r) => n + r.traductions.length, 0);
 
   // La navigation telle que le site la fait : l'URL bouge vers un autre
-  // `/<salle>`, l'ancien chat est retire et un neuf est construit.
+  // `?v=<direct>`, l'ancien chat est retire et un neuf est construit.
   await page.evaluate(({ login, html }) => {
-    history.pushState({}, '', `/${login}`);
-    const ancien = document.querySelector('.webcast-chatroom');
+    history.pushState({}, '', `/live_chat?is_popout=1&v=${login}`);
+    const ancien = document.querySelector('yt-live-chat-app');
     const tmp = document.createElement('div');
     tmp.innerHTML = html;
     ancien.replaceWith(tmp.firstElementChild);

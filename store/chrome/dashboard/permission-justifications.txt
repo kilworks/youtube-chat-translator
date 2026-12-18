@@ -3,8 +3,8 @@ source at github.com/kilworks/youtube-chat-translator.
 
 storage
 Keeps the user's own settings and nothing else: reading language, display style,
-provider order, filters, per-room choices (a remembered reading language, a
-paused room), the cache of recent translations (chat messages and drafts, 72 hours
+provider order, filters, per-live choices (a remembered reading language, a
+paused live), the cache of recent translations (chat messages and drafts, 72 hours
 by default), and the per-day counters the popup
 shows (kt.settings.v2, kt.stats.v1, kt.update.v1). A DeepL API key and a MyMemory
 contact e-mail, if the user chooses to add them, are held in local storage
@@ -32,8 +32,9 @@ untranslated until the user reloads it.
 Second, when the user inserts a translation into the message box (Tab,
 Ctrl/Cmd+Enter or a click), to run one packaged function in the page's own world
 that writes the text into YouTube's message box, which the isolated world cannot
-update. The function takes the translated text as its only argument; nothing is
-evaluated from a string and nothing is fetched.
+update. The function takes two arguments, the translated text and the draft it
+replaces (it writes nothing if the box changed meanwhile); nothing is evaluated
+from a string and nothing is fetched.
 
 Host permission: www.youtube.com
 The only site it acts on: it reads the live chat, shows translations in place and

@@ -181,7 +181,7 @@ export class ComposeController {
   }
 
   /**
-   * The channel's chat language, set from Kick's API on each route change. When the
+   * The channel's chat language, set on each route change (YouTube names none). When the
    * target is 'auto' (the default), this becomes the compose target, so the user
    * writes in whatever language the channel speaks, with zero configuration.
    */
