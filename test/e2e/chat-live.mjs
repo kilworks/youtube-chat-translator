@@ -20,10 +20,15 @@ import { chromium } from './playwright.mjs';
 import { feuille } from './feuille.mjs';
 import { messageRow } from './youtube-dom.mjs';
 
-// Name and text already share one line in YouTube's markup; the badges would only add their own
-// width. `break-all` is what the site sets on its chat, and what our lines have to undo.
+// YouTube's own row layout, as in youtubePage(): photo beside the text, name and message on one
+// line. Left unstyled, a row stands 85px tall, the window holds 4 of them, and no style can win.
+// `break-all` is what our lines have to undo.
 const LAYOUT_RANGEE = `
-  .NkS2Invn>span:first-child{display:none}.chat{word-break:break-all}`;
+  .chat{word-break:break-all}
+  yt-live-chat-text-message-renderer{display:flex;align-items:flex-start}
+  #author-photo{flex:none;width:24px;height:24px;margin-right:16px}
+  #timestamp{font-size:11px;margin-right:8px}#author-name{margin-right:8px}
+  #before-content-buttons{display:inline-block}#menu{display:none}`;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -74,7 +79,7 @@ const PAGE = (scheme) => `<!doctype html>
           --dim: ${scheme === 'light' ? '#5e5e5f' : '#9fa6ad'};
           --pseudo: ${scheme === 'light' ? '#1d6b0a' : '#53fc18'}; }
   body { margin:0; padding:16px; background:var(--ground); color:var(--ink);
-         font:14px/1.45 system-ui, sans-serif; display:flex; gap:16px; align-items:flex-start; }
+         font:13px/16px Roboto,Arial,sans-serif; display:flex; gap:16px; align-items:flex-start; }
   /* flex:none, or the columns shrink as soon as there are enough of them to
      overflow the viewport, and every measurement below moves for a reason that
      has nothing to do with the product. Adding two columns once dropped the

@@ -27,8 +27,11 @@ const metrics = createMetrics('content');
 
 /** How long the hourglass stays after the last line the channel budget refused. */
 const THROTTLE_HOLD_MS = 5000;
-/** "…" only on a line still waiting after this long: a refusal or a cached answer comes back well before. */
-const LOADING_DELAY_MS = 250;
+/**
+ * "…" only on a line still waiting after this long: a refusal or a cached answer comes back well before.
+ * At 250 ms it flashed on a third of a fast chat's lines, since engines answer in about half a second (2026-12).
+ */
+const LOADING_DELAY_MS = 1000;
 
 /** The worker's answer, or undefined once `ms` has passed; an answer after that is dropped. */
 function withinDeadline<T>(answer: Promise<T>, ms: number): Promise<T | undefined> {
@@ -474,7 +477,8 @@ export class TranslationPipeline {
     // Not on a row that no longer holds this message (deleted, redrawn): no answer would take it off.
     const loading = setTimeout(() => {
       if (!this.rowRecycled(msg)) showLoading(msg.injectionTarget);
-    }, LOADING_DELAY_MS);
+      // A reader who hovered a line to have it translated is watching that line: tell them sooner.
+    }, this.settings.displayStyle === 'hover' ? 250 : LOADING_DELAY_MS);
     // Counterpart of `e2e.local`. This span covers the whole round trip the
     // reader waits through: coalescing window, SW cache lookup, provider call and
     // every fallback the chain walked. Not the provider latency the SW records,
