@@ -76,7 +76,7 @@ export function AboutSection({
           <h2 class="kt-section mb-1">{t('About')}</h2>
           <p class="text-sm leading-relaxed text-kick-muted">
             {t(
-              'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.',
+              'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.',
             )}
           </p>
         </div>

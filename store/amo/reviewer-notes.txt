@@ -1,4 +1,4 @@
-Source: https://github.com/kilworks/youtube-chat-translator, MIT, tag v{{VERSION}}, unpatched.
+Source: https://github.com/kilworks/youtube-chat-translator, MITNC-1.0, tag v{{VERSION}}, unpatched.
 
 Build:
 

@@ -170,7 +170,7 @@ export const zh_tw: Record<string, string> = {
   'Always light': '一律淺色',
   'Remember a reading language per channel': '為每個直播間記住閱讀語言',
   'Translate a channel only after I switch it on in the bar': '僅在我於工具列開啟後才翻譯直播間',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'Chat Translator for YouTube 會在聊天訊息送達時讀取，並在每則訊息下方顯示你所閱讀語言的譯文。你送出訊息之前，它也能先幫你翻譯。不需要帳號，開放原始碼，只有在你同意後才會傳送匿名統計。',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'Chat Translator for YouTube 會在聊天訊息送達時讀取，並在每則訊息下方顯示你所閱讀語言的譯文。你送出訊息之前，它也能先幫你翻譯。不需要帳號，原始碼公開，只有在你同意後才會傳送匿名統計。',
   'Version': '版本',
   'Languages': '語言',
   'Providers ready': '可用的翻譯服務',

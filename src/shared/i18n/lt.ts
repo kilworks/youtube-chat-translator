@@ -151,7 +151,7 @@ export const lt: Record<string, string> = {
   'Always light': 'Visada šviesi',
   'Remember a reading language per channel': 'Įsiminti skaitymo kalbą kiekvienam kanalui',
   'Translate a channel only after I switch it on in the bar': 'Versti kanalą tik tada, kai jį įjungsiu juostoje',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'Chat Translator for YouTube skaito pokalbį, kai tik jis ateina, ir po kiekviena žinute parodo vertimą tavo skaitoma kalba. Jis taip pat išverčia tai, ką rašai, prieš siunčiant. Be paskyros, atvirojo kodo, o anoniminė statistika tik jei sutinki.',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'Chat Translator for YouTube skaito pokalbį, kai tik jis ateina, ir po kiekviena žinute parodo vertimą tavo skaitoma kalba. Jis taip pat išverčia tai, ką rašai, prieš siunčiant. Be paskyros, prieinamo pirminio kodo, o anoniminė statistika tik jei sutinki.',
   'Version': 'Versija',
   'Languages': 'Kalbos',
   'Providers ready': 'Paruoštos paslaugos',
