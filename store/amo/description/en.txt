@@ -26,6 +26,6 @@ PRIVACY
 
 There is no account with me and no server of mine, and no statistics are sent. Chat text goes only to the translation engines in your list, the first one and then the next if it fails, and so does your draft while the compose preview is on: the text, plus your own key if you use DeepL or the contact e-mail if you gave one for MyMemory. Translations are kept on your device for 72 hours by default. The live you watch and the names of the people who write are never sent.
 
-FREE AND OPEN SOURCE
+FREE, SOURCE AVAILABLE
 
-The code is under the MIT licence at github.com/kilworks/youtube-chat-translator. Report bugs or ask for a language there. Chat Translator for YouTube is an independent project, not affiliated with YouTube or Google.
+The code is under the MITNC-1.0 licence at github.com/kilworks/youtube-chat-translator. Report bugs or ask for a language there. Chat Translator for YouTube is an independent project, not affiliated with YouTube or Google.

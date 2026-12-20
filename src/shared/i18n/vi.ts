@@ -151,7 +151,7 @@ export const vi: Record<string, string> = {
   'Always light': 'Luôn sáng',
   'Remember a reading language per channel': 'Nhớ ngôn ngữ đọc cho từng kênh',
   'Translate a channel only after I switch it on in the bar': 'Chỉ dịch kênh sau khi tôi bật nó trên thanh',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'Chat Translator for YouTube đọc chat ngay khi tin nhắn đến và đặt bản dịch dưới mỗi tin, bằng ngôn ngữ bạn đọc. Tiện ích cũng dịch những gì bạn gõ trước khi gửi. Không tài khoản, mã nguồn mở, và chỉ đếm ẩn danh nếu bạn bật.',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'Chat Translator for YouTube đọc chat ngay khi tin nhắn đến và đặt bản dịch dưới mỗi tin, bằng ngôn ngữ bạn đọc. Tiện ích cũng dịch những gì bạn gõ trước khi gửi. Không tài khoản, có sẵn mã nguồn, và chỉ đếm ẩn danh nếu bạn bật.',
   'Version': 'Phiên bản',
   'Languages': 'Ngôn ngữ',
   'Providers ready': 'Dịch vụ sẵn sàng',

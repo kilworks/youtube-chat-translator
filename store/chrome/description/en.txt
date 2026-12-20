@@ -28,6 +28,6 @@ There is no account with me and no server of mine, and no statistics are sent. C
 
 What each permission is for: storage, for your settings and the translation cache; www.youtube.com, to read the chat and show translations in it; the engines it can call (Google, DeepL and MyMemory, or a Lingva server you enter yourself); a wake-up timer, so the translator stays ready while you watch; and running its own packaged code in YouTube tabs, to reload its script in tabs already open when you install or update it, and to write a translation into the message box when you insert it. A copy installed by hand also reads the GitHub releases page to tell you when a newer version exists, and sends nothing with that request.
 
-FREE AND OPEN SOURCE
+FREE, SOURCE AVAILABLE
 
-The code is under the MIT licence at github.com/kilworks/youtube-chat-translator. Report bugs or ask for a language there. Chat Translator for YouTube is an independent project, not affiliated with YouTube or Google.
+The code is under the MITNC-1.0 licence at github.com/kilworks/youtube-chat-translator. Report bugs or ask for a language there. Chat Translator for YouTube is an independent project, not affiliated with YouTube or Google.
