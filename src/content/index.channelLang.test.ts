@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '~/shared/settings';
+import { youtubeChat } from './youtubeFixtures';
 import type { Settings } from '~/shared/settings';
 
 /**
@@ -16,7 +17,7 @@ vi.mock('~/shared/settingsClient', () => ({
       enabled: true,
       targetLang: 'fr',
       rememberChannelLang: true,
-      channelLangs: { '5050': 'es' },
+      channelLangs: { chaine00001: 'es' },
     }),
   patchSettings: (p: Partial<Settings>) => {
     patches.push(p);
@@ -56,8 +57,8 @@ describe('remembered language per channel', () => {
     vi.stubGlobal('chrome', {
       runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p },
     });
-    history.replaceState(null, '', '/5050');
-    document.body.innerHTML = '<div id="channel-chatroom"><div class="no-scrollbar"></div></div>';
+    history.replaceState(null, '', '/live_chat?is_popout=1&v=chaine00001');
+    document.body.innerHTML = youtubeChat('');
     vi.resetModules();
     await import('./index');
     await new Promise((ok) => setTimeout(ok, 50));
