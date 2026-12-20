@@ -79,7 +79,7 @@ const PAGE = (scheme) => `<!doctype html>
           --dim: ${scheme === 'light' ? '#5e5e5f' : '#9fa6ad'};
           --pseudo: ${scheme === 'light' ? '#1d6b0a' : '#53fc18'}; }
   body { margin:0; padding:16px; background:var(--ground); color:var(--ink);
-         font:14px/1.45 system-ui, sans-serif; display:flex; gap:16px; align-items:flex-start; }
+         font:13px/16px Roboto,Arial,sans-serif; display:flex; gap:16px; align-items:flex-start; }
   /* flex:none, or the columns shrink as soon as there are enough of them to
      overflow the viewport, and every measurement below moves for a reason that
      has nothing to do with the product. Adding two columns once dropped the
