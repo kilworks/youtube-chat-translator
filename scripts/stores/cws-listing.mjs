@@ -133,30 +133,31 @@ async function closeBrowser() {
   console.log('debug browser closed');
 }
 
+const answers = () => fetch(`http://127.0.0.1:${PORT}/json/version`).then(() => true, () => false);
+
 async function launch() {
+  if (PORT && (await answers())) return console.log(`browser already up on ${PORT}`);
   const exe = BROWSERS.find((b) => fs.existsSync(b));
   if (!exe) throw new Error('no Brave or Chrome found; set CWS_BROWSER');
   fs.mkdirSync(PROFILE, { recursive: true });
-  if (!process.env.CWS_CDP_PORT) {
-    PORT = 20000 + crypto.randomInt(40000);
-    fs.writeFileSync(PORT_FILE, String(PORT));
-  }
+  if (!process.env.CWS_CDP_PORT) PORT = 20000 + crypto.randomInt(40000);
   const child = spawn(exe, [`--remote-debugging-port=${PORT}`, `--user-data-dir=${PROFILE}`, '--no-first-run', EDIT_URL], {
     detached: true,
     stdio: 'ignore',
   });
   child.unref();
   for (let i = 0; i < 30; i++) {
-    try {
-      await fetch(`http://127.0.0.1:${PORT}/json/version`);
+    if (await answers()) {
+      // Only a port that answers is kept: with the profile already open, this launch hands its tab to that
+      // browser and exits, and a dead port in the file would cut every other session off.
+      fs.writeFileSync(PORT_FILE, String(PORT));
       console.log(`browser up on ${PORT}, profile ${PROFILE}`);
       console.log('First time only: sign in to the dashboard account in that window, by hand.');
       return;
-    } catch {
-      await sleep(500);
     }
+    await sleep(500);
   }
-  throw new Error(`no debugging endpoint on ${PORT} after 15s`);
+  throw new Error(`no debugging endpoint on ${PORT} after 15s: is this profile already open on another port? CWS_CDP_PORT=<port>`);
 }
 
 /** Read-only survey of the page, the basis for every selector `paste` uses. */
