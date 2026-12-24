@@ -48,7 +48,7 @@
     "cross-env": "^10.1.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
-    "fast-check": "4.11.0",
+    "fast-check": "5.0.1",
     "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
     "postcss": "^8.5.35",
@@ -73,6 +73,6 @@
     "esbuild@0.28.2": true
   },
   "overrides": {
-    "css-what": "^8.1.0"
+    "node-html-parser": "^9.0.20"
   }
 }

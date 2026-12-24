@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { defaultSettings, type Settings } from '~/shared/settings';
 import { foldCase } from '~/shared/normalize';
@@ -28,8 +28,8 @@ const chatLine = fc.array(fragment, { maxLength: 40 }).map((p) => p.join('').sli
 const withKeywords = (blockedKeywords: string[]): Settings => ({ ...defaultSettings(), blockedKeywords });
 
 describe('the readers of chat text', () => {
-  it('never throw, whatever the line', () => {
-    fc.assert(
+  it('never throw, whatever the line', async () => {
+    await fc.assert(
       fc.property(chatLine, fc.array(chatLine, { maxLength: 5 }), (text, words) => {
         parseChatContent(text);
         isNoise(text);
@@ -43,8 +43,8 @@ describe('the readers of chat text', () => {
 describe('a blocked Latin word', () => {
   const word = fc.stringMatching(/^[A-Za-z]{1,12}$/);
 
-  it('is never found in a line that does not contain it', () => {
-    fc.assert(
+  it('is never found in a line that does not contain it', async () => {
+    await fc.assert(
       fc.property(chatLine, word, (text, w) => {
         fc.pre(!foldCase(text).includes(foldCase(w)));
         expect(hasBlockedKeyword(text, withKeywords([w]))).toBe(false);
@@ -53,8 +53,8 @@ describe('a blocked Latin word', () => {
     );
   }, SLOW);
 
-  it('is always found standing alone between spaces', () => {
-    fc.assert(
+  it('is always found standing alone between spaces', async () => {
+    await fc.assert(
       fc.property(chatLine, chatLine, word, (a, b, w) => {
         expect(hasBlockedKeyword(`${a} ${w} ${b}`, withKeywords([w]))).toBe(true);
       }),
