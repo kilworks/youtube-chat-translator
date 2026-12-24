@@ -271,4 +271,5 @@ export const bg: Record<string, string> = {
   "Cyan": "Циан",
   "Not started on this channel": "Още не е стартирано в този канал",
   "Start": "Стартиране",
+  "Keep messages deleted by a moderator": "Запазване на съобщенията, изтрити от модератор",
 };

@@ -64,4 +64,5 @@ export const ja: Record<string, string> = {
   usageAskNo: '今はしない',
   usageAskShare: '共有する',
   usageAskTitle: '$NAME$ の改善に協力しますか？',
+  keptDeleted: '削除されました',
 };

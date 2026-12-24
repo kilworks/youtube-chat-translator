@@ -64,4 +64,5 @@ export const yue: Record<string, string> = {
   usageAskNo: '唔使喇，多謝',
   usageAskShare: '分享',
   usageAskTitle: '幫手改善 $NAME$？',
+  keptDeleted: '已刪除',
 };

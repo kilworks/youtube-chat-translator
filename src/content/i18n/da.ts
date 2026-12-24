@@ -64,4 +64,5 @@ export const da: Record<string, string> = {
   usageAskNo: 'Nej tak',
   usageAskShare: 'Del',
   usageAskTitle: 'Vil du hjælpe med at forbedre $NAME$?',
+  keptDeleted: 'Slettet',
 };

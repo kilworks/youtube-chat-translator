@@ -271,4 +271,5 @@ export const it: Record<string, string> = {
   "Cyan": "Ciano",
   "Not started on this channel": "Non ancora avviato su questo canale",
   "Start": "Avvia",
+  "Keep messages deleted by a moderator": "Mantieni i messaggi eliminati da un moderatore",
 };

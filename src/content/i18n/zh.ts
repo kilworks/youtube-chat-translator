@@ -64,4 +64,5 @@ export const zh: Record<string, string> = {
   usageAskNo: '不用了，谢谢',
   usageAskShare: '分享',
   usageAskTitle: '帮助改进 $NAME$？',
+  keptDeleted: '已删除',
 };

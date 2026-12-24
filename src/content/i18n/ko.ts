@@ -64,4 +64,5 @@ export const ko: Record<string, string> = {
   usageAskNo: '괜찮아요',
   usageAskShare: '공유',
   usageAskTitle: '$NAME$ 개선에 도움을 주시겠어요?',
+  keptDeleted: '삭제됨',
 };

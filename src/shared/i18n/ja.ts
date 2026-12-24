@@ -271,4 +271,5 @@ export const ja: Record<string, string> = {
   "Cyan": "シアン",
   "Not started on this channel": "このチャンネルではまだ開始していません",
   "Start": "開始",
+  "Keep messages deleted by a moderator": "モデレーターが削除したメッセージを残す",
 };

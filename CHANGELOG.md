@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Messages kept after a moderator deletes them: a word you block afterwards hides them too, their translation is no longer lost when the service mistakes the line for English, and changing the reading or the interface language no longer leaves the old translation or the old "Deleted" label on them (the message stays, without a translation). Blocking a word of a line no longer hides the message kept under it, turning the option on also covers the lines already on screen, the newest line is kept when it is deleted, and a line YouTube draws again beside the old one is no longer shown as deleted.
+- Pausing a live and resuming it no longer stops the lines already on screen from being kept when a moderator deletes them.
 - An @mention of a handle with a dash, a dot, an accent or letters of another script (Japanese, Hindi, Persian and so on) is read whole: it no longer sends the end of the handle to be translated, and a reply you write keeps it intact. A full stop right after the handle stays outside it, and so do words written right after a Latin handle in Japanese, Chinese, Korean or Thai ("@viewer1ありがとう" translates "ありがとう").
 - A message removed by a moderator loses its translation too. YouTube hides the words and keeps the line, so the
   translation stayed readable under the notice.
@@ -28,5 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Options, Display: "Keep messages deleted by a moderator", off by default. On, a message a moderator deletes stays readable, marked "Deleted", with its words and its translation: in the line itself when YouTube marks it deleted, or with the author's name under the line before when YouTube takes it off the page. The oldest lines YouTube trims and a cleared chat keep nothing. Turning the option or the translation off removes every kept line.
 - Live chat translation for YouTube live streams and their chat replay (`www.youtube.com/live_chat`, in the watch page and
   in the pop-out chat), built from Douyin Chat Translator 1.0.0 (`c155dda`).

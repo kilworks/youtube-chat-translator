@@ -51,6 +51,8 @@ is copied instead, ready for Ctrl+V. The settings also say it was not tested.
   tabs translating, no reload
 - **Start on demand**: an option leaves every new live untranslated until you switch it on from the chat bar or the
   toolbar popup
+- **Keep messages deleted by a moderator** (off by default, in Display): the line stays readable, marked "Deleted", with
+  its words and their translation
 - **Chrome, Brave, Edge and Firefox**
 
 | Chat, translated as it scrolls | The toolbar popup |
@@ -149,7 +151,7 @@ Click the gear on the chat bar, or right-click the extension icon and choose Opt
 
 - **Providers**: engine order, your DeepL key, the MyMemory contact email, a Lingva server, and the mode: cloud first (the
   default), on-device first, or on-device only (the compose preview is then off, it only knows the cloud engines)
-- **Display**: target language, display style, original text and language badge, text size, line spacing, typeface, accent
+- **Display**: target language, display style, original text and language badge, keeping messages deleted by a moderator (off by default), text size, line spacing, typeface, accent
   colour, chat theme, the compose preview (with its "not tested" note), and whether lives start on their own or on demand
 - **Filters**: bots, users, lives, keywords (matched as whole words), source languages, and a glossary of replacements
 - **Advanced**: cache size and lifetime, concurrent requests, a per-live rate limit, backup and restore (the file never
@@ -177,6 +179,11 @@ English · French · Spanish · Portuguese · Portuguese (Brazil) · German · I
   YouTube language it is translated like a message until its wording is added to `NOTICE_TEXT`.
 - A message removed by a moderator loses its translation. Checked on 2026-12-24 in a real live chat by
   calling YouTube's own deletion function on a row; no moderator was seen removing one yet.
+- "Keep messages deleted by a moderator" keeps only lines read while the option was on, or on screen when it was turned on. A line YouTube marks as
+  deleted keeps its block in the line; a line YouTube takes off the page keeps it, with the author's name in lowercase,
+  under the line before. Nothing is kept for the oldest lines YouTube trims from the top, for a cleared chat, or for a
+  line right after a membership card, a sticker or a notice rather than another message. Turning the option or the
+  translation off removes every kept line. Neither case has been checked on a real live chat.
 
 ## FAQ
 

@@ -64,4 +64,5 @@ export const hu: Record<string, string> = {
   usageAskNo: 'Köszönöm, nem',
   usageAskShare: 'Megosztás',
   usageAskTitle: 'Segítesz jobbá tenni a $NAME$t?',
+  keptDeleted: 'Törölve',
 };

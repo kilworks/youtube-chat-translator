@@ -271,4 +271,5 @@ export const tl: Record<string, string> = {
   "Cyan": "Cyan",
   "Not started on this channel": "Hindi pa nasisimulan sa channel na ito",
   "Start": "Simulan",
+  "Keep messages deleted by a moderator": "Panatilihin ang mga mensaheng binura ng moderator",
 };

@@ -64,4 +64,5 @@ export const th: Record<string, string> = {
   usageAskNo: 'ไม่ล่ะ ขอบคุณ',
   usageAskShare: 'แชร์',
   usageAskTitle: 'ช่วยปรับปรุง $NAME$ ไหม?',
+  keptDeleted: 'ลบแล้ว',
 };

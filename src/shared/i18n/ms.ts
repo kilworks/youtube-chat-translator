@@ -271,4 +271,5 @@ export const ms: Record<string, string> = {
   "Cyan": "Sian",
   "Not started on this channel": "Belum dimulakan pada saluran ini",
   "Start": "Mulakan",
+  "Keep messages deleted by a moderator": "Simpan mesej yang dipadam oleh moderator",
 };

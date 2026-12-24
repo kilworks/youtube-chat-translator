@@ -25,7 +25,8 @@ vi.mock('./memcache', () => ({ memCache: { get: () => undefined, set: vi.fn() } 
 import { TranslationPipeline } from './pipeline';
 import { chatLength } from './filters';
 import { inject, markSkipped, showError, showThrottleIndicator } from './injector';
-import { defaultSettings } from '~/shared/settings';
+import { defaultSettings, type Settings } from '~/shared/settings';
+import { KeptLines } from './kept';
 import { detectLanguage, detectLanguageWithBrowser } from './langDetect';
 
 const JP = 'これはテストメッセージです';
@@ -72,6 +73,77 @@ describe('TranslationPipeline: effTarget (regression)', () => {
     await pipeline.onDomMessage(lineMsg(JP));
     await flush();
     expect(sendMock.mock.calls[0]?.[0]?.payload?.targetLang).toBe('fr');
+  });
+});
+
+describe('TranslationPipeline: a line deleted while its answer is on the way', () => {
+  it('gives the translation to what is kept of the line, and nothing to the row', async () => {
+    vi.mocked(inject).mockClear();
+    let answer: (v: unknown) => void = () => undefined;
+    sendMock.mockReset();
+    sendMock.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const pipeline = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false });
+    const line = lineMsg(JP);
+    const kept = new KeptLines();
+    kept.setEnabled(true);
+    kept.remember(line.rowElement, line.injectionTarget, JP, line.username);
+    await pipeline.onDomMessage(line);
+    await flush();
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    line.injectionTarget.querySelector('span')!.remove();
+    kept.keepHere(line.rowElement, line.injectionTarget);
+    expect(line.injectionTarget.querySelector('.kt-kept-tr')).toBeNull();
+    answer({ type: 'translate.result', payload: { ok: true, result: { messageId: line.id, translatedText: 'ceci est un message', detectedLang: 'ja', provider: 'google', cached: false } } });
+    await flush();
+    await flush();
+    expect(line.injectionTarget.querySelector('.kt-kept-tr')?.textContent).toBe('ceci est un message');
+    expect(inject).not.toHaveBeenCalled();
+  });
+
+  /** A deleted line whose answer, `translatedText` said to be in `detectedLang`, comes back after it went. */
+  const keptWithAnswer = async (pipeline: TranslationPipeline, text: string, translatedText: string, detectedLang: string) => {
+    let answer: (v: unknown) => void = () => undefined;
+    sendMock.mockReset();
+    sendMock.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const line = lineMsg(text);
+    const kept = new KeptLines();
+    kept.setEnabled(true);
+    kept.remember(line.rowElement, line.injectionTarget, text, line.username);
+    await pipeline.onDomMessage(line);
+    await flush();
+    line.injectionTarget.querySelector('span')!.remove();
+    kept.keepHere(line.rowElement, line.injectionTarget);
+    answer({ type: 'translate.result', payload: { ok: true, result: { messageId: line.id, translatedText, detectedLang, provider: 'google', cached: false } } });
+    await flush();
+    await flush();
+    return line.injectionTarget.querySelector<HTMLElement>('.kt-kept')!;
+  };
+  const reader = (over: Partial<Settings> = {}): Settings => ({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, ...over });
+
+  it('keeps the translation of a line the engine wrongly called English', async () => {
+    const block = await keptWithAnswer(new TranslationPipeline(reader({ targetLang: 'en' })), JP, 'this is a test message', 'en');
+    expect(block.querySelector('.kt-kept-tr')?.textContent).toBe('this is a test message');
+  });
+
+  it('hides what is kept while it holds a blocked word, and only that', async () => {
+    const pipeline = new TranslationPipeline(reader());
+    const block = await keptWithAnswer(pipeline, JP, 'ceci est un message', 'ja');
+    const other = await keptWithAnswer(pipeline, 'こんにちは世界', 'bonjour le monde', 'ja');
+    pipeline.updateSettings(reader({ blockedKeywords: ['テスト'] }));
+    expect(block.style.display).toBe('none');
+    expect(other.style.display).toBe('');
+    pipeline.updateSettings(reader());
+    expect(block.style.display).toBe('');
+  });
+
+  it('drops the translation kept in the language no longer read, not the message', async () => {
+    const pipeline = new TranslationPipeline(reader());
+    const block = await keptWithAnswer(pipeline, JP, 'ceci est un message', 'ja');
+    pipeline.updateSettings(reader({ displayStyle: 'inline' }));
+    expect(block.querySelector('.kt-kept-tr')).not.toBeNull();
+    pipeline.updateSettings(reader({ targetLang: 'de' }));
+    expect(block.querySelector('.kt-kept-tr')).toBeNull();
+    expect(block.querySelector('.kt-kept-text')?.textContent).toBe(JP);
   });
 });
 

@@ -64,4 +64,5 @@ export const fi: Record<string, string> = {
   usageAskNo: 'Ei kiitos',
   usageAskShare: 'Jaa',
   usageAskTitle: 'Autatko parantamaan $NAME$ia?',
+  keptDeleted: 'Poistettu',
 };

@@ -64,4 +64,5 @@ export const sk: Record<string, string> = {
   usageAskNo: 'Nie, vďaka',
   usageAskShare: 'Zdieľať',
   usageAskTitle: 'Pomôžeš vylepšiť $NAME$?',
+  keptDeleted: 'Odstránené',
 };

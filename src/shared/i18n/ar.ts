@@ -271,4 +271,5 @@ export const ar: Record<string, string> = {
   "Cyan": "سماوي",
   "Not started on this channel": "لم تبدأ بعد في هذه القناة",
   "Start": "بدء",
+  "Keep messages deleted by a moderator": "الاحتفاظ بالرسائل التي حذفها مشرف",
 };

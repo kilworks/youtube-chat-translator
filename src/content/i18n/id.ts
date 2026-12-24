@@ -64,4 +64,5 @@ export const id: Record<string, string> = {
   usageAskNo: 'Tidak, terima kasih',
   usageAskShare: 'Bagikan',
   usageAskTitle: 'Bantu tingkatkan $NAME$?',
+  keptDeleted: 'Dihapus',
 };

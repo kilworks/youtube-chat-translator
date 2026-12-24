@@ -271,4 +271,5 @@ export const hu: Record<string, string> = {
   "Cyan": "Cián",
   "Not started on this channel": "Még nincs elindítva ezen a csatornán",
   "Start": "Indítás",
+  "Keep messages deleted by a moderator": "A moderátor által törölt üzenetek megtartása",
 };

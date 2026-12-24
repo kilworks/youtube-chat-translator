@@ -64,4 +64,5 @@ export const he: Record<string, string> = {
   usageAskNo: 'לא, תודה',
   usageAskShare: 'שיתוף',
   usageAskTitle: 'רוצה לעזור לשפר את $NAME$?',
+  keptDeleted: 'נמחק',
 };

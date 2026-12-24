@@ -64,4 +64,5 @@ export const lv: Record<string, string> = {
   usageAskNo: 'Nē, paldies',
   usageAskShare: 'Kopīgot',
   usageAskTitle: 'Palīdzēsi uzlabot $NAME$?',
+  keptDeleted: 'Izdzēsts',
 };

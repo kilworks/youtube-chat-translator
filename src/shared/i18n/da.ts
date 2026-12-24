@@ -271,4 +271,5 @@ export const da: Record<string, string> = {
   "Cyan": "Cyan",
   "Not started on this channel": "Ikke startet i denne kanal",
   "Start": "Start",
+  "Keep messages deleted by a moderator": "Behold beskeder slettet af en moderator",
 };

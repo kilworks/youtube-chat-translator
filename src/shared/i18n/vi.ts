@@ -271,4 +271,5 @@ export const vi: Record<string, string> = {
   "Cyan": "Xanh lơ",
   "Not started on this channel": "Chưa bắt đầu ở kênh này",
   "Start": "Bắt đầu",
+  "Keep messages deleted by a moderator": "Giữ tin nhắn bị người kiểm duyệt xóa",
 };

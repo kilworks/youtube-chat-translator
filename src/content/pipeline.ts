@@ -11,12 +11,13 @@ import { createMetrics } from '~/shared/metrics';
 import { mentionsOf, parseChatContent } from './emoteParser';
 import { countUsage } from './usage';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
-import { CHAT_PANEL_SELECTOR, extractMessageText, findAllRows, isDeletedRow, isReplayRow, pickInjectionTarget } from './selectors';
+import { CHAT_PANEL_SELECTOR, extractMessageText, findAllRows, isDeletedRow, isReplayRow, matchesMessageRow, pickInjectionTarget } from './selectors';
 import { confidentLanguage, detectLanguageWithBrowser, ensureLid } from './langDetect';
 import { resolveBrowserLang } from '~/shared/languages';
 import { isBareCommand } from './botCommand';
 import { chatLength, hasBlockedKeyword, hasNonEnglishLetter, isDoubtfulVerdict, isNoise, isSameLanguageAsTarget, normalizeElongation, readsTheSame, shouldDropBySourceLang, shouldDropByUserOrChannel, skipOnHintForStream, skipOnVerdictForStream, sourceHintForStream, trimForEngine, trustedVerdict } from './filters';
 import { StreamPrior } from './streamPrior';
+import { dropKeptTranslations, filterKept, moveKept, translateKept } from './kept';
 import { HANDLED_SELECTOR, inject, incrementFloatingCount, armHoverTranslate, markSkipped, removeAllArtifacts, showError, showLangBlocked, showLoading, showThrottleIndicator, showToast, updateActiveProvider } from './injector';
 import { localEngine } from './localEngine';
 import { memCache } from './memcache';
@@ -219,7 +220,10 @@ export class TranslationPipeline {
 
   updateSettings(next: Settings): void {
     const before = this.settings;
+    const read = this.effTarget;
     this.settings = next;
+    // Here and not with the rows run again: a kept line has no row left to run, or one that is deleted.
+    if (read !== this.effTarget) dropKeptTranslations(document);
     // A changed allowlist makes the window it produced meaningless: start over.
     if (before.sourceLangAllowlist.join(',') !== next.sourceLangAllowlist.join(',')) this.resetLangBlocked();
     if (before.enabled !== next.enabled || before.blockedKeywords.join('\n') !== next.blockedKeywords.join('\n')) {
@@ -240,7 +244,10 @@ export class TranslationPipeline {
     for (const row of findAllRows(root)) {
       const blocked = this.settings.enabled && hasBlockedKeyword(extractMessageText(row), this.settings);
       (row as HTMLElement).style.display = blocked ? 'none' : '';
+      if (blocked) moveKept(row, matchesMessageRow, pickInjectionTarget);
     }
+    // A deleted line kept on screen has words of its own, which the row it hangs in does not say.
+    filterKept(root, (text) => this.settings.enabled && hasBlockedKeyword(text, this.settings));
   }
 
   /**
@@ -686,10 +693,15 @@ export class TranslationPipeline {
     // on a row the change is re-running, and under the new language's cache key.
     const asked = this.askedIn.get(msg);
     if (asked !== undefined && asked !== this.effTarget) return;
+    // Every caller reaches here, the tab cache and the service worker cache included, so a
+    // bad `en` verdict that was stored earlier is dropped on the way back in. Before the
+    // deleted line below, which would lose a real translation to it.
+    result = { ...result, detectedLang: trustedVerdict(result.detectedLang, real) ?? 'auto' };
     // If the original row was recycled by virtual scroll, try to find another
     // visible row that still holds the same text and inject there instead of
     // silently dropping the translation we just paid for.
     if (this.rowRecycled(msg)) {
+      this.translateDeleted(msg, real, result);
       const rescued = this.findRowWithText(msg.text);
       if (!rescued) {
         // Paid for, nowhere to put it, and not kept either: the cache write
@@ -700,9 +712,6 @@ export class TranslationPipeline {
       }
       msg = { ...msg, rowElement: rescued.row, injectionTarget: rescued.target };
     }
-    // Every caller reaches here, the tab cache and the service worker cache included, so a
-    // bad `en` verdict that was stored earlier is dropped on the way back in.
-    result = { ...result, detectedLang: trustedVerdict(result.detectedLang, real) ?? 'auto' };
     const tt = applyUserGlossary(restoreNames(result.translatedText, real), this.settings.glossary);
     if (!tt) {
       this.skip(msg, localised('skipGlossary', 'your glossary emptied the translation'), 'skip_rule');
@@ -799,6 +808,13 @@ export class TranslationPipeline {
   private rowRecycled(msg: IncomingDomMessage): boolean {
     // A deleted row can keep its words on screen (7TV), so the text check alone would let the translation land.
     return !msg.rowElement.isConnected || extractMessageText(msg.rowElement) !== msg.text || isDeletedRow(msg.rowElement);
+  }
+
+  /** The line was deleted while its answer was on the way: what is kept of it still takes the translation. */
+  private translateDeleted(msg: IncomingDomMessage, real: string, result: RawResult): void {
+    const tt = applyUserGlossary(restoreNames(result.translatedText, real), this.settings.glossary);
+    if (!tt || readsTheSame(tt, restoreNames(real, real)) || isSameLanguageAsTarget(result.detectedLang, this.effTarget)) return;
+    translateKept(msg.rowElement, msg.text, [...mentionsOf(msg.text), tt].join(' '));
   }
 
   /** Scan visible rows for one that still holds the given text (recycled-row rescue). */

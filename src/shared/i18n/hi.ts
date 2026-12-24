@@ -271,4 +271,5 @@ export const hi: Record<string, string> = {
   "Cyan": "सियान",
   "Not started on this channel": "इस चैनल पर अभी शुरू नहीं हुआ है",
   "Start": "शुरू करें",
+  "Keep messages deleted by a moderator": "मॉडरेटर द्वारा हटाए गए संदेश रखें",
 };

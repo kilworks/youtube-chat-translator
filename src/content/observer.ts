@@ -13,6 +13,7 @@ import {
 import { followBottom } from './followBottom';
 import { markSkipped, removeAllArtifacts } from './injector';
 import { DELETED_SELECTOR, TEXT_SELECTOR } from './platform';
+import { noteGone, type Gone, type KeptLines } from './kept';
 import { rootLogger } from '~/shared/logger';
 import { createMetrics } from '~/shared/metrics';
 
@@ -67,9 +68,13 @@ export class ChatObserver {
   /** True while a hidden tab should still be translated: "pause when hidden" is off. */
   private attachWhenHidden: () => boolean;
 
-  constructor(cb: Callback, attachWhenHidden: () => boolean = () => false) {
+  /** Deleted lines kept on screen, when the reader asked for it. */
+  private kept: KeptLines | undefined;
+
+  constructor(cb: Callback, attachWhenHidden: () => boolean = () => false, kept?: KeptLines) {
     this.cb = cb;
     this.attachWhenHidden = attachWhenHidden;
+    this.kept = kept;
   }
 
   start(): void {
@@ -146,16 +151,25 @@ export class ChatObserver {
     // focus and animation fire constantly and would thrash the callback for no gain.
     this.listObserver = new MutationObserver((mutations) => {
       const candidates = new Set<Element>();
+      const gone: Gone = new Map();
+      const added = new Set<Element>();
       for (const mut of mutations) {
         // Only the words of a message: our own translation lives in the row too.
         if (mut.type === 'characterData' && !mut.target.parentElement?.closest(TEXT_SELECTOR)) continue;
         // A translation taken out by the site (the row drawn again)
         // leaves the stamp that hides the original behind: take it off.
-        if (mut.removedNodes?.length) dropStaleStamp(mut.target);
+        if (mut.removedNodes?.length) {
+          dropStaleStamp(mut.target);
+          // A line taken off the page from between two others was removed by a moderator
+          // (removeChatItemAction): kept, when asked, under the one before.
+          if (this.kept?.enabled) noteGone(gone, mut, matchesMessageRow);
+        }
         for (const node of mut.addedNodes) {
           if (!(node instanceof Element)) continue;
-          if (matchesMessageRow(node)) candidates.add(node);
-          else {
+          if (matchesMessageRow(node)) {
+            candidates.add(node);
+            added.add(node);
+          } else {
             for (const row of findAllRows(node)) candidates.add(row);
           }
         }
@@ -173,6 +187,9 @@ export class ChatObserver {
         if (row) candidates.add(row);
       }
       for (const row of candidates) this.process(row);
+      // Last, once the batch is over: a line moved rather than removed, a chat emptied or the oldest
+      // lines trimmed from the top in the same batch keep nothing (keepGone checks).
+      if (gone.size) this.kept?.keepGone(gone, matchesMessageRow, pickInjectionTarget, added);
     });
     this.listObserver.observe(container, { childList: true, characterData: true, subtree: true });
 
@@ -213,7 +230,11 @@ export class ChatObserver {
     // Deleted by a moderator, a timeout or a ban: the translation goes too, and the row is
     // never translated again.
     if (isDeletedRow(row)) {
-      removeAllArtifacts(pickInjectionTarget(row));
+      const target = pickInjectionTarget(row);
+      // Kept, when asked, before the translation it shows is taken out. YouTube marks the line
+      // where it stands (is-deleted), so the block goes into the line.
+      this.kept?.keepHere(row, target, extractUsername(row));
+      removeAllArtifacts(target);
       row.setAttribute(PROCESSED_MARK, `${INSTANCE}:deleted`);
       return;
     }
@@ -221,6 +242,8 @@ export class ChatObserver {
     const text = extractMessageText(row);
     const prev = row.getAttribute(PROCESSED_MARK);
     if (!text) {
+      // The row now holds a message without words: what it kept belonged to the one before.
+      if (this.kept?.enabled) this.kept.forget(row, pickInjectionTarget(row));
       if (prev !== null) {
         this.clearLine(row);
         row.removeAttribute(PROCESSED_MARK);
@@ -240,13 +263,19 @@ export class ChatObserver {
     const mark = `${INSTANCE}:${id}`;
     // No mark is a row drawn in a new node, another mark a row that now holds another message:
     // both are delivered, even with a text seen before.
-    if (prev === mark) return;
+    if (prev === mark) {
+      // Read before a pause, which forgets every line: known again, or its deletion would keep nothing.
+      this.kept?.rememberAgain(row, text, username);
+      return;
+    }
     if (prev !== null) this.clearLine(row);
     row.setAttribute(PROCESSED_MARK, mark);
+    const target = pickInjectionTarget(row);
+    this.kept?.remember(row, target, text, username);
 
     this.cb({
       rowElement: row,
-      injectionTarget: pickInjectionTarget(row),
+      injectionTarget: target,
       id,
       text,
       usernameGuess: username || undefined,

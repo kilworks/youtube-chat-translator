@@ -101,6 +101,39 @@
   font-style: italic;
 }
 
+/* A line a moderator deleted, kept because the reader asked for it (kept.ts).
+   Muted and marked, so nobody reads it as a live message: the mark in the
+   danger colour, the words in the secondary text colour, the translation after
+   them. Built from text only, so nothing in here can carry the site's markup. */
+.kt-kept {
+  display: block;
+  margin-top: var(--kt-tr-gap, 2px);
+  padding-block: 1px;
+  padding-inline: 8px 6px;
+  border-inline-start: 2px solid rgb(var(--kt-danger-rgb) / 0.55);
+  font-size: var(--kt-fc-lg);
+  line-height: 1.35;
+  color: var(--kt-text-2);
+  overflow-wrap: anywhere;
+}
+
+.kt-kept-mark {
+  margin-inline-end: 6px;
+  font-size: var(--kt-fc-sm);
+  font-weight: 600;
+  color: var(--kt-danger);
+}
+
+.kt-kept-user {
+  margin-inline-end: 6px;
+  font-weight: 600;
+}
+
+.kt-kept-tr {
+  display: block;
+  font-style: italic;
+}
+
 /* Re-translate button, hidden until the translation block is hovered. */
 .kt-retry {
   /* La commande la plus repetee du produit : elle est sur chaque ligne traduite.

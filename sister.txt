@@ -106,6 +106,8 @@ src/content/i18n/vi.ts
 src/content/i18n/yue.ts
 src/content/i18n/zh-tw.ts
 src/content/i18n/zh.ts
+src/content/kept.test.ts
+src/content/kept.ts
 src/content/langChat.test.ts
 src/content/langChat10.test.ts
 src/content/langChat11.test.ts

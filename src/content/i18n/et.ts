@@ -64,4 +64,5 @@ export const et: Record<string, string> = {
   usageAskNo: 'Ei, aitäh',
   usageAskShare: 'Jaga',
   usageAskTitle: 'Kas aitad $NAME$it paremaks teha?',
+  keptDeleted: 'Kustutatud',
 };

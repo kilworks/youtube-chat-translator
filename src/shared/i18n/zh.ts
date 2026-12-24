@@ -298,4 +298,5 @@ export const zh: Record<string, string> = {
   "Cyan": "青色",
   "Not started on this channel": "此频道尚未开始",
   "Start": "开始",
+  "Keep messages deleted by a moderator": "保留由版主删除的消息",
 };

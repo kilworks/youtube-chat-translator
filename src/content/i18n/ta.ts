@@ -64,4 +64,5 @@ export const ta: Record<string, string> = {
   usageAskNo: 'வேண்டாம், நன்றி',
   usageAskShare: 'பகிர்',
   usageAskTitle: '$NAME$-ஐ மேம்படுத்த உதவுவீர்களா?',
+  keptDeleted: 'நீக்கப்பட்டது',
 };

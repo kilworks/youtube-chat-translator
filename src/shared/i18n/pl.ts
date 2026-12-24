@@ -304,4 +304,5 @@ export const pl: Record<string, string> = {
   "Cyan": "Cyjan",
   "Not started on this channel": "Jeszcze nie uruchomiono na tym kanale",
   "Start": "Uruchom",
+  "Keep messages deleted by a moderator": "Zachowaj wiadomości usunięte przez moderatora",
 };

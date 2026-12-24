@@ -64,4 +64,5 @@ export const ru: Record<string, string> = {
   usageAskNo: 'Нет, спасибо',
   usageAskShare: 'Поделиться',
   usageAskTitle: 'Поможете улучшить $NAME$?',
+  keptDeleted: 'Удалено',
 };

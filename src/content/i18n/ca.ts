@@ -64,4 +64,5 @@ export const ca: Record<string, string> = {
   usageAskNo: 'No, gràcies',
   usageAskShare: 'Comparteix',
   usageAskTitle: 'Ens ajudes a millorar $NAME$?',
+  keptDeleted: 'Suprimit',
 };

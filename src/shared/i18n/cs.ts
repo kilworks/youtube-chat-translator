@@ -304,4 +304,5 @@ export const cs: Record<string, string> = {
   "Cyan": "Azurová",
   "Not started on this channel": "Na tomto kanálu zatím nespuštěno",
   "Start": "Spustit",
+  "Keep messages deleted by a moderator": "Ponechat zprávy smazané moderátorem",
 };

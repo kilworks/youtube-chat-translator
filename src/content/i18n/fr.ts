@@ -64,4 +64,5 @@ export const fr: Record<string, string> = {
   usageAskNo: 'Non merci',
   usageAskShare: 'Partager',
   usageAskTitle: 'Tu nous aides à améliorer $NAME$ ?',
+  keptDeleted: 'Supprimé',
 };

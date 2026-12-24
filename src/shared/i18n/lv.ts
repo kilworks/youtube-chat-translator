@@ -271,4 +271,5 @@ export const lv: Record<string, string> = {
   "Cyan": "Ciāns",
   "Not started on this channel": "Šajā kanālā vēl nav palaists",
   "Start": "Palaist",
+  "Keep messages deleted by a moderator": "Saglabāt moderatora dzēstās ziņas",
 };

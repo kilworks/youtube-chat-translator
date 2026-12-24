@@ -64,4 +64,5 @@ export const tl: Record<string, string> = {
   usageAskNo: 'Huwag na, salamat',
   usageAskShare: 'Ibahagi',
   usageAskTitle: 'Tutulong ka bang pagandahin ang $NAME$?',
+  keptDeleted: 'Binura',
 };

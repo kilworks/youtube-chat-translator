@@ -64,4 +64,5 @@ export const ro: Record<string, string> = {
   usageAskNo: 'Nu, mulțumesc',
   usageAskShare: 'Partajează',
   usageAskTitle: 'Ne ajuți să îmbunătățim $NAME$?',
+  keptDeleted: 'Șters',
 };

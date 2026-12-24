@@ -271,4 +271,5 @@ export const ta: Record<string, string> = {
   "Cyan": "சியான்",
   "Not started on this channel": "இந்தச் சேனலில் இன்னும் தொடங்கப்படவில்லை",
   "Start": "தொடங்கவும்",
+  "Keep messages deleted by a moderator": "மாடரேட்டர் நீக்கிய செய்திகளை வைத்திரு",
 };

@@ -298,4 +298,5 @@ export const yue: Record<string, string> = {
   "Cyan": "青色",
   "Not started on this channel": "呢個頻道仲未開始",
   "Start": "開始",
+  "Keep messages deleted by a moderator": "保留版主刪除的訊息",
 };
