@@ -127,3 +127,31 @@ describe('mentionsOf', () => {
     expect(mentionsOf('no mention here')).toEqual([]);
   });
 });
+
+// YouTube handles take letters of every script, digits, `_`, `-`, `.` and `·`. The old
+// pattern read a-z, 0-9 and _ only and cut them at the first other character.
+describe('handles beyond a-z', () => {
+  it.each([
+    ['@viewer-one merci', '@viewer-one'],
+    ['@el.toro merci', '@el.toro'],
+    ['@josé_luis merci', '@josé_luis'],
+    ['@たなか太郎 ありがとう', '@たなか太郎'],
+    ['@राहुल धन्यवाद', '@राहुल'],
+    ['@सोनू धन्यवाद', '@सोनू'],
+    ['@a·b merci', '@a·b'],
+  ])('reads %s whole', (line, handle) => {
+    expect(mentionsOf(line)).toEqual([handle]);
+    expect(parseChatContent(line).realText).not.toContain(handle.slice(1));
+  });
+
+  it('leaves the full stop that ends a sentence out of the handle', () => {
+    expect(mentionsOf('merci @viewer-one.')).toEqual(['@viewer-one']);
+    expect(mentionsOf('merci @el.toro. à demain')).toEqual(['@el.toro']);
+    expect(mentionsOf('merci @viewer-one- ok')).toEqual(['@viewer-one']);
+  });
+
+  it('still leaves an email address and a link alone', () => {
+    expect(mentionsOf('mail me at josé@exemple.com')).toEqual([]);
+    expect(parseChatContent('see https://youtube.com/@José-Luis x').tokens.find((t) => t.kind === 'mention')).toBeUndefined();
+  });
+});

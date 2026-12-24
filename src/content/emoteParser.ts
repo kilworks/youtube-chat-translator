@@ -3,7 +3,10 @@ import type { TextToken } from '~/shared/types';
 // Emoji drawn by YouTube are images and never reach this text (selectors.ts reads text
 // fragments only). What does reach it: @mentions and bare URLs. `[emote:<id>:<name>]` is the composer's own markup for an emote (composeLogic).
 const EMOTE_RE = /\[emote:(\d+):([^\]]+)\]/g;
-const MENTION_RE = /(^|[\s,.!?])@([a-z0-9_]{2,32})/gi;
+// A handle in any script (YouTube allows letters of every alphabet, digits, `_`, `-`, `.`
+// and `·`), starting with a letter, digit or `_` and never ending on `.`, `-` or `·`, so a
+// sentence's full stop after the handle stays outside it.
+const MENTION_RE = /(^|[\s,.!?])@([\p{L}\p{N}_](?:[\p{L}\p{M}\p{N}_.·-]*[\p{L}\p{M}\p{N}_])?)/gu;
 // Bare domains too (`www.nordtvs.com`, `Eldorado.gg`, `discord.gg/xyz`): measured
 // on live chat they reached the engine, which has nothing to translate in them.
 // A short list of TLDs, not any dot: "ok.so" or "e.g." must stay words.
