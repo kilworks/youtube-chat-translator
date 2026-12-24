@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { afterEach } from 'vitest';
 import { channelFromUrl, currentChannel, isReplayPage, PLATFORM_NAME } from './youtube';
 import { detectExtensions } from './detect';
@@ -33,6 +33,19 @@ describe('the chat document', () => {
     history.replaceState(null, '', '/live_chat?is_popout=1&v=Zh-GjxsMfHs');
     expect(currentChannel()).toBe('Zh-GjxsMfHs');
     expect(isReplayPage()).toBe(false);
+  });
+
+  it('keeps the first live named, whatever the address says next', async () => {
+    vi.resetModules();
+    const fresh = await import('./youtube');
+    const at = (query: string): string | undefined => {
+      history.replaceState(null, '', `/live_chat?${query}`);
+      return fresh.currentChannel();
+    };
+    expect(at('continuation=xyz')).toBe('live');
+    expect(at('v=Zh-GjxsMfHs')).toBe('Zh-GjxsMfHs');
+    expect(at('v=jfKfPfyJRdk')).toBe('Zh-GjxsMfHs');
+    expect(at('continuation=xyz')).toBe('Zh-GjxsMfHs');
   });
 
   it('knows a recorded chat by its path', () => {

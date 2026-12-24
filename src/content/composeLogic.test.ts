@@ -14,6 +14,7 @@ import {
   rienAEchanger,
   motsPourMoteur,
   remettreEmotes,
+  sansEmotes,
 } from './composeLogic';
 
 // L'emote du composer ([emote:id:nom]) traversait la traduction sans masque et
@@ -313,4 +314,11 @@ describe('the handle rule in the composer, after review', () => {
   it('leaves a one character "handle" as text', () => {
     expect(maskProtected('@5 merci').tokens).toEqual([]);
   });
+});
+
+it('reads a long unbroken run of letters without holding the page', () => {
+  const run = 'a'.repeat(5000);
+  const t0 = performance.now();
+  expect(sansEmotes(run)).toBe(run);
+  expect(performance.now() - t0).toBeLessThan(150);
 });

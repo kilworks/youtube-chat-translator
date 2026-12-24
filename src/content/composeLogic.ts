@@ -46,8 +46,9 @@ const EMOTE_TOKEN_RE = /\[emote:\d+:[^\]\s]+\]/g;
 // "PepePls" as plain text). Google mangles those 44% of the time (peepoJoyeux).
 // Not inside a link or a mention: taking the part out sent "@" alone and broke the link. The mention
 // is read by the chat's own rule (handle.ts), so "@bob,pepeLaugh" ends at the comma.
+// `\b` first: the look behind, tried at every letter, froze the page on a long run of them.
 const ANY_EMOTE_RE = new RegExp(
-  `${EMOTE_TOKEN_RE.source}|(?<!https?:\\/\\/\\S*|@${HANDLE_PREFIX_SOURCE})(?:${EMOTE_NAME_RE.source})`,
+  `${EMOTE_TOKEN_RE.source}|\\b(?<!https?:\\/\\/\\S*|@${HANDLE_PREFIX_SOURCE})(?:${EMOTE_NAME_RE.source})`,
   'gu',
 );
 

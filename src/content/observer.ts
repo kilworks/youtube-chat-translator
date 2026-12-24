@@ -27,8 +27,6 @@ export interface DomMessage {
   id: string;
   text: string;
   usernameGuess: string | undefined;
-  /** The row held another message before this one. */
-  reused: boolean;
 }
 
 type Callback = (msg: DomMessage) => void;
@@ -47,12 +45,6 @@ const POLL_HIDDEN_MS = 2000;
  * leur etre egale.
  */
 export const INSTANCE = Math.random().toString(36).slice(2, 8);
-
-/** True while the row still holds the message its mark was written for. */
-export function holdsMarkedMessage(row: Element): boolean {
-  const id = buildSyntheticId(row, extractUsername(row) ?? '', extractMessageText(row));
-  return row.getAttribute(PROCESSED_MARK) === `${INSTANCE}:${id}`;
-}
 
 /** The stamp inject() puts on a line that holds a translation: without one, nothing may hide the original. */
 function dropStaleStamp(target: Node): void {
@@ -186,7 +178,7 @@ export class ChatObserver {
       }
       for (const row of candidates) {
         this.process(row);
-        // The line was the first of another channel: the route change stopped or replaced this scan.
+        // The live got its name on this line, which stopped or replaced this scan.
         if (this.attachment !== mine) return;
       }
     });
@@ -261,12 +253,10 @@ export class ChatObserver {
     // both are delivered, even with a text seen before.
     if (prev === mark) return;
     if (prev !== null) this.clearLine(row);
-    const reused = row.hasAttribute(PROCESSED_MARK);
     row.setAttribute(PROCESSED_MARK, mark);
 
     this.cb({
       rowElement: row,
-      reused,
       injectionTarget: pickInjectionTarget(row),
       id,
       text,

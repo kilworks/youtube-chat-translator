@@ -102,7 +102,7 @@ no class name is read. Measured on 2026-12-18.
 | Its author | `#author-name` |
 | What is skipped | other tags: membership cards, stickers, engagement notices, placeholders. The "said hi" greeting is drawn exactly like a message and is known by its text, in English and French |
 | Where the translation goes | `#content`, which holds the name and the message |
-| The live | the 11-character video id: `v` in the address, read from the watch page when the chat is in its iframe |
+| The live | the 11-character video id: `v` in the address, read from the watch page when the chat is in its iframe; the first one named is kept, since YouTube opens a new chat document for each live |
 | The message box | `#input[contenteditable]` in `yt-live-chat-text-input-field-renderer`, drawn only for people allowed to write |
 
 The raw captures behind these choices show viewers' names, so they are not in this repository.

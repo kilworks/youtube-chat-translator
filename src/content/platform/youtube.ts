@@ -71,7 +71,7 @@ export const COMPOSE_SELECTORS = ['yt-live-chat-text-input-field-renderer #input
 /** The row of the message box (avatar, field, emoji button), where the language chip sits. */
 export const ACTION_BAR_SELECTOR = 'yt-live-chat-message-input-renderer #top';
 
-/** The shared key of a chat whose address names no live, for good or for a moment. */
+/** The shared key of a chat whose address has not named its live. */
 export const UNNAMED_LIVE = 'live';
 
 const VIDEO_ID = /^[\w-]{11}$/;
@@ -118,8 +118,17 @@ export function isChatDocument(): boolean {
   return /^\/live_chat(?:_replay)?\/?$/.test(location.pathname);
 }
 
-/** The live this chat document belongs to, or the shared key of a chat that cannot name it. */
+let named: string | undefined;
+
+/**
+ * The live this chat document belongs to: the first one named, for good, or the shared key until then.
+ * YouTube draws every live's chat in a new document (measured 2026-12-24), and the old one stays up to
+ * two seconds under an address that already names the next live.
+ */
 export function currentChannel(): string | undefined {
   if (!isChatDocument()) return undefined;
-  return channelFromUrl(pageHref()) ?? channelFromUrl(location.href);
+  if (named) return named;
+  const channel = channelFromUrl(pageHref()) ?? channelFromUrl(location.href);
+  if (channel !== UNNAMED_LIVE) named = channel;
+  return channel;
 }
