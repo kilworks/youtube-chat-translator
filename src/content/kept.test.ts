@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { type Gone, KEPT_CLASS, KeptLines, noteGone, removeKept, translateKept } from './kept';
+import { type Gone, filterKept, KEPT_CLASS, KeptLines, noteGone, removeKept, translateKept } from './kept';
 
 /** A chat line as any site draws one: the row, the part our translation goes into, the translation. */
 function line(list: Element, text: string, translation?: string): { row: Element; target: Element } {
@@ -263,6 +263,38 @@ describe('a line taken off the page', () => {
     expect(kept(before.target)).toHaveLength(1);
     k.remember(before.row, before.target, 'otro', 'eve');
     expect(kept(before.target)).toHaveLength(0);
+  });
+});
+
+describe('a kept line hidden for a blocked word', () => {
+  it('stays hidden when it is drawn again, until the word goes', () => {
+    const k = new KeptLines();
+    k.setEnabled(true);
+    const { row, target } = line(document.body, 'hola amigos');
+    k.remember(row, target, 'hola amigos', 'ana');
+    k.keepHere(row, target);
+    filterKept(document, (text) => text.includes('amigos'));
+    expect(kept(target)[0]!.style.display).toBe('none');
+    // The site draws the row again without our block.
+    kept(target)[0]!.remove();
+    k.keepHere(row, target);
+    expect(kept(target)[0]!.style.display).toBe('none');
+    filterKept(document, () => false);
+    expect(kept(target)[0]!.style.display).toBe('');
+  });
+});
+
+describe('a line read again after a pause', () => {
+  it('is known again, and keeps what hangs under it', () => {
+    const k = new KeptLines();
+    k.setEnabled(true);
+    const { row, target } = line(document.body, 'hola');
+    const under = target.appendChild(document.createElement('div'));
+    under.className = KEPT_CLASS;
+    under.setAttribute('data-kt-kept', 'gone');
+    k.rememberAgain(row, 'hola', 'ana');
+    expect(kept(target)).toEqual([under]);
+    expect(k.keepHere(row, target)).toBe(true);
   });
 });
 

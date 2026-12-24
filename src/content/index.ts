@@ -22,7 +22,7 @@ import {
   type LocalChipState,
 } from './injector';
 import { ChatObserver, INSTANCE } from './observer';
-import { KeptLines, removeKept } from './kept';
+import { KeptLines, relabelKept, removeKept } from './kept';
 import { mountMetricsBridge } from './metricsBridge';
 import { ComposeController } from './compose';
 import { setUsageEnabled } from './usage';
@@ -647,6 +647,7 @@ async function main(): Promise<void> {
       if (estOrphelin()) return;
       updateFloatingBar(vueLocale(), isWaiting());
       refreshChip();
+      relabelKept(document);
     });
 
     // Ordered after updateSettings on purpose: the rows are re-run through the

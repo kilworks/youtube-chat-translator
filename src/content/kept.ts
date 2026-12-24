@@ -17,7 +17,7 @@
  *   that only draws what is in view) or from a list left empty (chat cleared)
  *   keeps nothing: it has no line left on one of its sides.
  *
- * Only lines handed on while the option was on are remembered: a line deleted
+ * Only lines read while the option was on are remembered: a line deleted
  * before it was read, or before the page was opened, has nothing to show.
  */
 import { msg } from './msg';
@@ -52,6 +52,11 @@ export class KeptLines {
     if (on) return;
     this.lines = new WeakMap();
     removeKept(root);
+  }
+
+  /** A line read again, unchanged: a pause forgot it. The row is still its own, so what hangs under it stays. */
+  rememberAgain(row: Element, text: string, user: string): void {
+    if (this.on && !this.lines.has(row)) this.lines.set(row, { text, user });
   }
 
   /**
@@ -183,6 +188,27 @@ export function removeKept(root: ParentNode): void {
   for (const el of Array.from(root.querySelectorAll(`.${KEPT_CLASS}`))) el.remove();
 }
 
+/** Hides each kept block whose words the reader blocks, and shows again those they no longer do. */
+export function filterKept(root: ParentNode, blocked: (text: string) => boolean): void {
+  for (const el of root.querySelectorAll<HTMLElement>(`.${KEPT_CLASS}`)) {
+    el.style.display = blocked(el.querySelector('.kt-kept-text')?.textContent ?? '') ? 'none' : '';
+  }
+}
+
+/** The reader reads another language: the kept translations go, the messages stay. */
+export function dropKeptTranslations(root: ParentNode): void {
+  for (const el of Array.from(root.querySelectorAll('.kt-kept-tr'))) el.remove();
+}
+
+/** The interface changed language: the label of each kept block is written again. */
+export function relabelKept(root: ParentNode): void {
+  for (const el of root.querySelectorAll('.kt-kept-mark')) el.textContent = deletedLabel();
+}
+
+function deletedLabel(): string {
+  return msg('keptDeleted', 'Deleted');
+}
+
 /** A line the reader's filters hide (a blocked keyword) is not brought back by its deletion. */
 function hidden(row: Element): boolean {
   return (row as HTMLElement).style?.display === 'none';
@@ -214,10 +240,13 @@ function block(row: Element, line: Line, kind: Kind): HTMLElement {
   const el = document.createElement('div');
   el.className = KEPT_CLASS;
   el.setAttribute(KEPT_ATTR, kind);
-  el.appendChild(part('kt-kept-mark', msg('keptDeleted', 'Deleted')));
+  el.appendChild(part('kt-kept-mark', deletedLabel()));
   if (kind === 'gone' && line.user) el.appendChild(part('kt-kept-user', line.user));
   el.appendChild(part('kt-kept-text', line.text, true));
   if (translation && translation !== line.text) el.appendChild(part('kt-kept-tr', translation, true));
+  // Drawn again, or elsewhere, while a blocked word hides it: filterKept only sees the blocks already there.
+  const before = drawn.get(row);
+  if (before && hidden(before) && before.querySelector('.kt-kept-text')?.textContent === line.text) el.style.display = 'none';
   drawn.set(row, el);
   return el;
 }

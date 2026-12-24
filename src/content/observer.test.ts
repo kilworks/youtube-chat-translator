@@ -433,6 +433,21 @@ describe('keeping a deleted message', () => {
     expect(blocks()).toHaveLength(0);
   });
 
+  it('still keeps the lines on screen after translation was paused and resumed', () => {
+    const { obs, kept, rows } = start(true);
+    // What a pause does: the reader's choice off, nothing watched, everything forgotten.
+    obs.stop();
+    kept.setEnabled(false);
+    kept.setEnabled(true);
+    obs.start();
+    created.filter((r) => r.target === boundList()).at(-1)!.cb!(
+      [{ type: 'attributes', target: (rows[1].setAttribute('is-deleted', ''), rows[1]), attributeName: 'is-deleted', addedNodes: [], removedNodes: [] }] as unknown as MutationRecord[],
+      {} as MutationObserver,
+    );
+    obs.stop();
+    expect(blocks().map((b) => b.querySelector('.kt-kept-text')?.textContent)).toEqual(['hola amigos']);
+  });
+
   it('off, changes nothing: the translation goes and nothing is kept', () => {
     const { obs, rows } = start(false);
     markDeleted(rows[1]);

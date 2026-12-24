@@ -35,3 +35,32 @@ it('takes the kept lines away when translation is turned off', async () => {
   vi.unstubAllGlobals();
   await wait(600);
 });
+
+it('writes the label of a kept line again in the interface language just chosen', async () => {
+  vi.resetModules();
+  vi.stubGlobal('chrome', {
+    runtime: {
+      id: 'kt',
+      onMessage: { addListener: () => undefined },
+      getURL: (p: string) => p,
+      sendMessage: (m: { type: string }, reply?: (r: unknown) => void) => {
+        reply?.(m.type === 'i18n.chat' ? { type: 'i18n.chat', payload: { keptDeleted: 'Supprimé' } } : undefined);
+        return Promise.resolve(undefined);
+      },
+    },
+  });
+  history.replaceState(null, '', '/live_chat?v=abcdefghijk');
+  document.body.innerHTML =
+    '<div id="chat"><div class="kt-kept"><span class="kt-kept-mark">Deleted</span><span class="kt-kept-text">hola</span></div></div>';
+  await import('./index');
+  await wait(50);
+  apply({ ...on, uiLang: 'fr' });
+  await wait(20);
+  expect(document.querySelector('.kt-kept-mark')?.textContent).toBe('Supprimé');
+  expect(document.querySelector('.kt-kept-text')?.textContent).toBe('hola');
+  apply({ ...on, uiLang: 'en' });
+  await wait(20);
+  expect(document.querySelector('.kt-kept-mark')?.textContent).toBe('Deleted');
+  vi.unstubAllGlobals();
+  await wait(600);
+});

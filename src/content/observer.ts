@@ -260,7 +260,11 @@ export class ChatObserver {
     const mark = `${INSTANCE}:${id}`;
     // No mark is a row drawn in a new node, another mark a row that now holds another message:
     // both are delivered, even with a text seen before.
-    if (prev === mark) return;
+    if (prev === mark) {
+      // Read before a pause, which forgets every line: known again, or its deletion would keep nothing.
+      this.kept?.rememberAgain(row, text, username);
+      return;
+    }
     if (prev !== null) this.clearLine(row);
     row.setAttribute(PROCESSED_MARK, mark);
     const target = pickInjectionTarget(row);
