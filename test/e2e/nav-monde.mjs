@@ -6,8 +6,10 @@
  * stream demande un SECOND chargement de la page. La porte `translate-navigation`
  * est verte. L'une des deux se trompe.
  *
- * (Sur YouTube comme sur Kick et Twitch : une navigation d'application est un
- * `pushState` vers un autre `/<salle>`, sans rechargement.)
+ * (Sur Kick et Twitch, une navigation d'application est un `pushState` vers un autre
+ * `/<salle>`, sans rechargement. YouTube ouvre un document de chat neuf par direct : les
+ * scenarios C et D rechargent donc, et A, B et E verifient qu'une liste redessinee dans le
+ * meme document reste traduite quoi que dise l'adresse.)
  *
  * `index.ts` n'a que deux declencheurs de re-attachement, un patch de
  * `history.pushState` et un ecouteur `popstate`. `popstate` ne se declenche pas
@@ -166,10 +168,17 @@ async function poser(texte, index) {
 const barreApresClic = await cliquerPause();
 const enPause = await poser('今天播到几点', 1);
 
+/** Un autre direct : YouTube ouvre un document de chat neuf (mesure le 2026-12-24), et l'ancien garde le sien. */
+async function autreDirect(direct, texte, index) {
+  await page.goto(roomUrl(direct), { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#kt-floating-bar', { timeout: 20000 }).catch(() => {});
+  return poser(texte, index);
+}
+
 // La chaine suivante ne doit PAS heriter de la pause.
-const C = await naviguer({ vers: '/live_chat?is_popout=1&v=kTestLive02', texte: '主播早上好', index: 2, remplacerConteneur: false });
+const C = await autreDirect('kTestLive02', '主播早上好', 2);
 // Et le retour sur la chaine mise en pause doit la retrouver en pause.
-const D = await naviguer({ vers: '/live_chat?is_popout=1&v=kTestLive01', texte: '现在还是暂停吗', index: 3, remplacerConteneur: false });
+const D = await autreDirect('kTestLive01', '现在还是暂停吗', 3);
 // Reprise explicite, puis les deux formes de navigation sur une chaine active.
 await cliquerPause();
 const reprise = await poser('这首歌叫什么名字', 4);
