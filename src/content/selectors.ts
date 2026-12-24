@@ -126,11 +126,12 @@ export function matchesMessageRow(el: Element): boolean {
  * between two runs of text, and textContent glued the words on either side into one.
  */
 function textWithImageGaps(el: Element): string {
-  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   let out = '';
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (n.nodeType === Node.TEXT_NODE) out += (n as Text).data;
-    else if ((n as Element).localName === 'img') out += ' ';
+  // 3 is Node.TEXT_NODE and 1 Node.ELEMENT_NODE, written as numbers: scripts/dom-drift.ts runs
+  // this file under Node.js, where no DOM global such as NodeFilter exists.
+  for (const n of Array.from(el.childNodes)) {
+    if (n.nodeType === 3) out += n.textContent ?? '';
+    else if (n.nodeType === 1) out += (n as Element).localName === 'img' ? ' ' : textWithImageGaps(n as Element);
   }
   return out;
 }
