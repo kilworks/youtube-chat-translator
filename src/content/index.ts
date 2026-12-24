@@ -394,8 +394,12 @@ async function main(): Promise<void> {
     ensureStyles();
     refresh7TV();
     logPlatform();
-    observer.reset();
-    observer.start();
+    // Off, paused or waiting for a manual start here: nothing reads the chat. Read anyway, each line
+    // was marked as seen, so resuming or starting left everything on screen untranslated.
+    if (vue.enabled) {
+      observer.reset();
+      observer.start();
+    } else observer.stop();
     pipeline.reapplyBlocked();
     mountBar();
     // Compose preview self-gates on composeEnabled and finds the composer itself.
@@ -677,6 +681,8 @@ async function main(): Promise<void> {
 
 // Only in a chat document: the watch page around it gets the script too when it is injected again.
 if (isChatDocument()) {
+  // Settles which live this is before anything is awaited: the address may name the next one meanwhile.
+  currentChannel();
   void main().catch((err: unknown) => {
     console.error('[YouTubeChatTranslator] init error', err);
   });

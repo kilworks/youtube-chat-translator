@@ -3,8 +3,8 @@ import { defaultSettings } from '~/shared/settings';
 import { youtubeChat, messageRow } from './youtubeFixtures';
 
 /**
- * Two channel changes in quick succession: the broadcast language of the channel
- * left behind must not land on the new one when its answer comes last.
+ * A chat document has one live for good, named or not: an address that names another one
+ * changes nothing, neither the lines nor the language asked for.
  */
 vi.mock('~/shared/settingsClient', () => ({
   fetchSettings: () => Promise.resolve({ ...defaultSettings(), enabled: true }),
@@ -42,31 +42,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('channel change before the previous channel language arrived', () => {
-  it('drops the late answer', async () => {
-    vi.stubGlobal('chrome', {
-      runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p },
-    });
-    history.replaceState(null, '', '/live_chat?is_popout=1&v=aaaaaaaaaaa');
-    document.body.innerHTML = youtubeChat('');
-    vi.resetModules();
-    await import('./index');
-    await wait(50);
-    history.replaceState(null, '', '/live_chat?is_popout=1&v=bbbbbbbbbbb');
-    dispatchEvent(new PopStateEvent('popstate'));
-    answers.get('bbbbbbbbbbb')!('de');
-    answers.get('aaaaaaaaaaa')!('ja');
-    await wait(0);
-    expect(applied).toEqual([['bbbbbbbbbbb', 'de']]);
-    // Let the route poll see the copy is gone before the environment is torn down.
-    vi.unstubAllGlobals();
-    await wait(600);
-  });
-});
-
-// Review Focus 3: moving to another room without a page load, its chat replacing the first.
-describe('a move to another YouTube room', () => {
-  it('translates the first line of the new room, under the new room', async () => {
+describe('the address of a chat document', () => {
+  it('naming another live, leaves the lines to the live it opened with', async () => {
     vi.stubGlobal('chrome', {
       runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p },
     });
@@ -78,31 +55,35 @@ describe('a move to another YouTube room', () => {
     history.pushState(null, '', '/live_chat?is_popout=1&v=kTestLive02');
     document.body.innerHTML = youtubeChat(messageRow('第二个房间的第一条消息', '观众乙'));
     await wait(1500);
-    expect(delivered).toContainEqual(['kTestLive02', '第二个房间的第一条消息']);
+    expect(delivered).toContainEqual(['kTestLive01', '第二个房间的第一条消息']);
     vi.unstubAllGlobals();
     await wait(600);
   });
 
-  // The path never changes on YouTube, only `?v=`: the poll compared paths and saw nothing until a line came.
-  it('notices the new live by itself, with no message and no popstate', async () => {
+  it('naming a live after the chat opened, asks nothing for it and keeps the late language answer', async () => {
     vi.stubGlobal('chrome', {
       runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p },
     });
-    history.replaceState(null, '', '/live_chat?is_popout=1&v=kTestLive40');
+    history.replaceState(null, '', '/live_chat?continuation=xyz');
     document.body.innerHTML = youtubeChat('');
     vi.resetModules();
     await import('./index');
     await wait(50);
-    expect(answers.has('kTestLive41')).toBe(false);
+    applied.length = 0;
     history.pushState(null, '', '/live_chat?is_popout=1&v=kTestLive41');
-    await vi.waitFor(() => expect(answers.has('kTestLive41')).toBe(true), { timeout: 3000 });
+    dispatchEvent(new PopStateEvent('popstate'));
+    await wait(600);
+    expect(answers.has('kTestLive41')).toBe(false);
+    answers.get('live')!('ja');
+    await wait(0);
+    expect(applied).toEqual([['live', 'ja']]);
+    // Let the route poll see the copy is gone before the environment is torn down.
     vi.unstubAllGlobals();
     await wait(600);
   });
 
-  // The new list already holds rows when the route is noticed: the first of them resets the
-  // observer from inside its own attach, and the pair of that inner attach must not be orphaned.
-  it('leaves one observer on the list after four moves', async () => {
+  // Each new list already holds rows when the observer moves to it: the pair on the old list must go.
+  it('leaves one observer on the list after four new lists', async () => {
     const live = new Map<MutationObserver, Node[]>();
     class Counting extends MutationObserver {
       override observe(node: Node, options?: MutationObserverInit): void {
@@ -121,7 +102,7 @@ describe('a move to another YouTube room', () => {
     vi.stubGlobal('chrome', {
       runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p },
     });
-    history.replaceState(null, '', '/live_chat?is_popout=1&v=kTestLive30');
+    history.replaceState(null, '', '/live_chat?continuation=xyz');
     document.body.innerHTML = youtubeChat(messageRow('第一个房间的消息内容', '观众甲'));
     vi.resetModules();
     await import('./index');

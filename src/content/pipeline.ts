@@ -463,6 +463,8 @@ export class TranslationPipeline {
 
     // ── 2. Hover-to-translate: just show a placeholder, translate on hover ──
     if (this.settings.displayStyle === 'hover') {
+      // Nothing is asked yet: a "…" here is the previous message's, and its answer leaves this row alone.
+      msg.injectionTarget.querySelector('.kt-loading')?.remove();
       armHoverTranslate(msg.injectionTarget, () => {
         void this.translateAndApply(msg, real, detected, hint);
       });
