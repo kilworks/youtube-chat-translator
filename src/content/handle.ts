@@ -24,3 +24,13 @@ const body = (start: string, part: string): string =>
   `${start}(?:${part}+(?:${SEPARATOR}${part}+)*|(?:${SEPARATOR}${part}+)+)(?<![${JOINERS}])`;
 
 export const HANDLE_SOURCE = `(?:${body('[\\p{sc=Latin}\\p{N}_]', PART_AFTER_LATIN)}|${body('(?![\\p{sc=Latin}\\p{N}])\\p{L}', PART_ANY)})`;
+
+/**
+ * What can stand between `@` and a point that is still inside the handle starting there, for the
+ * composer: an emote name found at that point is part of the mention, not an emote. The same parts
+ * as above; a separator only before a letter or digit ("@bob..pepeLaugh" ends at "bob"). Empty
+ * too: a name right after `@` is the handle.
+ */
+const inside = (start: string, part: string): string => `${start}(?:${part}|${SEPARATOR}(?=${part}))*`;
+
+export const HANDLE_PREFIX_SOURCE = `(?:${inside('[\\p{sc=Latin}\\p{N}_]', PART_AFTER_LATIN)}|${inside('(?![\\p{sc=Latin}\\p{N}])\\p{L}', PART_ANY)})?`;

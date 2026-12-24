@@ -253,6 +253,14 @@ describe('TranslationPipeline, waiting on the worker', () => {
     expect(showLoading).not.toHaveBeenCalled();
   });
 
+  it('takes the old waiting mark off a row whose new message only waits to be hovered', async () => {
+    const p = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, displayStyle: 'hover' });
+    const m = line(207);
+    m.injectionTarget.insertAdjacentHTML('beforeend', '<span class="kt-loading"></span>');
+    await p.onDomMessage(m);
+    expect(m.injectionTarget.querySelector('.kt-loading')).toBeNull();
+  });
+
   it('shows the placeholder once an answer is slow to come', async () => {
     let answer: (v: unknown) => void = () => undefined;
     sendMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));

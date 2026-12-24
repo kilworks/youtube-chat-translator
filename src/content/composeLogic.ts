@@ -8,7 +8,7 @@
 import { isNoise, isSameLanguageAsTarget } from './filters';
 import { isSlangOnly } from '~/shared/glossary';
 import { EMOTE_NAME_RE } from './emoteParser';
-import { HANDLE_SOURCE } from './handle';
+import { HANDLE_PREFIX_SOURCE, HANDLE_SOURCE } from './handle';
 
 /** Wait this long after the last keystroke before translating the settled text. */
 export const COMPOSE_DEBOUNCE_MS = 320;
@@ -44,7 +44,13 @@ export function isLinkOrMentionOnly(text: string): boolean {
 const EMOTE_TOKEN_RE = /\[emote:\d+:[^\]\s]+\]/g;
 // The same, plus emote names typed as words (7TV turns "pepe" + Tab into
 // "PepePls" as plain text). Google mangles those 44% of the time (peepoJoyeux).
-const ANY_EMOTE_RE = new RegExp(`${EMOTE_TOKEN_RE.source}|${EMOTE_NAME_RE.source}`, 'g');
+// Not inside a link or a mention: taking the part out sent "@" alone and broke the link. The mention
+// is read by the chat's own rule (handle.ts), so "@bob,pepeLaugh" ends at the comma.
+// `\b` first: the look behind, tried at every letter, froze the page on a long run of them.
+const ANY_EMOTE_RE = new RegExp(
+  `${EMOTE_TOKEN_RE.source}|\\b(?<!https?:\\/\\/\\S*|@${HANDLE_PREFIX_SOURCE})(?:${EMOTE_NAME_RE.source})`,
+  'gu',
+);
 
 /**
  * What the engine is asked to translate: the words, without the emotes, line

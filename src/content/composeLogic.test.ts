@@ -14,6 +14,7 @@ import {
   rienAEchanger,
   motsPourMoteur,
   remettreEmotes,
+  sansEmotes,
 } from './composeLogic';
 
 // L'emote du composer ([emote:id:nom]) traversait la traduction sans masque et
@@ -43,6 +44,21 @@ describe('emotes in your own message', () => {
     expect(remettreEmotes('so funny', 'pepeLaugh trop drole')).toBe('pepeLaugh so funny');
     expect(remettreEmotes('I bought an iPhone', "j'ai acheté un iPhone")).toBe('I bought an iPhone');
     expect(decideComposeAction('catJam monkaS', undefined, undefined, 'fr')).toBe('skip-empty');
+  });
+
+  it('leaves a mention or a link whole when a part of it reads like an emote name', () => {
+    expect(motsPourMoteur('salut @pepeLaugh ca va')).toBe('salut @pepeLaugh ca va');
+    const link = 'regarde https://www.youtube.com/watch?v=pepeLaugh';
+    expect(motsPourMoteur(link)).toBe(link);
+    expect(remettreEmotes('hi @pepeLaugh', 'salut @pepeLaugh')).toBe('hi @pepeLaugh');
+    // The chat's rule for a handle: separators inside, any script, "_" as a letter.
+    expect(motsPourMoteur('merci @ana-maria.pepeLaugh hoy')).toBe('merci @ana-maria.pepeLaugh hoy');
+    expect(motsPourMoteur('@たなかpepeLaugh hola')).toBe('@たなかpepeLaugh hola');
+    // The mention ends at the comma: what follows it is an emote again, or the engine would get its name.
+    expect(motsPourMoteur('@bob,pepeLaugh hola amigo')).toBe('@bob, hola amigo');
+    expect(motsPourMoteur('@bob..pepeLaugh hola amigo')).toBe('@bob.. hola amigo');
+    // A Latin handle stops where kana begins: the words after it are not the mention.
+    expect(motsPourMoteur('@viewer1ありがとうpepeLaugh')).toBe('@viewer1ありがとう');
   });
 
   it('keeps two emotes in a row apart', () => {
@@ -298,4 +314,11 @@ describe('the handle rule in the composer, after review', () => {
   it('leaves a one character "handle" as text', () => {
     expect(maskProtected('@5 merci').tokens).toEqual([]);
   });
+});
+
+it('reads a long unbroken run of letters without holding the page', () => {
+  const run = 'a'.repeat(5000);
+  const t0 = performance.now();
+  expect(sansEmotes(run)).toBe(run);
+  expect(performance.now() - t0).toBeLessThan(150);
 });

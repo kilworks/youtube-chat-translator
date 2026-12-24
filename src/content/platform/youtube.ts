@@ -115,8 +115,16 @@ export function isChatDocument(): boolean {
   return /^\/live_chat(?:_replay)?\/?$/.test(location.pathname);
 }
 
-/** The live this chat document belongs to, or the shared key of a chat that cannot name it. */
+let channel: string | undefined;
+
+/**
+ * The live this chat document belongs to: the first answer, for good, the shared key included.
+ * YouTube draws every live's chat in a new document, and the old one stays up to two seconds under an
+ * address that already names the next live. A page that does not name its live when the chat opens
+ * (`/@handle/live`) never does: a name that comes later is another live's (measured 2026-12-24).
+ */
 export function currentChannel(): string | undefined {
   if (!isChatDocument()) return undefined;
-  return channelFromUrl(pageHref()) ?? channelFromUrl(location.href);
+  channel ??= channelFromUrl(pageHref()) ?? channelFromUrl(location.href);
+  return channel;
 }
