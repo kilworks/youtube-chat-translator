@@ -57,7 +57,7 @@ const srv = http.createServer(async (req, res) => {
   }
   if (req.method === 'PATCH' && url === '/addons/addon/selftest-slug/versions/42/') {
     const j = JSON.parse(body);
-    seen.push(`notes:${Object.keys(j.release_notes).sort().join(',')}|${j.approval_notes}`);
+    seen.push(`notes:${Object.keys(j.release_notes).sort().join(',')}|${j.approval_notes}|${/MITNC-1\.0/.test(j.custom_license?.text?.['en-US'])}`);
     return send(200, {});
   }
   if (req.method === 'GET' && url === '/addons/addon/selftest-slug/versions/42/') {
@@ -92,7 +92,7 @@ const fails = [];
 const expect = (cond, what) => (cond ? console.log('  ok  ' + what) : fails.push(what));
 
 let r = await run(['release', path.join(dir, 'ff.zip'), path.join(dir, 'src.zip'), path.join(dir, 'notes.json')]);
-expect(r.code === 0 && seen.join(' ') === 'upload:true version:true notes:en-US,fr,pt-BR|for reviewers',
+expect(r.code === 0 && seen.join(' ') === 'upload:true version:true notes:en-US,fr,pt-BR|for reviewers|true',
   `release : paquet, validation attendue, version avec sources, notes en-US/pt-BR (${seen.join(' ')})`);
 expect(polls >= 2, 'attend que la validation soit terminee avant de creer la version');
 expect(!r.out.includes(secret), 'le secret n apparait pas dans la sortie');

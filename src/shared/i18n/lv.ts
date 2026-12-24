@@ -151,7 +151,7 @@ export const lv: Record<string, string> = {
   'Always light': 'Vienmēr gaišs',
   'Remember a reading language per channel': 'Atcerēties lasīšanas valodu katram kanālam',
   'Translate a channel only after I switch it on in the bar': 'Tulkot kanālu tikai pēc tam, kad es to ieslēdzu joslā',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'Chat Translator for YouTube lasa čatu, tiklīdz tas ienāk, un zem katras ziņas parāda tulkojumu tavā lasīšanas valodā. Tas arī iztulko to, ko raksti, pirms nosūti. Bez konta, atvērtā koda, un anonīma statistika tikai tad, ja piekrīti.',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'Chat Translator for YouTube lasa čatu, tiklīdz tas ienāk, un zem katras ziņas parāda tulkojumu tavā lasīšanas valodā. Tas arī iztulko to, ko raksti, pirms nosūti. Bez konta, ar pieejamu pirmkodu, un anonīma statistika tikai tad, ja piekrīti.',
   'Version': 'Versija',
   'Languages': 'Valodas',
   'Providers ready': 'Gatavie pakalpojumi',

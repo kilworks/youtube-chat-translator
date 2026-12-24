@@ -40,6 +40,8 @@ const CARD = 'Not translated: this channel is on your blocked list.';
 
 describe('popup, blocked room on a YouTube live', () => {
   afterEach(() => {
+    // Unmounted, not only removed: a pending timer would render again without `chrome`.
+    for (const root of document.body.children) render(null, root);
     document.body.innerHTML = '';
     vi.unstubAllGlobals();
   });

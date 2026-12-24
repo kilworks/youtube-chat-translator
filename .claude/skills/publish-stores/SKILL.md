@@ -7,8 +7,8 @@ description: Ship Chat Translator for YouTube to the Chrome Web Store and addons
 
 | What | Value |
 |---|---|
-| Chrome Web Store item | see `CHROME_STORE_ID` in `src/shared/constants.ts` |
-| AMO slug | `youtube-chat-translator` |
+| Chrome Web Store item | `fmalmjidgfikhcmgkcoicfgeopcnabhp`, created on 2026-12-18 from a throwaway 0.0.1 draft (`create`) |
+| AMO slug | `chat-translator-for-youtube` |
 | Repository | `kilworks/youtube-chat-translator` |
 | Release workflow | `.github/workflows/release.yml`, on a `v*` tag |
 
@@ -23,7 +23,7 @@ One publisher account owns every item of the family, so the Kick files are reuse
 ```bash
 K=$HOME/.config/kick-chat-translator
 export CWS_SA_KEY=$K/cws-service-account.json AMO_API_KEY=$K/amo-api.json CWS_PROFILE=$K/cws-browser \
-  AMO_SLUG=youtube-chat-translator CWS_ITEM_ID="$(sed -n "s/.*CHROME_STORE_ID[^']*'\([a-p]*\)'.*/\1/p" src/shared/constants.ts)"
+  AMO_SLUG=chat-translator-for-youtube CWS_ITEM_ID=fmalmjidgfikhcmgkcoicfgeopcnabhp
 export CWS_PUBLISHER_ID="$(node -p "require(process.env.HOME + '/.config/kick-chat-translator/cws.json').publisherId")"
 ```
 
@@ -56,7 +56,8 @@ A window covered by other windows is `hidden` for Chrome: it draws no frame and 
 
 ## First publication
 
-What the first publications of the sister extensions taught (id before the tag, zips from CI, a description saved but not kept, the reviewer notes' 3,000 characters, validator warnings) is the journal of `kilworks/douyin-chat-translator` and `kilworks/bilibili-chat-translator`, same path as this file. Two points belong to this one:
+What the first publications of the sister extensions taught (id before the tag, zips from CI, a description saved but not kept, the reviewer notes' 3,000 characters, validator warnings) is the journal of `kilworks/douyin-chat-translator` and `kilworks/bilibili-chat-translator`, same path as this file. Three points belong to this one:
 
 - **The name.** YouTube's branding guidelines forbid joining "YouTube" to an app's name and allow "for YouTube": the listing is "Chat Translator for YouTube by kilworks", never "YouTube Chat Translator". No YouTube red, logo or play button in the icon or the images.
 - **The message box** was measured signed in on 2026-12-18 and never written into. The store texts, the settings and the README say so; change all of them together once a real message has gone through.
+- **A shared dashboard browser.** Another port may be publishing in the same debug browser: `cws-listing.mjs` takes only a tab of its own item, or opens one.

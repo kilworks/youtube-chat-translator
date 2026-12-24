@@ -151,7 +151,7 @@ export const pt_pt: Record<string, string> = {
   'Always light': 'Sempre claro',
   'Remember a reading language per channel': 'Lembrar um idioma de leitura por canal',
   'Translate a channel only after I switch it on in the bar': 'Traduzir um canal só depois de o ativar na barra',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'O Chat Translator for YouTube lê o chat à medida que chega e coloca uma tradução por baixo de cada mensagem, no idioma em que lês. Também traduz o que escreves antes de enviares. Sem conta, código aberto e contagens anónimas só se aceitares.',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'O Chat Translator for YouTube lê o chat à medida que chega e coloca uma tradução por baixo de cada mensagem, no idioma em que lês. Também traduz o que escreves antes de enviares. Sem conta, código-fonte disponível e contagens anónimas só se aceitares.',
   'Version': 'Versão',
   'Languages': 'Idiomas',
   'Providers ready': 'Fornecedores prontos',

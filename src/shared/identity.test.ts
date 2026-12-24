@@ -17,7 +17,7 @@ describe('YouTube identity', () => {
     expect(EXT_NAME).toBe('Chat Translator for YouTube');
     expect(GITHUB_REPO).toBe('kilworks/youtube-chat-translator');
     expect(FIREFOX_ADDON_ID).toBe('youtube-translator@pkkls.dev');
-    expect(CHROME_STORE_ID).toBeNull();
+    expect(CHROME_STORE_ID).toBe('fmalmjidgfikhcmgkcoicfgeopcnabhp');
   });
 
   it('points at no sister listing', () => {

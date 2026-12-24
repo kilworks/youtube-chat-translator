@@ -151,7 +151,7 @@ export const bg: Record<string, string> = {
   'Always light': 'Винаги светла',
   'Remember a reading language per channel': 'Запомняне на езика за четене за всеки канал',
   'Translate a channel only after I switch it on in the bar': 'Превеждай канал само след като го включа от лентата',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'Chat Translator for YouTube чете чата, докато съобщенията пристигат, и показва под всяко превод на вашия език. Превежда и написаното от вас, преди да го изпратите. Без профил, с отворен код, анонимна статистика само с вашето съгласие.',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'Chat Translator for YouTube чете чата, докато съобщенията пристигат, и показва под всяко превод на вашия език. Превежда и написаното от вас, преди да го изпратите. Без профил, с достъпен изходен код, анонимна статистика само с вашето съгласие.',
   'Version': 'Версия',
   'Languages': 'Езици',
   'Providers ready': 'Готови услуги',

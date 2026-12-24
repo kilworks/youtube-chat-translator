@@ -151,7 +151,7 @@ export const ja: Record<string, string> = {
   'Always light': '常にライト',
   'Remember a reading language per channel': 'チャンネルごとに翻訳先の言語を記憶する',
   'Translate a channel only after I switch it on in the bar': 'バーでオンにしたチャンネルだけを翻訳する',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'Chat Translator for YouTube は、届いたチャットを読み取り、各メッセージの下に、読みたい言語の翻訳を表示します。送信前に入力した内容も翻訳できます。アカウント不要、オープンソースで、匿名の集計はオプトインした場合のみです。',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'Chat Translator for YouTube は、届いたチャットを読み取り、各メッセージの下に、読みたい言語の翻訳を表示します。送信前に入力した内容も翻訳できます。アカウント不要、ソースコードは公開されていて、匿名の集計はオプトインした場合のみです。',
   'Version': 'バージョン',
   'Languages': '対応言語数',
   'Providers ready': '利用可能な翻訳サービス',

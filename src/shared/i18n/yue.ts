@@ -170,7 +170,7 @@ export const yue: Record<string, string> = {
   'Always light': '永遠淺色',
   'Remember a reading language per channel': '每個直播間記住閱讀語言',
   'Translate a channel only after I switch it on in the bar': '喺工具列開咗先翻譯個直播間',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'Chat Translator for YouTube 會喺聊天訊息一到就讀取，並喺每則訊息下面，用你睇嘅語言顯示譯文。你發送訊息之前，佢都可以先幫你翻譯。唔使帳戶，開源，你同意先會傳送匿名統計。',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'Chat Translator for YouTube 會喺聊天訊息一到就讀取，並喺每則訊息下面，用你睇嘅語言顯示譯文。你發送訊息之前，佢都可以先幫你翻譯。唔使帳戶，原始碼公開，你同意先會傳送匿名統計。',
   'Version': '版本',
   'Languages': '語言',
   'Providers ready': '可用嘅翻譯服務',

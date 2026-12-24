@@ -300,8 +300,8 @@ export const sv: Record<string, string> = {
   'Remember a reading language per channel':
     'Kom ihåg lässpråk per kanal',
   'Translate a channel only after I switch it on in the bar': 'Översätt en kanal först när jag slår på den i fältet',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.':
-    'Chat Translator for YouTube läser chatten när meddelandena kommer och lägger en översättning under varje meddelande, på det språk du läser. Det översätter också det du skriver innan du skickar. Inget konto, öppen källkod, och anonym statistik bara om du säger ja.',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.':
+    'Chat Translator for YouTube läser chatten när meddelandena kommer och lägger en översättning under varje meddelande, på det språk du läser. Det översätter också det du skriver innan du skickar. Inget konto, tillgänglig källkod, och anonym statistik bara om du säger ja.',
   'Version':
     'Version',
   'Languages':

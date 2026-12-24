@@ -151,7 +151,7 @@ export const tr: Record<string, string> = {
   'Always light': 'Her zaman açık',
   'Remember a reading language per channel': 'Okuma dilini kanal başına hatırla',
   'Translate a channel only after I switch it on in the bar': 'Bir kanalı yalnızca çubukta açtıktan sonra çevir',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'Chat Translator for YouTube sohbeti geldikçe okur ve her mesajın altına okuduğun dilde bir çeviri koyar. Yazdıklarını da göndermeden önce çevirir. Hesap yok, açık kaynak, anonim sayımlar yalnızca sen izin verirsen.',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'Chat Translator for YouTube sohbeti geldikçe okur ve her mesajın altına okuduğun dilde bir çeviri koyar. Yazdıklarını da göndermeden önce çevirir. Hesap yok, kaynak kodu erişilebilir, anonim sayımlar yalnızca sen izin verirsen.',
   'Version': 'Sürüm',
   'Languages': 'Diller',
   'Providers ready': 'Hazır hizmetler',

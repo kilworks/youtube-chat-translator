@@ -53,6 +53,8 @@ describe('popup on a paused channel', () => {
     stats = usedStats;
   });
   afterEach(() => {
+    // Unmounted, not only removed: a pending timer would render again without `chrome`.
+    for (const root of document.body.children) render(null, root);
     document.body.innerHTML = '';
     vi.unstubAllGlobals();
   });
