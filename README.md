@@ -98,7 +98,7 @@ no class name is read. Measured on 2026-12-18.
 |---|---|
 | The list | `yt-live-chat-item-list-renderer #item-scroller`, with the rows in `#items` |
 | A message | `yt-live-chat-text-message-renderer`, or `yt-live-chat-paid-message-renderer` for a Super Chat |
-| Its text | `#message`; emoji are images inside it and stay out |
+| Its text | `#message`; emoji are images inside it and stay out, each read as a space so the words around it stay apart |
 | Its author | `#author-name` |
 | What is skipped | other tags: membership cards, stickers, engagement notices, placeholders. The "said hi" greeting is drawn exactly like a message and is known by its text, in English and French |
 | Where the translation goes | `#content`, which holds the name and the message |
