@@ -110,6 +110,8 @@ export class TranslationPipeline {
   private channelLang: { slug: string; lang: string } | undefined;
   /** Language family of the open channel, from the sure answers seen so far; settles Han-only lines. */
   private readonly prior = new StreamPrior();
+  /** The reading language each message was asked in: an answer for another one is stale. */
+  private readonly askedIn = new WeakMap<IncomingDomMessage, string>();
   private priorChannel: string | undefined;
   /**
    * The last few calls this made, so the Debug tab can show them. Memory only,
@@ -388,6 +390,7 @@ export class TranslationPipeline {
     if (sameRow) this.skip(msg, '');
     const { real, detected, hint } = prepared;
     const target = this.effTarget;
+    this.askedIn.set(msg, target);
 
     // ── 0. In-tab memory cache: instant, zero round-trip ──
     const mem = memCache.get(real, target);
@@ -472,11 +475,14 @@ export class TranslationPipeline {
 
   /** Shared cloud translate + apply, used by both normal flow and hover-to-translate. */
   private async translateAndApply(msg: IncomingDomMessage, real: string, sourceLang?: string, hint?: string): Promise<void> {
+    // Set again here: a line armed for hover can be asked long after it was read.
+    const target = this.effTarget;
+    this.askedIn.set(msg, target);
     // Put on at once, "…" flashed on every line over the channel budget, whose
     // refusal comes back in milliseconds: two layouts a line for nothing.
     // Not on a row that no longer holds this message (deleted, redrawn): no answer would take it off.
     const loading = setTimeout(() => {
-      if (!this.rowRecycled(msg)) showLoading(msg.injectionTarget);
+      if (target === this.effTarget && !this.rowRecycled(msg)) showLoading(msg.injectionTarget);
       // A reader who hovered a line to have it translated is watching that line: tell them sooner.
     }, this.settings.displayStyle === 'hover' ? 250 : LOADING_DELAY_MS);
     // Counterpart of `e2e.local`. This span covers the whole round trip the
@@ -488,8 +494,10 @@ export class TranslationPipeline {
     // guessed it. A guessed `sl` makes the engine translate from the wrong
     // language, and the result is either dropped for matching the original or
     // shown while saying something else.
-    const outcome = await this.requestCloud(real, this.effTarget, msg.channel, false, hint);
+    const outcome = await this.requestCloud(real, target, msg.channel, false, hint);
     clearTimeout(loading);
+    // The reader changed language meanwhile: the row was re-run, neither this answer nor its error is for it.
+    if (target !== this.effTarget) return;
     if ((!outcome || (!outcome.ok && outcome.error.code !== 'channel_budget')) && (await this.answerOnDevice(msg, real, sourceLang, hint))) return;
     if (!outcome) {
       showError(msg.injectionTarget, localised('errTranslateFailed', 'Translation failed'), () => void this.forceRetranslate(msg, real));
@@ -601,6 +609,7 @@ export class TranslationPipeline {
   /** ⟳ button: re-translate ignoring caches (and skip the same-lang guard). */
   private async forceRetranslate(msg: IncomingDomMessage, real: string): Promise<void> {
     showLoading(msg.injectionTarget);
+    this.askedIn.set(msg, this.effTarget);
     const outcome = await this.requestCloud(real, this.effTarget, msg.channel, true);
     if (!outcome || !outcome.ok) {
       // A failed retry must not delete the button that started it.
@@ -671,6 +680,10 @@ export class TranslationPipeline {
     result: RawResult,
     opts: { store: boolean; force?: boolean; normalized?: boolean; channelAsked?: boolean },
   ): void {
+    // Asked before the reader changed language: showing or caching it would put the old language
+    // on a row the change is re-running, and under the new language's cache key.
+    const asked = this.askedIn.get(msg);
+    if (asked !== undefined && asked !== this.effTarget) return;
     // If the original row was recycled by virtual scroll, try to find another
     // visible row that still holds the same text and inject there instead of
     // silently dropping the translation we just paid for.

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Headless the pipeline: stub the DOM/runtime side-effecting modules so we can drive
 // the message path and assert on what gets dispatched to the service worker.
-const { sendMock } = vi.hoisted(() => ({ sendMock: vi.fn() }));
+const { sendMock, memSet } = vi.hoisted(() => ({ sendMock: vi.fn(), memSet: vi.fn() }));
 vi.mock('~/shared/messages', () => ({ send: sendMock }));
 vi.mock('./injector', () => ({
   inject: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock('./injector', () => ({
 vi.mock('./localEngine', () => ({
   localEngine: { present: () => false, noteSeen: vi.fn(), isReady: () => false, translate: vi.fn() },
 }));
-vi.mock('./memcache', () => ({ memCache: { get: () => undefined, set: vi.fn() } }));
+vi.mock('./memcache', () => ({ memCache: { get: () => undefined, set: memSet } }));
 
 import { TranslationPipeline } from './pipeline';
 import { armHoverTranslate, inject, markSkipped, removeAllArtifacts, showError, showLoading, showThrottleIndicator } from './injector';
@@ -66,6 +66,55 @@ describe('TranslationPipeline, cloud first', () => {
     await reader().onDomMessage(domMsg());
     await flush();
     expect(onDevice).not.toHaveBeenCalled();
+    expect(shown()).toEqual(['google']);
+  });
+
+  // Seen on a real live: a line asked in Japanese came back after the switch to Arabic, showed
+  // in Japanese, and was cached as the Arabic answer, so the re-run drew it in Japanese again.
+  it('drops an answer that comes back after the reading language changed', async () => {
+    memSet.mockClear();
+    let answer!: (v: unknown) => void;
+    sendMock.mockReturnValue(new Promise((r) => (answer = r)));
+    const p = reader({ localEnabled: false });
+    await p.onDomMessage(domMsg());
+    await flush();
+    p.updateSettings({ ...defaultSettings(), enabled: true, targetLang: 'ar', pauseWhenHidden: false });
+    answer(success);
+    await flush();
+    expect(inject).not.toHaveBeenCalled();
+    expect(memSet).not.toHaveBeenCalled();
+  });
+
+  it('puts no waiting mark and no error on a row re-run in another language', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(showLoading).mockClear();
+      let answer!: (v: unknown) => void;
+      sendMock.mockReturnValue(new Promise((r) => (answer = r)));
+      const p = reader({ localEnabled: false });
+      await p.onDomMessage(domMsg());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sendMock).toHaveBeenCalled();
+      p.updateSettings({ ...defaultSettings(), enabled: true, targetLang: 'ar', pauseWhenHidden: false });
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(showLoading).not.toHaveBeenCalled();
+      answer(failure('timeout'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(showError).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // The language changed while translation was paused: the armed rows are not re-run.
+  it('translates a line armed for hover into the language read when it is hovered', async () => {
+    sendMock.mockResolvedValue(success);
+    const p = reader({ localEnabled: false, displayStyle: 'hover' });
+    await p.onDomMessage(domMsg());
+    p.updateSettings({ ...defaultSettings(), enabled: true, targetLang: 'ar', pauseWhenHidden: false, displayStyle: 'hover' });
+    vi.mocked(armHoverTranslate).mock.calls.at(-1)![1]();
+    await flush();
+    expect(sendMock.mock.calls[0]![0].payload.targetLang).toBe('ar');
     expect(shown()).toEqual(['google']);
   });
 
