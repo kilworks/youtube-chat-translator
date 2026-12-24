@@ -150,6 +150,26 @@ describe('handles beyond a-z', () => {
     expect(mentionsOf('merci @viewer-one- ok')).toEqual(['@viewer-one']);
   });
 
+  // The review of the first version: text glued to the handle, runs of separators, one character.
+  it('translates the words glued after a Latin handle in a script without spaces', () => {
+    const r = parseChatContent('@viewer1ありがとう');
+    expect(mentionsOf('@viewer1ありがとう')).toEqual(['@viewer1']);
+    expect(r.realText).toBe('ありがとう');
+  });
+
+  it('keeps the words after a run of separators', () => {
+    expect(mentionsOf('@bob...merci beaucoup')).toEqual(['@bob']);
+    expect(parseChatContent('@bob...merci beaucoup').realText).toBe('...merci beaucoup');
+  });
+
+  it('reads a Persian handle with a zero width non-joiner whole', () => {
+    expect(mentionsOf('@علی\u200Cرضا سلام')).toEqual(['@علی\u200Cرضا']);
+  });
+
+  it('reads no handle of one character', () => {
+    expect(mentionsOf('@5 et @a ok')).toEqual([]);
+  });
+
   it('still leaves an email address and a link alone', () => {
     expect(mentionsOf('mail me at josé@exemple.com')).toEqual([]);
     expect(parseChatContent('see https://youtube.com/@José-Luis x').tokens.find((t) => t.kind === 'mention')).toBeUndefined();

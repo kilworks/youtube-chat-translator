@@ -286,3 +286,16 @@ describe('handles beyond a-z in the composer', () => {
     expect(isLinkOrMentionOnly('@たなか太郎 ありがとう')).toBe(false);
   });
 });
+
+describe('the handle rule in the composer, after review', () => {
+  it('shields only the handle when words are glued to it', () => {
+    expect(maskProtected('@viewer1ありがとう').masked).toBe('⟦0⟧ありがとう');
+    expect(maskProtected('@bob...merci beaucoup').masked).toBe('⟦0⟧...merci beaucoup');
+    expect(isLinkOrMentionOnly('@viewer1ありがとう')).toBe(false);
+    expect(isLinkOrMentionOnly('@bob...merci beaucoup')).toBe(false);
+  });
+
+  it('leaves a one character "handle" as text', () => {
+    expect(maskProtected('@5 merci').tokens).toEqual([]);
+  });
+});
