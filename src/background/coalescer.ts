@@ -30,6 +30,9 @@ export interface CoalescerDeps {
   stats: StatsTracker;
 }
 
+/** Requests with distinct source hints (e.g. channel-language retries) stay apart. */
+const dedupKey = (cacheKey: string, hint?: string): string => (hint ? `${cacheKey}::${hint}` : cacheKey);
+
 /**
  * Buffers translate requests for a short window, dedups identical text in-flight,
  * groups by target language and dispatches as a batch (DeepL) or concurrency-capped
@@ -105,14 +108,14 @@ export class TranslationCoalescer {
   }
 
   /** True when this line adds no request: the same text is already asked, or a group for its language is still filling. */
-  joins(key: string, targetLang: string): boolean {
-    return this.byKey.has(key) || this.pending.some((e) => e.req.targetLang === targetLang);
+  joins(cacheKey: string, targetLang: string, sourceLangHint?: string): boolean {
+    return this.byKey.has(dedupKey(cacheKey, sourceLangHint)) || this.pending.some((e) => e.req.targetLang === targetLang);
   }
 
   /** `knownKey` is the cache key the caller already computed for this line (normalising it is not free). */
   submit(req: TranslationRequest, knownKey = this.deps.cache.key(req.text, req.targetLang)): Promise<TranslationOutcome> {
     const cacheKey = knownKey;
-    const key = req.sourceLangHint ? `${cacheKey}::${req.sourceLangHint}` : cacheKey;
+    const key = dedupKey(cacheKey, req.sourceLangHint);
     const existing = this.byKey.get(key);
     if (existing) {
       return new Promise((resolve) => existing.resolvers.push(resolve));

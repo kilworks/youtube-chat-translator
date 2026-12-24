@@ -80,6 +80,25 @@ describe('TranslationCoalescer', () => {
     expect(coalescer.joins('k2', 'en')).toBe(false);
   });
 
+  // The hint is part of the dedup key: looked up without it, a repeated line whose group
+  // had left was charged to the channel although it joins the request in flight.
+  it('knows a hinted line whose group has left but has no answer yet', async () => {
+    const { coalescer } = makeCoalescer();
+    let answer: () => void = () => undefined;
+    mockTranslateGroup.mockImplementation(
+      (reqs: TranslationRequest[]) => new Promise((resolve) => (answer = () => resolve(reqs.map(okOutcome)))),
+    );
+    const first = coalescer.submit({ ...req('hola'), sourceLangHint: 'es' }, 'k1');
+    await vi.waitFor(() => expect(mockTranslateGroup).toHaveBeenCalledTimes(1));
+    expect(coalescer.joins('k1', 'en', 'es')).toBe(true);
+    // Another hint is another request.
+    expect(coalescer.joins('k1', 'en', 'pt')).toBe(false);
+    expect(coalescer.joins('k1', 'en')).toBe(false);
+    answer();
+    await first;
+    expect(coalescer.joins('k1', 'en', 'es')).toBe(false);
+  });
+
   it('translates duplicated text once and resolves every caller', async () => {
     const { coalescer, recordRequest } = makeCoalescer();
     const [a, b] = await Promise.all([coalescer.submit(req('same')), coalescer.submit(req('same', 'en', '2'))]);
