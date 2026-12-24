@@ -178,6 +178,159 @@ describe('leaving a paused live for one that is on', () => {
   });
 });
 
+describe('going from a translated live to a paused one that reuses the lines', () => {
+  const traduire = (row: Element): void => {
+    const t = document.createElement('div');
+    t.className = 'kt-translation';
+    t.textContent = 'hello friend how are you';
+    row.querySelector('#content')!.append(t);
+  };
+
+  it('takes our translation and our mark off the lines on screen', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_actif001'));
+    await injecter('u');
+    const row = liste().firstElementChild!;
+    traduire(row);
+    aller('kt_pause001');
+    // The site writes the paused live's message into the same row.
+    row.querySelector('#message')!.textContent = 'que buena partida';
+    await attendre(60);
+    expect(row.querySelector('.kt-translation')).toBeNull();
+    expect(row.hasAttribute('data-kt-id')).toBe(false);
+  });
+
+  it('takes off an answer that lands after the change', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_actif001'));
+    await injecter('v');
+    aller('kt_pause001');
+    const row = liste().firstElementChild!;
+    traduire(row);
+    await attendre(60);
+    expect(row.querySelector('.kt-translation')).toBeNull();
+  });
+
+  it('gives those lines again when the reader goes back before the site changed them', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_actif001'));
+    await injecter('w');
+    aller('kt_pause001');
+    await attendre(600);
+    recues.length = 0;
+    aller('kt_actif001');
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('w:'))).toEqual(['w:hola amigo que tal']);
+  });
+
+  it('gives them again too when a late line of the old live was the first sign of the change', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_actif001'));
+    await injecter('aa');
+    history.replaceState(null, '', chat('kt_pause001'));
+    liste().insertAdjacentHTML('beforeend', rangee('que buena partida', 8));
+    await attendre(60);
+    recues.length = 0;
+    aller('kt_actif001');
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('aa:'))).toContain('aa:hola amigo que tal');
+  });
+
+  it('gives the paused live, once resumed, what it wrote into those lines in a hidden tab', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_actif001'));
+    await injecter('bb');
+    const cache = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    history.replaceState(null, '', chat('kt_pause001'));
+    liste().querySelector('#message')!.textContent = 'que buena partida';
+    await attendre(600);
+    cache.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    recues.length = 0;
+    enPause = [];
+    annoncer(reglages());
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('bb:'))).toEqual(['bb:que buena partida']);
+  });
+});
+
+describe('a live paused while the page is already on the next one', () => {
+  it('does not hold the lines of the next one back', async () => {
+    page(chat('kt_pause001'));
+    await injecter('cc');
+    const cache = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    history.replaceState(null, '', chat('kt_actif001'));
+    liste().innerHTML = rangee('bonsoir tout le monde', 9);
+    enPause = ['kt_pause001'];
+    annoncer(reglages());
+    cache.mockReturnValue(false);
+    await attendre(600);
+    expect(recues.filter((x) => x.startsWith('cc:'))).toContain('cc:bonsoir tout le monde');
+  });
+});
+
+describe('a live paused with its translations on screen', () => {
+  it('is still known as itself under the next one when a setting draws the lines again', async () => {
+    page(chat('kt_pause001'));
+    await injecter('dd');
+    const t = document.createElement('div');
+    t.className = 'kt-translation';
+    t.textContent = 'hello friend how are you';
+    liste().querySelector('#content')!.append(t);
+    enPause = ['kt_pause001'];
+    annoncer(reglages());
+    await attendre(20);
+    aller('kt_actif001');
+    recues.length = 0;
+    annoncer({ ...reglages(), displayStyle: 'inline' });
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('dd:'))).toEqual([]);
+  });
+});
+
+describe('a line that reached a paused live just before it was left', () => {
+  const quitter = async (copie: string): Promise<string[]> => {
+    liste().insertAdjacentHTML('beforeend', rangee('que buena partida', 8));
+    await attendre(5);
+    aller('kt_actif001');
+    // The new live's own line, drawn once the address has changed.
+    liste().insertAdjacentHTML('beforeend', rangee('bonsoir tout le monde', 9));
+    await attendre(60);
+    return recues.filter((x) => x.startsWith(`${copie}:`));
+  };
+
+  it('is not taken for the new one, however late it came', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_pause001'));
+    await injecter('x');
+    await attendre(600);
+    expect(await quitter('x')).toEqual(['x:bonsoir tout le monde']);
+  });
+
+  it('is not taken for the new one either when it came in a hidden tab', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_pause001'));
+    await injecter('y');
+    const cache = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    liste().insertAdjacentHTML('beforeend', rangee('buenas noches a todos', 7));
+    await attendre(600);
+    cache.mockReturnValue(false);
+    expect(await quitter('y')).toEqual(['y:bonsoir tout le monde']);
+  });
+
+  it('does not hold back a line the new live drew before the address poll saw the change', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_pause001'));
+    await injecter('z');
+    history.replaceState(null, '', chat('kt_actif001'));
+    liste().innerHTML = rangee('bonsoir tout le monde', 9);
+    await attendre(600);
+    expect(recues.filter((x) => x.startsWith('z:'))).toEqual(['z:bonsoir tout le monde']);
+  });
+});
+
 describe('a copy that was replaced', () => {
   it('takes its document listeners with it', async () => {
     page('/live_chat?is_popout=1&v=kt_vie00001');

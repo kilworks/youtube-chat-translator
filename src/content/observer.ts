@@ -46,6 +46,12 @@ const POLL_HIDDEN_MS = 2000;
  */
 export const INSTANCE = Math.random().toString(36).slice(2, 8);
 
+/** True while the row still holds the message its mark was written for. */
+export function holdsMarkedMessage(row: Element): boolean {
+  const id = buildSyntheticId(row, extractUsername(row) ?? '', extractMessageText(row));
+  return row.getAttribute(PROCESSED_MARK) === `${INSTANCE}:${id}`;
+}
+
 /** The stamp inject() puts on a line that holds a translation: without one, nothing may hide the original. */
 function dropStaleStamp(target: Node): void {
   if (!(target instanceof Element) || !target.hasAttribute('data-kt-tr')) return;
