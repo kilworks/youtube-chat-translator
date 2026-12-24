@@ -8,7 +8,8 @@
  * - One separator (`.`, `-`, `_` or `·`) between two letters or digits, so "@bob...merci"
  *   is "bob", and a sentence's full stop after the handle stays outside it.
  * - Two characters at least: "@5" and "@a" are not handles.
- * - A handle that starts with a Latin letter or a digit stops where kana, Han, Hangul or Thai
+ * - A leading `_` is kept ("@_bob"), as the chat's mentions always read it.
+ * - A handle that starts with a Latin letter, a digit or `_` stops where kana, Han, Hangul or Thai
  *   begins: those scripts write without spaces, so "@viewer1ありがとう" is the handle
  *   "viewer1" followed by words to translate. A handle that starts in another script keeps
  *   all its letters ("@たなか太郎").
@@ -22,4 +23,4 @@ const PART_ANY = `[\\p{L}\\p{M}\\p{N}${JOINERS}]`;
 const body = (start: string, part: string): string =>
   `${start}(?:${part}+(?:${SEPARATOR}${part}+)*|(?:${SEPARATOR}${part}+)+)(?<![${JOINERS}])`;
 
-export const HANDLE_SOURCE = `(?:${body('[\\p{sc=Latin}\\p{N}]', PART_AFTER_LATIN)}|${body('(?![\\p{sc=Latin}\\p{N}])\\p{L}', PART_ANY)})`;
+export const HANDLE_SOURCE = `(?:${body('[\\p{sc=Latin}\\p{N}_]', PART_AFTER_LATIN)}|${body('(?![\\p{sc=Latin}\\p{N}])\\p{L}', PART_ANY)})`;

@@ -15,6 +15,7 @@ describe('handle rule', () => {
     ['@सोनू धन्यवाद', 'सोनू'],
     ['@user99 hi', 'user99'],
     ['@55 hi', '55'],
+    ['@_bob hi', '_bob'],
   ])('reads %s', (line, handle) => {
     expect(handleIn(line)).toBe(handle);
   });
