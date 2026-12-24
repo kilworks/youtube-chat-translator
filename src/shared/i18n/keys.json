@@ -267,5 +267,7 @@
   "Open a YouTube live: its chat is translated as it arrives.",
   "No YouTube tab is open. Open a live, let the chat run, then read again.",
   "one video ID per line (from its address, after v=)",
-  "Cyan"
+  "Cyan",
+  "Not started on this channel",
+  "Start"
 ]

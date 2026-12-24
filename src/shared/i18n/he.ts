@@ -269,4 +269,6 @@ export const he: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "אין כרטיסיית YouTube פתוחה. פתח שידור חי, תן לצ'אט לרוץ, ואז קרא שוב.",
   "one video ID per line (from its address, after v=)": "מזהה סרטון אחד בכל שורה (מהכתובת שלו, אחרי v=)",
   "Cyan": "טורקיז",
+  "Not started on this channel": "עדיין לא הופעל בערוץ הזה",
+  "Start": "הפעלה",
 };

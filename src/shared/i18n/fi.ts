@@ -269,4 +269,6 @@ export const fi: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Yhtään YouTube-välilehteä ei ole auki. Avaa livelähetys, anna chatin pyöriä ja lue sitten uudelleen.",
   "one video ID per line (from its address, after v=)": "yksi videon tunnus riviä kohden (sen osoitteesta, v=:n jälkeen)",
   "Cyan": "Syaani",
+  "Not started on this channel": "Ei vielä käynnistetty tällä kanavalla",
+  "Start": "Käynnistä",
 };

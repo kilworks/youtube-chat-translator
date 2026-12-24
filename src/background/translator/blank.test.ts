@@ -40,3 +40,33 @@ it('keeps the group when one blank line is refused, and hands that line to the n
   await translateGroup([lines[0]!, lines[2]!], settings, 2);
   expect(seen.at(-1)).toBe('group:2');
 });
+
+// The other per-line path: the group reply does not line up, so every line is asked alone, up to
+// forty calls. Refusals there are throttling, and an answered line beside them hid it.
+it('rests Google when it refuses lines asked one by one, and keeps the ones it answered', async () => {
+  let google = 0;
+  globalThis.fetch = vi.fn(async (url: string) => {
+    const u = new URL(url);
+    if (u.host.includes('mymemory')) {
+      return new Response(JSON.stringify({ responseData: { translatedText: 'deux' }, responseStatus: 200 }), { status: 200 });
+    }
+    google += 1;
+    if (!u.pathname.endsWith('/single')) return new Response(JSON.stringify([['one answer for three lines', 'en']]), { status: 200 });
+    const q = u.searchParams.get('q');
+    if (q === 'line two') return new Response('', { status: 429 });
+    return new Response(JSON.stringify([[[`T:${q}`, q, null, null, 1]], null, 'en']), { status: 200 });
+  }) as unknown as typeof fetch;
+
+  const lines = ['line one', 'line two', 'line three'].map((text, i) => ({ messageId: `${i}`, text, targetLang: 'fr' }));
+  const settings = { ...defaultSettings(), providerOrder: ['google', 'mymemory'] as ('google' | 'mymemory')[] };
+  const out = await translateGroup(lines, settings, 2);
+  expect(out.map((o) => (o.ok ? `${o.result.provider} ${o.result.translatedText}` : o.error.code))).toEqual([
+    'google T:line one',
+    'mymemory deux',
+    'google T:line three',
+  ]);
+
+  const before = google;
+  await translateGroup([lines[0]!, lines[2]!], settings, 2);
+  expect(google, 'Google was asked again at once').toBe(before);
+});

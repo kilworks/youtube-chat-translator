@@ -3,6 +3,8 @@ import type { ProviderId, TranslationRequest } from '~/shared/types';
 export interface ProviderResult {
   translatedText: string;
   detectedLang: string;
+  /** Set on a line left blank because the provider is throttling: the group's other answers stand, and the provider rests. */
+  throttled?: ProviderError;
 }
 
 export interface ProviderContext {

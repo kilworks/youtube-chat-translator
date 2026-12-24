@@ -269,4 +269,6 @@ export const et: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Ühtegi YouTube'i vahelehte pole avatud. Ava otseülekanne, lase vestlusel joosta ja loe uuesti.",
   "one video ID per line (from its address, after v=)": "üks video ID rea kohta (selle aadressist, pärast v=)",
   "Cyan": "Tsüaan",
+  "Not started on this channel": "Sellel kanalil veel käivitamata",
+  "Start": "Käivita",
 };

@@ -200,6 +200,8 @@ async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Prom
  *
  * A refused line stays blank, which the chain hands to the next provider: one
  * refusal used to reject the answered lines with it. Nothing answered is a failure.
+ * Throttling is reported only when every line is asked alone (`base` empty): beside
+ * a group reply that just came back, one refused line says nothing about Google.
  */
 async function perLine(
   reqs: TranslationRequest[],
@@ -215,7 +217,8 @@ async function perLine(
       pool.add(async () => {
         results[i] = await call(reqs[i]!, ctx).catch((err: unknown) => {
           refused = err instanceof Error ? err : new ProviderError('google', 'unknown', String(err));
-          return { translatedText: '', detectedLang: 'auto' };
+          const throttled = base.length === 0 && err instanceof ProviderError && err.code === 'rate_limit' ? err : undefined;
+          return { translatedText: '', detectedLang: 'auto', throttled };
         });
       }),
     ),

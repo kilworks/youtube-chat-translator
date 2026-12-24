@@ -269,4 +269,6 @@ export const ta: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "எந்த YouTube தாவலும் திறக்கப்படவில்லை. ஒரு நேரலையைத் திறந்து, அரட்டை ஓடட்டும், பிறகு மீண்டும் படிக்கவும்.",
   "one video ID per line (from its address, after v=)": "ஒரு வரிக்கு ஒரு வீடியோ ஐடி (அதன் முகவரியிலிருந்து, v= க்குப் பிறகு)",
   "Cyan": "சியான்",
+  "Not started on this channel": "இந்தச் சேனலில் இன்னும் தொடங்கப்படவில்லை",
+  "Start": "தொடங்கவும்",
 };

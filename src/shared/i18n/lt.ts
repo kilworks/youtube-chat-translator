@@ -269,4 +269,6 @@ export const lt: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Neatidarytas joks YouTube skirtukas. Atidaryk tiesioginę transliaciją, leisk pokalbiui vykti ir nuskaityk dar kartą.",
   "one video ID per line (from its address, after v=)": "po vieną vaizdo įrašo ID eilutėje (iš jo adreso, po v=)",
   "Cyan": "Žydra",
+  "Not started on this channel": "Šiame kanale dar nepaleista",
+  "Start": "Paleisti",
 };

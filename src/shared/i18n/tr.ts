@@ -269,4 +269,6 @@ export const tr: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Açık YouTube sekmesi yok. Bir canlı yayın aç, sohbetin akmasını bekle, sonra yeniden oku.",
   "one video ID per line (from its address, after v=)": "her satıra bir video kimliği (adresinden, v= sonrası)",
   "Cyan": "Camgöbeği",
+  "Not started on this channel": "Bu kanalda henüz başlatılmadı",
+  "Start": "Başlat",
 };

@@ -61,8 +61,8 @@ async function mount(): Promise<HTMLElement> {
   for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
   return root;
 }
-const resume = (root: HTMLElement) =>
-  [...root.querySelectorAll('button')].find((b) => b.textContent === 'Resume');
+const start = (root: HTMLElement) =>
+  [...root.querySelectorAll('button')].find((b) => b.textContent === 'Start');
 
 describe('popup, manual start', () => {
   beforeEach(() => {
@@ -78,38 +78,40 @@ describe('popup, manual start', () => {
   it('shows the waiting card and starts the channel in the tab', async () => {
     stubTab(true);
     const root = await mount();
-    expect(root.textContent).toContain('Paused on this channel');
+    // Never started is not paused: the reader paused nothing.
+    expect(root.textContent).toContain('Not started on this channel');
+    expect(root.textContent).not.toContain('Paused on this channel');
     // Like a pause: the stats card steps aside, or the popup passes the 600px a browser gives it (610 to 634 px, measured).
     expect(root.textContent).not.toContain('Today');
-    resume(root)!.click();
+    start(root)!.click();
     for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
     expect(sendMessage).toHaveBeenCalledWith(7, { type: 'start.set' });
-    expect(resume(root)).toBeUndefined();
+    expect(start(root)).toBeUndefined();
   });
 
   it('keeps the card when the tab says it is still waiting after the click', async () => {
     stubTab(true, true);
     const root = await mount();
-    resume(root)!.click();
+    start(root)!.click();
     for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
-    expect(resume(root)).toBeDefined();
+    expect(start(root)).toBeDefined();
   });
 
   it('shows nothing once the channel is started', async () => {
     stubTab(false);
-    expect(resume(await mount())).toBeUndefined();
+    expect(start(await mount())).toBeUndefined();
   });
 
   it('shows nothing in auto mode, even if the tab says waiting', async () => {
     settings = { ...settings, startMode: 'auto' };
     stubTab(true);
-    expect(resume(await mount())).toBeUndefined();
+    expect(start(await mount())).toBeUndefined();
     // Auto mode has nothing to ask the tab.
     expect(sendMessage).not.toHaveBeenCalledWith(7, { type: 'start.state' });
   });
 
   it('shows nothing when the tab has no content script', async () => {
     stubTab('none');
-    expect(resume(await mount())).toBeUndefined();
+    expect(start(await mount())).toBeUndefined();
   });
 });

@@ -205,9 +205,9 @@ export function App() {
 
         {heldHere && (
           <section class="kt-card flex items-center justify-between gap-2" role="status">
-            <span class="text-xs text-kick-text">{t('Paused on this channel')}</span>
+            <span class="text-xs text-kick-text">{pausedHere ? t('Paused on this channel') : t('Not started on this channel')}</span>
             <button class="kt-btn" onClick={() => void resumeHere()}>
-              {t('Resume')}
+              {pausedHere ? t('Resume') : t('Start')}
             </button>
           </section>
         )}

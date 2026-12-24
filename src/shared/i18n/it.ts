@@ -269,4 +269,6 @@ export const it: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Nessuna scheda di YouTube è aperta. Apri una diretta, lascia scorrere la chat, poi rileggi.",
   "one video ID per line (from its address, after v=)": "un ID video per riga (dal suo indirizzo, dopo v=)",
   "Cyan": "Ciano",
+  "Not started on this channel": "Non ancora avviato su questo canale",
+  "Start": "Avvia",
 };

@@ -269,4 +269,6 @@ export const bg: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Няма отворен раздел на YouTube. Отвори стрийм на живо, остави чата да тече, после прочети отново.",
   "one video ID per line (from its address, after v=)": "по един идентификатор на видео на ред (от адреса му, след v=)",
   "Cyan": "Циан",
+  "Not started on this channel": "Още не е стартирано в този канал",
+  "Start": "Стартиране",
 };

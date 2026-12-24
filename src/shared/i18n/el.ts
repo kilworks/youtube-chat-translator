@@ -269,4 +269,6 @@ export const el: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Δεν υπάρχει ανοιχτή καρτέλα YouTube. Άνοιξε μια ζωντανή μετάδοση, άφησε τη συνομιλία να τρέξει και διάβασε ξανά.",
   "one video ID per line (from its address, after v=)": "ένα αναγνωριστικό βίντεο ανά γραμμή (από τη διεύθυνσή του, μετά το v=)",
   "Cyan": "Κυανό",
+  "Not started on this channel": "Δεν έχει ξεκινήσει σε αυτό το κανάλι",
+  "Start": "Έναρξη",
 };
