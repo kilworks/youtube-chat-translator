@@ -141,14 +141,17 @@ export class KeptLines {
     for (const [row, at] of gone) keep(row, at);
   }
 
-  /** The row between `prev` and `next`, or `added` by the batch, that says `line` again: the site drew it anew. */
+  /** The row between `prev` and `next`, or `added` by the batch right beside them, that says `line` again: the site drew it anew. */
   private sameLine(line: Line, prev: Element, next: Element | null, added: ReadonlySet<Element>): Element | undefined {
-    const rows = [...added];
-    for (let el = prev.nextElementSibling; el && el !== next; el = el.nextElementSibling) rows.push(el);
-    return rows.find((el) => {
+    let from: Element | null = prev;
+    while (from && added.has(from)) from = from.previousElementSibling;
+    let to = next;
+    while (to && added.has(to)) to = to.nextElementSibling;
+    for (let el = from ? from.nextElementSibling : prev.parentElement?.firstElementChild; el && el !== to; el = el.nextElementSibling) {
       const other = this.lines.get(el);
-      return el.isConnected && other?.text === line.text && other.user === line.user;
-    });
+      if (other?.text === line.text && other.user === line.user) return el;
+    }
+    return undefined;
   }
 }
 

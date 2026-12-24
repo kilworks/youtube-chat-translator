@@ -274,6 +274,18 @@ describe('a line taken off the page', () => {
     expect(kept(document.body)).toHaveLength(0);
   });
 
+  it('is kept when its author sends the same words again in that very batch', () => {
+    const { k, rows, targets } = chat('uno', 'dos', 'tres', 'cuatro');
+    const again = line(document.body, 'dos');
+    k.remember(again.row, again.target, 'dos', 'u1');
+    const gone: Gone = new Map();
+    const rec = { removedNodes: [rows[1]], previousSibling: rows[0], nextSibling: rows[2] };
+    rows[1]!.remove();
+    noteGone(gone, rec as unknown as MutationRecord, isRow);
+    k.keepGone(gone, isRow, targetOf, new Set([again.row]));
+    expect(words(targets[0]!)).toEqual(['dos']);
+  });
+
   it('goes under the next line that can be seen when none above can', () => {
     const { k, rows, targets } = chat('spoiler', 'dos', 'tres');
     (rows[0] as HTMLElement).style.display = 'none';
