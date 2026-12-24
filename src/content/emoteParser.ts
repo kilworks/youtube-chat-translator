@@ -1,9 +1,11 @@
 import type { TextToken } from '~/shared/types';
+import { HANDLE_SOURCE } from './handle';
 
 // Emoji drawn by YouTube are images and never reach this text (selectors.ts reads text
 // fragments only). What does reach it: @mentions and bare URLs. `[emote:<id>:<name>]` is the composer's own markup for an emote (composeLogic).
 const EMOTE_RE = /\[emote:(\d+):([^\]]+)\]/g;
-const MENTION_RE = /(^|[\s,.!?])@([a-z0-9_]{2,32})/gi;
+// A handle as handle.ts defines it, after the start of the line, a space or a punctuation mark.
+const MENTION_RE = new RegExp(`(^|[\\s,.!?])@(${HANDLE_SOURCE})`, 'gu');
 // Bare domains too (`www.nordtvs.com`, `Eldorado.gg`, `discord.gg/xyz`): measured
 // on live chat they reached the engine, which has nothing to translate in them.
 // A short list of TLDs, not any dot: "ok.so" or "e.g." must stay words.

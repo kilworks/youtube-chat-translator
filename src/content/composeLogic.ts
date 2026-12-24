@@ -8,6 +8,7 @@
 import { isNoise, isSameLanguageAsTarget } from './filters';
 import { isSlangOnly } from '~/shared/glossary';
 import { EMOTE_NAME_RE } from './emoteParser';
+import { HANDLE_SOURCE } from './handle';
 
 /** Wait this long after the last keystroke before translating the settled text. */
 export const COMPOSE_DEBOUNCE_MS = 320;
@@ -27,12 +28,14 @@ export type ComposeAction =
   | 'skip-same-lang'
   | 'skip-unchanged';
 
+const MENTION_ANY_RE = new RegExp(`@${HANDLE_SOURCE}`, 'gu');
+
 /** True when the text is nothing but links and/or @mentions, nothing to translate. */
 export function isLinkOrMentionOnly(text: string): boolean {
   if (!/\S/.test(text)) return false;
   const stripped = text
     .replace(/https?:\/\/\S+/gi, ' ')
-    .replace(/@\w+/g, ' ')
+    .replace(MENTION_ANY_RE, ' ')
     .replace(/[\s\p{P}\p{S}]+/gu, '');
   return stripped.length === 0;
 }
@@ -109,7 +112,8 @@ export function sansEmotes(text: string): string {
 }
 
 // @handles and URLs the translator must leave untouched in YOUR outgoing message.
-const PROTECT_RE = /(?:https?:\/\/\S+|@[\w.]+)/g;
+// The handle rule shared with the chat's mentions (handle.ts).
+const PROTECT_RE = new RegExp(`(?:https?:\\/\\/\\S+|@${HANDLE_SOURCE})`, 'gu');
 
 /**
  * Replace @mentions and URLs with inert placeholders so the translation engine
