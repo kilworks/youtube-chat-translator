@@ -1,4 +1,4 @@
-Source: https://github.com/kilworks/youtube-chat-translator, MIT, tag v{{VERSION}}, unpatched.
+Source: https://github.com/kilworks/youtube-chat-translator, MITNC-1.0, tag v{{VERSION}}, unpatched.
 
 Build:
 
@@ -13,7 +13,7 @@ Output: release/youtube-chat-translator-{{VERSION}}-firefox.zip.
 
 Toolchain actually used for the submitted build: {{TOOLCHAIN}}.
 
-The build is byte-reproducible: two consecutive build plus pack runs gave the same SHA-256:
+Two consecutive build plus pack runs gave the same SHA-256:
 
 {{CHECKSUMS}}
 
@@ -21,8 +21,7 @@ To try it: open any live with a chat on https://www.youtube.com, no account need
 Translations appear under the messages. The script runs in the chat iframe only.
 
 No remote code: no eval, no new Function on fetched text, no remote script, no
-hosted module. The only network calls are the translation engines of the user's list,
-the next one only when the one before it fails
+hosted module. Network calls: the translation engines of the user's list, the next only if one fails
 (translate.googleapis.com, api-free.deepl.com, api.deepl.com,
 api.mymemory.translated.net, or a Lingva server the user typed in), and one GET to the
 project's own GitHub releases endpoint for the update notice, made only by a copy that
@@ -30,11 +29,9 @@ is not the AMO one. The extension sends no request of its own to YouTube.
 With "On-device only" selected, the background script refuses every translation request
 (handleTranslate in src/background/index.ts), so no text reaches an engine.
 
-scripting is used in two places, both in background/index.ts.
-First, on runtime.onInstalled: scripting.executeScript with the packaged content
-script file, read from the manifest, on www.youtube.com tabs already open, so an update
-does not leave them with a disconnected script.
-Second, on the compose.write message: scripting.executeScript with world MAIN and
+scripting, both in background/index.ts. On runtime.onInstalled: executeScript with the
+packaged content script file on open www.youtube.com tabs, so an update does not
+leave a disconnected script. On the compose.write message: scripting.executeScript with world MAIN and
 func set to writeToYouTubeComposer (src/background/youtubeWrite.ts), a packaged function,
 with the translated text and the draft it replaces, in the frame that sent the message.
 It writes into YouTube's message box, whose state the isolated world cannot reach.

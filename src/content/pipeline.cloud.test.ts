@@ -23,7 +23,7 @@ vi.mock('./localEngine', () => ({
 vi.mock('./memcache', () => ({ memCache: { get: () => undefined, set: vi.fn() } }));
 
 import { TranslationPipeline } from './pipeline';
-import { inject, markSkipped, removeAllArtifacts, showError, showLoading, showThrottleIndicator } from './injector';
+import { armHoverTranslate, inject, markSkipped, removeAllArtifacts, showError, showLoading, showThrottleIndicator } from './injector';
 import { defaultSettings } from '~/shared/settings';
 
 /** onDomMessage does not await the translate path, so let it settle before asserting. */
@@ -200,7 +200,7 @@ describe('TranslationPipeline, waiting on the worker', () => {
     const m = line(203);
     await reader().onDomMessage(m);
     m.injectionTarget.textContent = 'otra persona escribe otra cosa';
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(1_100);
     expect(showLoading).not.toHaveBeenCalled();
   });
 
@@ -208,13 +208,22 @@ describe('TranslationPipeline, waiting on the worker', () => {
     let answer: (v: unknown) => void = () => undefined;
     sendMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     await reader().onDomMessage(line(202));
-    await vi.advanceTimersByTimeAsync(200);
+    await vi.advanceTimersByTimeAsync(900);
     expect(showLoading).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(200);
     expect(showLoading).toHaveBeenCalledTimes(1);
     answer(success);
     await vi.advanceTimersByTimeAsync(10);
     expect(inject).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a reader who hovered the line sooner', async () => {
+    sendMock.mockReturnValue(new Promise(() => undefined));
+    const hover = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, displayStyle: 'hover' });
+    await hover.onDomMessage(line(204));
+    vi.mocked(armHoverTranslate).mock.calls.at(-1)![1]();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(showLoading).toHaveBeenCalledTimes(1);
   });
 
   // `send` had no deadline: a worker that never answered kept the row on "…"

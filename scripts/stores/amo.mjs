@@ -27,6 +27,11 @@ import { sisterListing } from './sisters.mjs';
 const SLUG = process.env.AMO_SLUG;
 const KEY_FILE = process.env.AMO_API_KEY ?? path.join(os.homedir(), '.config', 'youtube-chat-translator', 'amo-api.json');
 const API = endpoint('AMO_API', 'https://addons.mozilla.org/api/v5');
+// Sent with every version: without it AMO keeps the previous version's licence.
+const LICENCE = {
+  name: { 'en-US': 'MIT + NO CLAUDE License (MITNC-1.0)' },
+  text: { 'en-US': fs.readFileSync(new URL('../../LICENSE', import.meta.url), 'utf8') },
+};
 
 const die = (msg) => {
   console.error('amo: ' + msg);
@@ -145,7 +150,7 @@ if (cmd === 'previews') {
       categories: ['social-communication'],
       name: localised(name),
       summary: localised(summary),
-      version: { upload: up.uuid, license: 'MIT' },
+      version: { upload: up.uuid, custom_license: LICENCE },
     });
     console.log(`add-on cree : ${created.slug}, id ${created.id}`);
     version = created.current_version ?? created.latest_unlisted_version ?? (await call('GET', `${addon}/versions/`, undefined, true)).results?.[0];
@@ -158,7 +163,7 @@ if (cmd === 'previews') {
     vf.set('source', src, path.basename(source));
     version = await call('POST', `${addon}/versions/`, vf);
   }
-  await call('PATCH', `${addon}/versions/${version.id}/`, { release_notes: localised(notes), approval_notes: rev });
+  await call('PATCH', `${addon}/versions/${version.id}/`, { release_notes: localised(notes), approval_notes: rev, custom_license: LICENCE });
   const after = await call('GET', `${addon}/versions/${version.id}/`, undefined, true);
   console.log(JSON.stringify({
     version: after.version,

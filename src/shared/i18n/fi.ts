@@ -151,7 +151,7 @@ export const fi: Record<string, string> = {
   'Always light': 'Aina vaalea',
   'Remember a reading language per channel': 'Muista lukukieli kanavakohtaisesti',
   'Translate a channel only after I switch it on in the bar': 'Käännä kanava vasta, kun kytken sen päälle palkista',
-  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, open source, and anonymous counts only if you opt in.': 'Chat Translator for YouTube lukee chattia viestien saapuessa ja lisää jokaisen viestin alle käännöksen lukemallasi kielellä. Se kääntää myös kirjoittamasi ennen lähettämistä. Ei tiliä, avoin lähdekoodi, ja nimettömät laskurit vain jos sallit ne.',
+  'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.': 'Chat Translator for YouTube lukee chattia viestien saapuessa ja lisää jokaisen viestin alle käännöksen lukemallasi kielellä. Se kääntää myös kirjoittamasi ennen lähettämistä. Ei tiliä, lähdekoodi saatavilla, ja nimettömät laskurit vain jos sallit ne.',
   'Version': 'Versio',
   'Languages': 'Kielet',
   'Providers ready': 'Palvelut valmiina',
