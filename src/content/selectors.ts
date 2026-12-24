@@ -122,6 +122,21 @@ export function matchesMessageRow(el: Element): boolean {
 }
 
 /**
+ * The text of a fragment, each image read as a space. YouTube draws an emoji as an `<img>`
+ * between two runs of text, and textContent glued the words on either side into one.
+ */
+function textWithImageGaps(el: Element): string {
+  let out = '';
+  // 3 is Node.TEXT_NODE and 1 Node.ELEMENT_NODE, written as numbers: scripts/dom-drift.ts runs
+  // this file under Node.js, where no DOM global such as NodeFilter exists.
+  for (const n of Array.from(el.childNodes)) {
+    if (n.nodeType === 3) out += n.textContent ?? '';
+    else if (n.nodeType === 1) out += (n as Element).localName === 'img' ? ' ' : textWithImageGaps(n as Element);
+  }
+  return out;
+}
+
+/**
  * The message body as text: fragments, mentions and links, without the username, badges,
  * timestamp, separator or emote images. Nothing inside our own artifacts is read. Empty for a
  * notice of the site, which is nobody speaking.
@@ -142,7 +157,7 @@ export function extractMessageText(row: Element): string {
     return true;
   });
   const text = parts
-    .map((e) => e.textContent ?? '')
+    .map(textWithImageGaps)
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim();
