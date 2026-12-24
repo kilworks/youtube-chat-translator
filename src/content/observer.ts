@@ -63,6 +63,8 @@ export class ChatObserver {
   private misses = 0;
   private cb: Callback;
   private running = false;
+  /** Changes at every teardown, so a scan knows that a line it delivered took it down. */
+  private attachment = 0;
 
   /** True while a hidden tab should still be translated: "pause when hidden" is off. */
   private attachWhenHidden: () => boolean;
@@ -92,6 +94,7 @@ export class ChatObserver {
 
   /** Single teardown path: both observers are dropped together or neither is. */
   private detach(): void {
+    this.attachment += 1;
     // A pending poll is part of what is attached: left running, it attaches a
     // second pair of observers beside the next one (two reset() calls while the
     // list is missing, measured: three pairs left connected).
@@ -134,6 +137,7 @@ export class ChatObserver {
   private attach(container: Element): void {
     log.debug('attached to', container.tagName, container.className);
     this.container = container;
+    const mine = this.attachment;
     if (this.followed?.list !== container) {
       this.followed?.stop();
       this.followed = { list: container, stop: followBottom(container as HTMLElement) };
@@ -172,7 +176,11 @@ export class ChatObserver {
         const row = enclosingMessageRow(mut.target);
         if (row) candidates.add(row);
       }
-      for (const row of candidates) this.process(row);
+      for (const row of candidates) {
+        this.process(row);
+        // The line was the first of another channel: the route change stopped or replaced this scan.
+        if (this.attachment !== mine) return;
+      }
     });
     this.listObserver.observe(container, { childList: true, characterData: true, subtree: true });
 
@@ -205,7 +213,10 @@ export class ChatObserver {
     this.containerWatcher.observe(document.body, { childList: true, subtree: true });
 
     // Last: a line can reset this observer from its callback (room change), which must find both observers to drop.
-    for (const row of findAllRows(container)) this.process(row);
+    for (const row of findAllRows(container)) {
+      this.process(row);
+      if (this.attachment !== mine) return;
+    }
   }
 
   private process(row: Element): void {

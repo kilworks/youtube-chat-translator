@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultSettings } from '~/shared/settings';
+import { defaultSettings, type Settings } from '~/shared/settings';
 import { youtubeChat, messageRow } from './youtubeFixtures';
 
 /**
@@ -9,11 +9,19 @@ import { youtubeChat, messageRow } from './youtubeFixtures';
 
 const recues: string[] = [];
 let nom = '';
+let enPause: string[] = [];
+let demarrage: Settings['startMode'] = defaultSettings().startMode;
+let annoncer: (s: Settings) => void = () => undefined;
+let ecoute: (m: { type: string }, from: unknown, reply: (r: unknown) => void) => unknown = () => undefined;
+const reglages = (): Settings => ({ ...defaultSettings(), enabled: true, pausedChannels: enPause, startMode: demarrage });
 
 vi.mock('~/shared/settingsClient', () => ({
-  fetchSettings: () => Promise.resolve({ ...defaultSettings(), enabled: true }),
+  fetchSettings: () => Promise.resolve(reglages()),
   patchSettings: () => Promise.resolve(defaultSettings()),
-  watchSettings: () => () => undefined,
+  watchSettings: (cb: (s: Settings) => void) => {
+    annoncer = cb;
+    return () => undefined;
+  },
 }));
 vi.mock('./pipeline', () => ({
   TranslationPipeline: class {
@@ -45,7 +53,9 @@ async function injecter(copie: string): Promise<void> {
 }
 
 function page(chemin: string): void {
-  vi.stubGlobal('chrome', { runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p } });
+  vi.stubGlobal('chrome', {
+    runtime: { id: 'kt', onMessage: { addListener: (fn: typeof ecoute) => void (ecoute = fn) }, getURL: (p: string) => p },
+  });
   history.replaceState(null, '', chemin);
   document.body.innerHTML = youtubeChat(rangee('hola amigo que tal', 0));
 }
@@ -54,6 +64,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   recues.length = 0;
+  enPause = [];
+  demarrage = defaultSettings().startMode;
+  sessionStorage.clear();
   history.replaceState(null, '', '/');
 });
 
@@ -72,6 +85,96 @@ describe('a tab that is hidden and paused', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     await attendre(60);
     expect(recues.some((r) => r.includes('une ligne pendant que l onglet dort'))).toBe(true);
+  });
+});
+
+const chat = (v: string): string => `/live_chat?is_popout=1&v=${v}`;
+const aller = (v: string): void => {
+  history.replaceState(null, '', chat(v));
+  dispatchEvent(new PopStateEvent('popstate'));
+};
+
+describe('a live opened while it is paused', () => {
+  it('is not read, and gives the lines on screen when it is resumed', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_pause001'));
+    await injecter('p');
+    const lues = (): string[] => recues.filter((r) => r.startsWith('p:'));
+    expect(lues(), 'nothing reads a paused chat').toEqual([]);
+
+    enPause = [];
+    annoncer(reglages());
+    await attendre(60);
+    expect(lues()).toEqual(['p:hola amigo que tal']);
+  });
+});
+
+describe('a live waiting for a manual start', () => {
+  it('translates the lines already on screen once it is started', async () => {
+    demarrage = 'manual';
+    page(chat('kt_manuel01'));
+    await injecter('m');
+    const lues = (): string[] => recues.filter((r) => r.startsWith('m:'));
+    expect(lues(), 'nothing reads a chat that waits').toEqual([]);
+
+    let reponse: unknown;
+    ecoute({ type: 'start.set' }, {}, (r) => (reponse = r));
+    await attendre(60);
+    expect(reponse).toEqual({ waiting: false });
+    expect(lues()).toEqual(['m:hola amigo que tal']);
+  });
+});
+
+describe('going from a live that is on to a paused one', () => {
+  it('leaves the paused chat unread until it is resumed', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_actif001'));
+    await injecter('q');
+    history.replaceState(null, '', chat('kt_pause001'));
+    recues.length = 0;
+    // The new chat's first line comes before the address poll.
+    liste().innerHTML = rangee('buenas noches a todos', 5) + rangee('que buena partida', 6);
+    await attendre(60);
+    const lues = (): string[] => recues.filter((x) => x.startsWith('q:'));
+    expect(lues()).toEqual([]);
+
+    enPause = [];
+    annoncer(reglages());
+    await attendre(60);
+    expect(lues()).toEqual(['q:buenas noches a todos', 'q:que buena partida']);
+  });
+});
+
+describe('leaving a paused live for one that is on', () => {
+  it('does not take the paused chat, still on screen, for the new one', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_pause001'));
+    await injecter('r');
+    await attendre(600); // one turn of the address poll
+    aller('kt_actif001');
+    await attendre(60);
+    const lues = (): string[] => recues.filter((x) => x.startsWith('r:'));
+    expect(lues()).toEqual([]);
+    liste().innerHTML = rangee('bonsoir tout le monde', 7);
+    await attendre(60);
+    expect(lues()).toEqual(['r:bonsoir tout le monde']);
+  });
+
+  it('gives the paused chat when the reader comes back and resumes it', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_pause001'));
+    await injecter('t');
+    await attendre(600);
+    for (const v of ['kt_actif001', 'kt_pause001']) {
+      aller(v);
+      await attendre(60);
+    }
+    const lues = (): string[] => recues.filter((x) => x.startsWith('t:'));
+    expect(lues()).toEqual([]);
+    enPause = [];
+    annoncer(reglages());
+    await attendre(60);
+    expect(lues()).toEqual(['t:hola amigo que tal']);
   });
 });
 

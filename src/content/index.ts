@@ -29,6 +29,7 @@ import { localChipState } from './localChip';
 import {
   CHAT_PANEL_SELECTOR,
   SELECTORS,
+  findAllRows,
   findChatPanel,
   findComposer,
   pickFirst,
@@ -147,6 +148,8 @@ async function main(): Promise<void> {
   }
 
   let currentSlug: string | undefined;
+  /** Rows on screen while their channel was off, and what they held: the site reuses rows for other lines. */
+  const offRows = new WeakMap<Element, { slug: string; text: string | null }>();
 
   /**
    * Les reglages tels que CETTE chaine les voit.
@@ -209,7 +212,21 @@ async function main(): Promise<void> {
     // la vue de la chaine quittee, elles etaient traduites sur une chaine en
     // pause : la ligne est marquee avant d'arriver ici, donc la remise a zero du
     // sondage ne la reprenait jamais. Rattraper la route d'abord.
-    if (currentChannel() !== currentSlug) attachForRoute();
+    if (currentChannel() !== currentSlug) {
+      attachForRoute();
+      // The channel just reached is off: hand its line back unread, for when it is resumed.
+      if (!vueLocale().enabled) {
+        msg.rowElement.removeAttribute('data-kt-id');
+        return;
+      }
+    }
+    // The address changes before the page does, so the chat of a channel that was off can still be
+    // on screen under the new one. Left unread, not marked: it is there to read if that channel comes back.
+    const off = offRows.get(msg.rowElement);
+    if (off && off.slug !== currentSlug && off.text === msg.rowElement.textContent) {
+      msg.rowElement.removeAttribute('data-kt-id');
+      return;
+    }
     void pipeline.onDomMessage({
       rowElement: msg.rowElement,
       injectionTarget: msg.injectionTarget,
@@ -394,8 +411,12 @@ async function main(): Promise<void> {
     ensureStyles();
     refresh7TV();
     logPlatform();
-    observer.reset();
-    observer.start();
+    // Off, paused or waiting for a manual start here: nothing reads the chat. Read anyway, each line
+    // was marked as seen, so resuming or starting left everything on screen untranslated.
+    if (vue.enabled) {
+      observer.reset();
+      observer.start();
+    } else observer.stop();
     pipeline.reapplyBlocked();
     mountBar();
     // Compose preview self-gates on composeEnabled and finds the composer itself.
@@ -448,7 +469,15 @@ async function main(): Promise<void> {
   sondage.route = setInterval(() => {
     if (estOrphelin()) return;
     const channel = currentChannel();
-    if (channel === lastChannel) return;
+    if (channel === lastChannel) {
+      if (currentSlug && !document.hidden && !vueLocale().enabled) {
+        for (const row of findAllRows(document)) {
+          // Same lines as before: still those of the channel they were first seen on.
+          if (offRows.get(row)?.text !== row.textContent) offRows.set(row, { slug: currentSlug, text: row.textContent });
+        }
+      }
+      return;
+    }
     lastChannel = channel;
     attachForRoute();
   }, ROUTE_POLL_MS);

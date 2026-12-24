@@ -45,6 +45,21 @@ describe('emotes in your own message', () => {
     expect(decideComposeAction('catJam monkaS', undefined, undefined, 'fr')).toBe('skip-empty');
   });
 
+  it('leaves a mention or a link whole when a part of it reads like an emote name', () => {
+    expect(motsPourMoteur('salut @pepeLaugh ca va')).toBe('salut @pepeLaugh ca va');
+    const link = 'regarde https://www.youtube.com/watch?v=pepeLaugh';
+    expect(motsPourMoteur(link)).toBe(link);
+    expect(remettreEmotes('hi @pepeLaugh', 'salut @pepeLaugh')).toBe('hi @pepeLaugh');
+    // The chat's rule for a handle: separators inside, any script, "_" as a letter.
+    expect(motsPourMoteur('merci @ana-maria.pepeLaugh hoy')).toBe('merci @ana-maria.pepeLaugh hoy');
+    expect(motsPourMoteur('@たなかpepeLaugh hola')).toBe('@たなかpepeLaugh hola');
+    // The mention ends at the comma: what follows it is an emote again, or the engine would get its name.
+    expect(motsPourMoteur('@bob,pepeLaugh hola amigo')).toBe('@bob, hola amigo');
+    expect(motsPourMoteur('@bob..pepeLaugh hola amigo')).toBe('@bob.. hola amigo');
+    // A Latin handle stops where kana begins: the words after it are not the mention.
+    expect(motsPourMoteur('@viewer1ありがとうpepeLaugh')).toBe('@viewer1ありがとう');
+  });
+
   it('keeps two emotes in a row apart', () => {
     expect(remettreEmotes('hello', 'bonjour pepeLaugh pepeHands')).toBe('hello pepeLaugh pepeHands');
     expect(remettreEmotes('hello', 'pepeLaugh pepeHands bonjour')).toBe('pepeLaugh pepeHands hello');
