@@ -257,6 +257,30 @@ describe('a line taken off the page', () => {
     }
   });
 
+  it('is not a deletion when the site drew several lines in a row again', () => {
+    const { k, rows } = chat('uno', 'dos', 'tres', 'cuatro');
+    const again = ['dos', 'tres'].map((t) => line(document.body, t));
+    again.forEach((l, n) => {
+      rows[1]!.before(l.row);
+      k.remember(l.row, l.target, ['dos', 'tres'][n]!, `u${n + 1}`);
+    });
+    const gone: Gone = new Map();
+    for (const row of [rows[1]!, rows[2]!]) {
+      const rec = { removedNodes: [row], previousSibling: row.previousSibling, nextSibling: row.nextSibling };
+      row.remove();
+      noteGone(gone, rec as unknown as MutationRecord, isRow);
+    }
+    k.keepGone(gone, isRow, targetOf, new Set(again.map((l) => l.row)));
+    expect(kept(document.body)).toHaveLength(0);
+  });
+
+  it('goes under the next line that can be seen when none above can', () => {
+    const { k, rows, targets } = chat('spoiler', 'dos', 'tres');
+    (rows[0] as HTMLElement).style.display = 'none';
+    batch(k, rows[1]!)();
+    expect(words(targets[2]!)).toEqual(['dos']);
+  });
+
   it('is kept beside another line of its author that says the same and was already there', () => {
     const { k, rows, targets } = chat('uno', 'dos', 'tres');
     k.remember(rows[0]!, targets[0]!, 'dos', 'u1');

@@ -38,7 +38,7 @@ import {
 import { channelLanguage } from './youtubeRoom';
 import { LANG_BLOCKED_ASK, START_ASK, START_SET } from './filters';
 import { localEngine } from './localEngine';
-import { currentChannel, isChatDocument, logPlatform, refresh7TV, ROW_SELECTOR } from './platform';
+import { currentChannel, isChatDocument, isReplayPage, logPlatform, refresh7TV, ROW_SELECTOR } from './platform';
 import { resolveBrowserLang, withFavorite } from '~/shared/languages';
 import { memoriserLangueChaine, vueDeChaine } from '~/shared/channelLang';
 import { readStarted, setStarted } from '~/shared/startedChannels';
@@ -206,7 +206,7 @@ async function main(): Promise<void> {
   // Lines a moderator deleted, kept on screen only when the reader turned it on.
   // Only on a live that is translated: one left paused or not started keeps the observer running, and
   // would otherwise draw deleted lines on a chat the extension should leave alone. Off removes them all.
-  const kept = new KeptLines(true);
+  const kept = new KeptLines(!isReplayPage());
   const syncKept = (vue: Settings): void => kept.setEnabled(vue.keepDeleted && vue.enabled);
   syncKept(vueLocale());
   const observer = new ChatObserver((msg) => {

@@ -116,7 +116,7 @@ export class KeptLines {
    * a new row. `targetOf` is where a line takes its translation, `added` the rows
    * the batch put on the page.
    */
-  keepGone(gone: Gone, isRow: (el: Element) => boolean, targetOf: (row: Element) => Element, added?: ReadonlySet<Element>): void {
+  keepGone(gone: Gone, isRow: (el: Element) => boolean, targetOf: (row: Element) => Element, added: ReadonlySet<Element> = new Set()): void {
     if (!this.on) return;
     const left = new Map(gone);
     const keep = (row: Element, at: Neighbours): void => {
@@ -131,7 +131,7 @@ export class KeptLines {
       if (!this.newestLast && (!next || !isRow(next))) return;
       const line = this.lines.get(row);
       const again = line && this.sameLine(line, prev, next, added);
-      const target = targetOf(again ?? shownAbove(prev, isRow));
+      const target = targetOf(again ?? shownNear(prev, isRow));
       // What hung under the line, read first: it was said after it.
       const hung = Array.from(row.querySelectorAll(`.${KEPT_CLASS}[${KEPT_ATTR}="gone"]`));
       if (line && !again && !hidden(row)) target.appendChild(block(row, line, 'gone'));
@@ -141,28 +141,29 @@ export class KeptLines {
     for (const [row, at] of gone) keep(row, at);
   }
 
-  /** The row between `prev` and `next`, or one of them just `added`, that says `line` again: the site drew it anew. */
-  private sameLine(line: Line, prev: Element, next: Element | null, added?: ReadonlySet<Element>): Element | undefined {
-    for (let el: Element | null = prev; el; el = el === next ? null : el.nextElementSibling) {
-      if ((el === prev || el === next) && !added?.has(el)) continue;
+  /** The row between `prev` and `next`, or `added` by the batch, that says `line` again: the site drew it anew. */
+  private sameLine(line: Line, prev: Element, next: Element | null, added: ReadonlySet<Element>): Element | undefined {
+    const rows = [...added];
+    for (let el = prev.nextElementSibling; el && el !== next; el = el.nextElementSibling) rows.push(el);
+    return rows.find((el) => {
       const other = this.lines.get(el);
-      if (other && other.text === line.text && other.user === line.user) return el;
-    }
-    return undefined;
+      return el.isConnected && other?.text === line.text && other.user === line.user;
+    });
   }
 }
 
-/** `row`, or the nearest line above it that no filter hides: a block under a hidden line could not be seen. */
-function shownAbove(row: Element, isRow: (el: Element) => boolean): Element {
-  let host = row;
-  while (hidden(host) && host.previousElementSibling && isRow(host.previousElementSibling)) host = host.previousElementSibling;
-  return host;
+/** `row`, or the nearest line no filter hides, above it first: a block under a hidden line could not be seen. */
+function shownNear(row: Element, isRow: (el: Element) => boolean): Element {
+  for (const side of ['previousElementSibling', 'nextElementSibling'] as const) {
+    for (let el: Element | null = row; el && isRow(el); el = el[side]) if (!hidden(el)) return el;
+  }
+  return row;
 }
 
 /** `row` was just hidden for its own words: what hangs under it is others', and moves to a line that is shown. */
-export function moveKeptUp(row: Element, isRow: (el: Element) => boolean, targetOf: (row: Element) => Element): void {
+export function moveKept(row: Element, isRow: (el: Element) => boolean, targetOf: (row: Element) => Element): void {
   const hung = Array.from(row.querySelectorAll(`.${KEPT_CLASS}[${KEPT_ATTR}="gone"]`));
-  const host = hung.length ? shownAbove(row, isRow) : row;
+  const host = hung.length ? shownNear(row, isRow) : row;
   if (!hidden(host)) targetOf(host).append(...hung);
 }
 

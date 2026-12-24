@@ -70,12 +70,12 @@ const row = (user: string, text: string): string => messageRow(text, user);
 const chat = (...rows: string[]): string => youtubeChat(rows.join(''));
 const rowsOf = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('yt-live-chat-text-message-renderer')];
 const markDeleted = (el: Element): void => el.setAttribute('is-deleted', '');
-const open = async (html: string): Promise<void> => {
+const open = async (html: string, path = '/live_chat?v=abcdefghijk'): Promise<void> => {
   vi.resetModules();
   vi.stubGlobal('chrome', {
     runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p, sendMessage: () => Promise.resolve(undefined) },
   });
-  history.replaceState(null, '', '/live_chat?v=abcdefghijk');
+  history.replaceState(null, '', path);
   document.body.innerHTML = html;
   await import('./index');
   await wait(50);
@@ -140,6 +140,15 @@ it('keeps the newest line, deleted at the bottom', async () => {
   rowsOf()[1]!.remove();
   await wait(20);
   expect(words()).toEqual(['dos']);
+  vi.unstubAllGlobals();
+  await wait(600);
+});
+
+it('takes no line for deleted when a replay is wound back', async () => {
+  await open(chat(row('ana', 'uno'), row('bob', 'dos')), '/live_chat_replay?v=abcdefghijk');
+  rowsOf()[1]!.remove();
+  await wait(20);
+  expect(words()).toEqual([]);
   vi.unstubAllGlobals();
   await wait(600);
 });
