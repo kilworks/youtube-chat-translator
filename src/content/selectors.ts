@@ -122,6 +122,20 @@ export function matchesMessageRow(el: Element): boolean {
 }
 
 /**
+ * The text of a fragment, each image read as a space. YouTube draws an emoji as an `<img>`
+ * between two runs of text, and textContent glued the words on either side into one.
+ */
+function textWithImageGaps(el: Element): string {
+  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let out = '';
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.nodeType === Node.TEXT_NODE) out += (n as Text).data;
+    else if ((n as Element).localName === 'img') out += ' ';
+  }
+  return out;
+}
+
+/**
  * The message body as text: fragments, mentions and links, without the username, badges,
  * timestamp, separator or emote images. Nothing inside our own artifacts is read. Empty for a
  * notice of the site, which is nobody speaking.
@@ -142,7 +156,7 @@ export function extractMessageText(row: Element): string {
     return true;
   });
   const text = parts
-    .map((e) => e.textContent ?? '')
+    .map(textWithImageGaps)
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim();

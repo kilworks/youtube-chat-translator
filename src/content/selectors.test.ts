@@ -70,6 +70,13 @@ describe('extractMessageText', () => {
     expect(extractMessageText(row)).toBe('buenas');
   });
 
+  // YouTube draws an emoji as an image between two runs of text: textContent glued the two
+  // words into one ("holaamigo"), which the engine could not read.
+  it('reads an emoji between two words as a space', () => {
+    const row = mount(youtubeChat(messageRow('', '@viewer-one', `hola${emoji('😮')}amigo${emoji('stayhome')}qué tal`)));
+    expect(extractMessageText(row)).toBe('hola amigo qué tal');
+  });
+
   it('reads nothing from a message made only of emoji', () => {
     const row = mount(youtubeChat(messageRow('', '@viewer-one', emoji('stayhome') + emoji('😮'))));
     expect(extractMessageText(row)).toBe('');
