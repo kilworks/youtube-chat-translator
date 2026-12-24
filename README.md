@@ -175,8 +175,8 @@ English · French · Spanish · Portuguese · Portuguese (Brazil) · German · I
 - Settings kept per live (pause, remembered language) follow the video id. A channel's next stream has a new one.
 - The greeting YouTube draws exactly like a message is recognised by its text, in English and French only. In another
   YouTube language it is translated like a message until its wording is added to `NOTICE_TEXT`.
-- No deletion was seen while measuring: if a message is removed from the list, its translation goes with the row, but a
-  message only marked as deleted would keep it.
+- A message removed by a moderator loses its translation. Checked on 2026-12-24 in a real live chat by
+  calling YouTube's own deletion function on a row; no moderator was seen removing one yet.
 
 ## FAQ
 

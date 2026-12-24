@@ -327,3 +327,23 @@ describe('a translation removed by the site', () => {
     obs.stop();
   });
 });
+
+// YouTube's own script (read 2026-12-24) keeps the row of a message removed by a moderator, hides its
+// words and sets `is-deleted` on it: a translation left behind would keep the words readable.
+describe('a message YouTube marks as deleted', () => {
+  it('loses its translation and is not translated again', async () => {
+    vi.unstubAllGlobals(); // the browser's own observer: the attribute must be watched too
+    const seen: string[] = [];
+    const obs = new ChatObserver((m) => seen.push(m.text));
+    obs.start();
+    const row = boundList().querySelector('yt-live-chat-text-message-renderer')!;
+    row.querySelector('#content')!.insertAdjacentHTML('beforeend', '<div class="kt-translation">hello friends</div>');
+    row.setAttribute('is-deleted', '');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(row.querySelector('.kt-translation')).toBeNull();
+    row.querySelector('#message')!.textContent = 'otra cosa';
+    await new Promise((r) => setTimeout(r, 0));
+    obs.stop();
+    expect(seen).toEqual(['hola amigos']);
+  });
+});

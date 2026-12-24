@@ -25,3 +25,22 @@ it('a line repeated by its author in a live row is not asked again', async () =>
   await line('b');
   expect(sendMock.mock.calls.some((c) => c[0]?.type === 'translate')).toBe(false);
 });
+
+// A moderator removes the line, its author says it again: the first one no longer shows a translation.
+it('a line repeated after its first copy was deleted is asked again', async () => {
+  sendMock.mockResolvedValue({ type: 'translate.result', payload: { ok: false, error: { code: 'x', message: 'x' } } });
+  const pipeline = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false });
+  const line = async (id: string) => {
+    const rowElement = document.body.appendChild(document.createElement('yt-live-chat-text-message-renderer'));
+    const injectionTarget = rowElement.appendChild(document.createElement('div'));
+    const words = injectionTarget.appendChild(document.createElement('span'));
+    words.setAttribute('data-a-target', 'chat-message-text');
+    words.textContent = 'これはテストメッセージです';
+    await pipeline.onDomMessage({ rowElement, injectionTarget, id, text: 'これはテストメッセージです', channel: 'chan', username: 'eve', isBot: false });
+    return rowElement;
+  };
+  (await line('a')).setAttribute('is-deleted', '');
+  sendMock.mockClear();
+  await line('b');
+  expect(sendMock.mock.calls.some((c) => c[0]?.type === 'translate')).toBe(true);
+});

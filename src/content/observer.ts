@@ -166,8 +166,8 @@ export class ChatObserver {
         // the line and no provider call. Re-processing a row whose text has not
         // changed costs nothing, since `process` returns on the id it already
         // carries, which is what keeps our own insertions from looping.
-        // 7TV marks a deleted line with a class and changes nothing else, so class
-        // changes are watched too, and only the deletion mark makes a row a candidate.
+        // YouTube marks a deleted message with an attribute and leaves its words in place, so that
+        // attribute is watched too, and only a row that carries it becomes a candidate.
         if (mut.type === 'attributes' && !(mut.target instanceof Element && mut.target.matches(DELETED_SELECTOR))) continue;
         const row = enclosingMessageRow(mut.target);
         if (row) candidates.add(row);
@@ -263,14 +263,14 @@ export class ChatObserver {
   }
 
   /**
-   * A deleted mark would be a class on the row (none seen on YouTube yet, DELETED_SELECTOR): the
+   * YouTube marks a deleted message with an attribute on the row (DELETED_SELECTOR): the
    * row is watched for it, not the whole subtree.
    * Observing a node again with the same options changes nothing, so every pass may call this.
    */
   private watchDeletion(row: Element): void {
     const o = this.listObserver;
     if (!o) return;
-    const opts = { attributes: true, attributeFilter: ['class'] };
+    const opts = { attributes: true, attributeFilter: ['is-deleted'] };
     o.observe(row, opts);
   }
 }
