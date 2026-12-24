@@ -451,4 +451,6 @@ export const sv: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Ingen YouTube-flik är öppen. Öppna en livesändning, låt chatten rulla och läs sedan igen.",
   "one video ID per line (from its address, after v=)": "ett video-id per rad (från dess adress, efter v=)",
   "Cyan": "Cyan",
+  "Not started on this channel": "Inte startad på den här kanalen",
+  "Start": "Starta",
 };

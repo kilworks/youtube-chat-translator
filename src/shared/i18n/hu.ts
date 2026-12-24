@@ -269,4 +269,6 @@ export const hu: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Nincs megnyitva YouTube-lap. Nyiss meg egy élő adást, hagyd futni a csevegést, majd olvasd be újra.",
   "one video ID per line (from its address, after v=)": "soronként egy videóazonosító (a címéből, a v= után)",
   "Cyan": "Cián",
+  "Not started on this channel": "Még nincs elindítva ezen a csatornán",
+  "Start": "Indítás",
 };

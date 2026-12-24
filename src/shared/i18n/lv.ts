@@ -269,4 +269,6 @@ export const lv: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Nav atvērta neviena YouTube cilne. Atver tiešraidi, ļauj tērzēšanai ritēt un nolasi vēlreiz.",
   "one video ID per line (from its address, after v=)": "viens video ID katrā rindā (no tā adreses, pēc v=)",
   "Cyan": "Ciāns",
+  "Not started on this channel": "Šajā kanālā vēl nav palaists",
+  "Start": "Palaist",
 };

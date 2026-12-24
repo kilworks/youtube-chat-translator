@@ -269,4 +269,6 @@ export const th: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "ไม่มีแท็บ YouTube เปิดอยู่ เปิดไลฟ์ ปล่อยให้แชตไหล แล้วอ่านอีกครั้ง",
   "one video ID per line (from its address, after v=)": "หนึ่ง ID วิดีโอต่อบรรทัด (จากที่อยู่ของวิดีโอ หลัง v=)",
   "Cyan": "ฟ้าอมเขียว",
+  "Not started on this channel": "ยังไม่ได้เริ่มในช่องนี้",
+  "Start": "เริ่ม",
 };

@@ -269,4 +269,6 @@ export const ja: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "YouTube のタブが開かれていません。ライブを開いてチャットが流れるのを待ってから、もう一度読み込んでください。",
   "one video ID per line (from its address, after v=)": "1行に1つの動画 ID（URL の v= の後）",
   "Cyan": "シアン",
+  "Not started on this channel": "このチャンネルではまだ開始していません",
+  "Start": "開始",
 };

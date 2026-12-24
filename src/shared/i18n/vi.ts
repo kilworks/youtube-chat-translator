@@ -269,4 +269,6 @@ export const vi: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Không có thẻ YouTube nào đang mở. Mở một buổi phát trực tiếp, để chat chạy, rồi đọc lại.",
   "one video ID per line (from its address, after v=)": "mỗi dòng một ID video (lấy từ địa chỉ, sau v=)",
   "Cyan": "Xanh lơ",
+  "Not started on this channel": "Chưa bắt đầu ở kênh này",
+  "Start": "Bắt đầu",
 };

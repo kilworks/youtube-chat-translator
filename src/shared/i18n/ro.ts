@@ -269,4 +269,6 @@ export const ro: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Nicio filă YouTube nu este deschisă. Deschide o transmisiune live, lasă chatul să ruleze, apoi citește din nou.",
   "one video ID per line (from its address, after v=)": "un ID de videoclip pe rând (din adresa lui, după v=)",
   "Cyan": "Cyan",
+  "Not started on this channel": "Încă nepornit pe acest canal",
+  "Start": "Pornește",
 };

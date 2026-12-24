@@ -269,4 +269,6 @@ export const ko: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "열린 YouTube 탭이 없습니다. 라이브를 열고 채팅이 흐르게 둔 뒤 다시 읽으세요.",
   "one video ID per line (from its address, after v=)": "한 줄에 동영상 ID 하나 (주소의 v= 뒤)",
   "Cyan": "시안",
+  "Not started on this channel": "이 채널에서는 아직 시작되지 않음",
+  "Start": "시작",
 };

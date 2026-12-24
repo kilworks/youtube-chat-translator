@@ -239,7 +239,9 @@ export async function translateGroup(
         const runBatch = (): ReturnType<typeof batchFn> =>
           withDeadline(id, PROVIDER_BATCH_DEADLINE_MS, ctx, (c) => batchFn(batchReqs, c));
         const out = __KT_METRICS__ ? await metrics.measure(`provider.${id}.batch`, runBatch) : await runBatch();
-        markSuccess(id, !answered);
+        const throttled = out.find((r) => r.throttled)?.throttled;
+        if (throttled) markFailure(id, throttled.code, throttled.message);
+        else markSuccess(id, !answered);
         answered = true;
         if (__KT_METRICS__) metrics.count(`chain.depth.${depth}`);
         out.forEach((r, k) => {

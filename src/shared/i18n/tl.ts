@@ -269,4 +269,6 @@ export const tl: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Walang nakabukas na tab ng YouTube. Magbukas ng live, hayaang tumakbo ang chat, saka basahin muli.",
   "one video ID per line (from its address, after v=)": "isang video ID bawat linya (mula sa address nito, pagkatapos ng v=)",
   "Cyan": "Cyan",
+  "Not started on this channel": "Hindi pa nasisimulan sa channel na ito",
+  "Start": "Simulan",
 };

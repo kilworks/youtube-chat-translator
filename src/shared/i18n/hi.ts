@@ -269,4 +269,6 @@ export const hi: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "कोई YouTube टैब खुला नहीं है। कोई लाइव खोलें, चैट चलने दें, फिर दोबारा पढ़ें।",
   "one video ID per line (from its address, after v=)": "हर पंक्ति में एक वीडियो आईडी (उसके पते से, v= के बाद)",
   "Cyan": "सियान",
+  "Not started on this channel": "इस चैनल पर अभी शुरू नहीं हुआ है",
+  "Start": "शुरू करें",
 };

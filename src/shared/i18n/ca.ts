@@ -269,4 +269,6 @@ export const ca: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "No hi ha cap pestanya de YouTube oberta. Obre un directe, deixa córrer el xat i torna a llegir.",
   "one video ID per line (from its address, after v=)": "un identificador de vídeo per línia (de la seva adreça, després de v=)",
   "Cyan": "Cian",
+  "Not started on this channel": "Encara no iniciat en aquest canal",
+  "Start": "Inicia",
 };

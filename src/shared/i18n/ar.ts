@@ -269,4 +269,6 @@ export const ar: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "لا توجد علامة تبويب YouTube مفتوحة. افتح بثًا مباشرًا، دع المحادثة تجري، ثم اقرأ مجددًا.",
   "one video ID per line (from its address, after v=)": "معرّف فيديو واحد في كل سطر (من عنوانه، بعد v=)",
   "Cyan": "سماوي",
+  "Not started on this channel": "لم تبدأ بعد في هذه القناة",
+  "Start": "بدء",
 };

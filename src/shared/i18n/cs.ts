@@ -302,4 +302,6 @@ export const cs: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Není otevřená žádná karta YouTube. Otevři živý přenos, nech chat běžet a pak načti znovu.",
   "one video ID per line (from its address, after v=)": "jedno ID videa na řádek (z jeho adresy, za v=)",
   "Cyan": "Azurová",
+  "Not started on this channel": "Na tomto kanálu zatím nespuštěno",
+  "Start": "Spustit",
 };

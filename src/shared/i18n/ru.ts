@@ -269,4 +269,6 @@ export const ru: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Нет открытой вкладки YouTube. Откройте трансляцию, дайте чату поработать, затем прочитайте снова.",
   "one video ID per line (from its address, after v=)": "один ID видео на строку (из его адреса, после v=)",
   "Cyan": "Бирюзовый",
+  "Not started on this channel": "Ещё не запущено на этом канале",
+  "Start": "Запустить",
 };
