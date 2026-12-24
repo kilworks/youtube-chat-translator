@@ -206,7 +206,7 @@ async function main(): Promise<void> {
   // Lines a moderator deleted, kept on screen only when the reader turned it on.
   // Only on a live that is translated: one left paused or not started keeps the observer running, and
   // would otherwise draw deleted lines on a chat the extension should leave alone. Off removes them all.
-  const kept = new KeptLines();
+  const kept = new KeptLines(true);
   const syncKept = (vue: Settings): void => kept.setEnabled(vue.keepDeleted && vue.enabled);
   syncKept(vueLocale());
   const observer = new ChatObserver((msg) => {
@@ -641,7 +641,10 @@ async function main(): Promise<void> {
     applyShowOriginal(next.showOriginal);
     applyDisplayStyle(next.displayStyle);
     // Off, here or for this live, takes every kept line away at once.
+    const wasKept = kept.enabled;
     syncKept(vue);
+    // Just turned on: the lines on screen are read again, to be known.
+    if (!wasKept && kept.enabled) observer.reset();
     refreshChip();
     void loadChatTable(locale).then(() => {
       if (estOrphelin()) return;

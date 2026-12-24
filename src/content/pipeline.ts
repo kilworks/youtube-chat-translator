@@ -11,13 +11,13 @@ import { createMetrics } from '~/shared/metrics';
 import { mentionsOf, parseChatContent } from './emoteParser';
 import { countUsage } from './usage';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
-import { CHAT_PANEL_SELECTOR, extractMessageText, findAllRows, isDeletedRow, isReplayRow, pickInjectionTarget } from './selectors';
+import { CHAT_PANEL_SELECTOR, extractMessageText, findAllRows, isDeletedRow, isReplayRow, matchesMessageRow, pickInjectionTarget } from './selectors';
 import { confidentLanguage, detectLanguageWithBrowser, ensureLid } from './langDetect';
 import { resolveBrowserLang } from '~/shared/languages';
 import { isBareCommand } from './botCommand';
 import { chatLength, hasBlockedKeyword, hasNonEnglishLetter, isDoubtfulVerdict, isNoise, isSameLanguageAsTarget, normalizeElongation, readsTheSame, shouldDropBySourceLang, shouldDropByUserOrChannel, skipOnHintForStream, skipOnVerdictForStream, sourceHintForStream, trimForEngine, trustedVerdict } from './filters';
 import { StreamPrior } from './streamPrior';
-import { dropKeptTranslations, filterKept, translateKept } from './kept';
+import { dropKeptTranslations, filterKept, moveKeptUp, translateKept } from './kept';
 import { HANDLED_SELECTOR, inject, incrementFloatingCount, armHoverTranslate, markSkipped, removeAllArtifacts, showError, showLangBlocked, showLoading, showThrottleIndicator, showToast, updateActiveProvider } from './injector';
 import { localEngine } from './localEngine';
 import { memCache } from './memcache';
@@ -244,6 +244,7 @@ export class TranslationPipeline {
     for (const row of findAllRows(root)) {
       const blocked = this.settings.enabled && hasBlockedKeyword(extractMessageText(row), this.settings);
       (row as HTMLElement).style.display = blocked ? 'none' : '';
+      if (blocked) moveKeptUp(row, matchesMessageRow, pickInjectionTarget);
     }
     // A deleted line kept on screen has words of its own, which the row it hangs in does not say.
     filterKept(root, (text) => this.settings.enabled && hasBlockedKeyword(text, this.settings));

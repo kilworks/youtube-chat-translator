@@ -14,8 +14,8 @@
  * - the line is taken off the page: the block, with the author's name, goes
  *   under the previous line still there (`keepGone`). A line taken from the top
  *   of the list (the site trimming its oldest lines), from its bottom (a list
- *   that only draws what is in view) or from a list left empty (chat cleared)
- *   keeps nothing: it has no line left on one of its sides.
+ *   that only draws what is in view, unless `newestLast`) or from a list left
+ *   empty (chat cleared) keeps nothing: it has no line left on one of its sides.
  *
  * Only lines read while the option was on are remembered: a line deleted
  * before it was read, or before the page was opened, has nothing to show.
@@ -40,6 +40,9 @@ const drawn = new WeakMap<Element, HTMLElement>();
 export class KeptLines {
   private on = false;
   private lines = new WeakMap<Element, Line>();
+
+  /** `newestLast`: the site only takes a line off the bottom of its list to delete it, never because it is out of view. */
+  constructor(private readonly newestLast = false) {}
 
   get enabled(): boolean {
     return this.on;
@@ -90,12 +93,18 @@ export class KeptLines {
   keepHere(row: Element, target: Element, user?: string): boolean {
     const line = this.lines.get(row);
     if (!line) return false;
-    // Forgotten for good: the row may be shown again, or already hold the block of its line before.
-    if (hidden(row) || (user && user !== line.user)) {
+    // Forgotten for good: the row may already hold the block of its line before.
+    if (user && user !== line.user) {
       this.forget(row, target);
       return false;
     }
-    if (!has(target, 'here')) target.insertBefore(block(row, line, 'here'), firstKept(target));
+    if (has(target, 'here')) return true;
+    // For good too, or it would come back once its row is shown again. What hangs under it is not its own.
+    if (hidden(row)) {
+      this.lines.delete(row);
+      return false;
+    }
+    target.insertBefore(block(row, line, 'here'), firstKept(target));
     return true;
   }
 
@@ -104,9 +113,10 @@ export class KeptLines {
    * what `noteGone` wrote down as each went. A line is drawn only if it is still
    * off the page (not moved), has a line left on both sides once the others of the
    * batch are skipped (not a list trimmed or emptied), and was not drawn again in
-   * a new row. `targetOf` is where a line takes its translation.
+   * a new row. `targetOf` is where a line takes its translation, `added` the rows
+   * the batch put on the page.
    */
-  keepGone(gone: Gone, isRow: (el: Element) => boolean, targetOf: (row: Element) => Element): void {
+  keepGone(gone: Gone, isRow: (el: Element) => boolean, targetOf: (row: Element) => Element, added?: ReadonlySet<Element>): void {
     if (!this.on) return;
     const left = new Map(gone);
     const keep = (row: Element, at: Neighbours): void => {
@@ -117,13 +127,11 @@ export class KeptLines {
       if (row.isConnected) return;
       const prev = stillThere(at, 'prev', gone);
       const next = stillThere(at, 'next', gone);
-      if (!prev || !next || !isRow(prev) || !isRow(next)) return;
+      if (!prev || !isRow(prev)) return;
+      if (!this.newestLast && (!next || !isRow(next))) return;
       const line = this.lines.get(row);
-      const again = line && this.sameLine(line, prev, next);
-      // Under a line a filter hides, it could not be seen.
-      let host = prev;
-      while (hidden(host) && host.previousElementSibling && isRow(host.previousElementSibling)) host = host.previousElementSibling;
-      const target = targetOf(again ?? host);
+      const again = line && this.sameLine(line, prev, next, added);
+      const target = targetOf(again ?? shownAbove(prev, isRow));
       // What hung under the line, read first: it was said after it.
       const hung = Array.from(row.querySelectorAll(`.${KEPT_CLASS}[${KEPT_ATTR}="gone"]`));
       if (line && !again && !hidden(row)) target.appendChild(block(row, line, 'gone'));
@@ -133,14 +141,29 @@ export class KeptLines {
     for (const [row, at] of gone) keep(row, at);
   }
 
-  /** The row between `prev` and `next` that says `line` again: the site drew it anew. */
-  private sameLine(line: Line, prev: Element, next: Element): Element | undefined {
-    for (let el = prev.nextElementSibling; el && el !== next; el = el.nextElementSibling) {
+  /** The row between `prev` and `next`, or one of them just `added`, that says `line` again: the site drew it anew. */
+  private sameLine(line: Line, prev: Element, next: Element | null, added?: ReadonlySet<Element>): Element | undefined {
+    for (let el: Element | null = prev; el; el = el === next ? null : el.nextElementSibling) {
+      if ((el === prev || el === next) && !added?.has(el)) continue;
       const other = this.lines.get(el);
       if (other && other.text === line.text && other.user === line.user) return el;
     }
     return undefined;
   }
+}
+
+/** `row`, or the nearest line above it that no filter hides: a block under a hidden line could not be seen. */
+function shownAbove(row: Element, isRow: (el: Element) => boolean): Element {
+  let host = row;
+  while (hidden(host) && host.previousElementSibling && isRow(host.previousElementSibling)) host = host.previousElementSibling;
+  return host;
+}
+
+/** `row` was just hidden for its own words: what hangs under it is others', and moves to a line that is shown. */
+export function moveKeptUp(row: Element, isRow: (el: Element) => boolean, targetOf: (row: Element) => Element): void {
+  const hung = Array.from(row.querySelectorAll(`.${KEPT_CLASS}[${KEPT_ATTR}="gone"]`));
+  const host = hung.length ? shownAbove(row, isRow) : row;
+  if (!hidden(host)) targetOf(host).append(...hung);
 }
 
 /** What a removed row sat between when it went. */

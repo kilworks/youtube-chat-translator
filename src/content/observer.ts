@@ -152,6 +152,7 @@ export class ChatObserver {
     this.listObserver = new MutationObserver((mutations) => {
       const candidates = new Set<Element>();
       const gone: Gone = new Map();
+      const added = new Set<Element>();
       for (const mut of mutations) {
         // Only the words of a message: our own translation lives in the row too.
         if (mut.type === 'characterData' && !mut.target.parentElement?.closest(TEXT_SELECTOR)) continue;
@@ -165,8 +166,10 @@ export class ChatObserver {
         }
         for (const node of mut.addedNodes) {
           if (!(node instanceof Element)) continue;
-          if (matchesMessageRow(node)) candidates.add(node);
-          else {
+          if (matchesMessageRow(node)) {
+            candidates.add(node);
+            added.add(node);
+          } else {
             for (const row of findAllRows(node)) candidates.add(row);
           }
         }
@@ -186,7 +189,7 @@ export class ChatObserver {
       for (const row of candidates) this.process(row);
       // Last, once the batch is over: a line moved rather than removed, a chat emptied or the oldest
       // lines trimmed from the top in the same batch keep nothing (keepGone checks).
-      if (gone.size) this.kept?.keepGone(gone, matchesMessageRow, pickInjectionTarget);
+      if (gone.size) this.kept?.keepGone(gone, matchesMessageRow, pickInjectionTarget, added);
     });
     this.listObserver.observe(container, { childList: true, characterData: true, subtree: true });
 

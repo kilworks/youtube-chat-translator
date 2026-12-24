@@ -87,6 +87,20 @@ describe('a line deleted where it stands', () => {
     expect(kept(document.body)).toHaveLength(0);
   });
 
+  it('stays, with what hangs under it, when the site speaks of it again while a blocked word hides its row', () => {
+    const k = new KeptLines();
+    k.setEnabled(true);
+    const { row, target } = line(document.body, 'spoiler');
+    k.remember(row, target, 'spoiler', 'ana');
+    k.keepHere(row, target);
+    const under = target.appendChild(document.createElement('div'));
+    under.className = KEPT_CLASS;
+    under.setAttribute('data-kt-kept', 'gone');
+    (row as HTMLElement).style.display = 'none';
+    k.keepHere(row, target);
+    expect(kept(target)).toHaveLength(2);
+  });
+
   it('takes a translation that comes after the deletion, once, and only its own', () => {
     const k = new KeptLines();
     k.setEnabled(true);
@@ -225,6 +239,48 @@ describe('a line taken off the page', () => {
     expect(k.keepHere(rows[1]!, targets[1]!)).toBe(false);
     batch(k, rows[1]!)();
     expect(kept(document.body)).toHaveLength(0);
+  });
+
+  it('is not a deletion when the site drew the same line again right beside the old one', () => {
+    for (const where of ['beforebegin', 'afterend'] as const) {
+      document.body.innerHTML = '';
+      const { k, rows } = chat('uno', 'dos', 'tres');
+      const again = line(document.body, 'dos');
+      rows[1]!.insertAdjacentElement(where, again.row);
+      k.remember(again.row, again.target, 'dos', 'u1');
+      const gone: Gone = new Map();
+      const rec = { removedNodes: [rows[1]!], previousSibling: rows[1]!.previousSibling, nextSibling: rows[1]!.nextSibling };
+      rows[1]!.remove();
+      noteGone(gone, rec as unknown as MutationRecord, isRow);
+      k.keepGone(gone, isRow, targetOf, new Set([again.row]));
+      expect(kept(document.body), where).toHaveLength(0);
+    }
+  });
+
+  it('is kept beside another line of its author that says the same and was already there', () => {
+    const { k, rows, targets } = chat('uno', 'dos', 'tres');
+    k.remember(rows[0]!, targets[0]!, 'dos', 'u1');
+    batch(k, rows[1]!)();
+    expect(words(targets[0]!)).toEqual(['dos']);
+  });
+
+  it('counts at the bottom on a site whose newest line is last, while the line before is there', () => {
+    const newest = (...texts: string[]) => {
+      document.body.innerHTML = '';
+      const k = new KeptLines(true);
+      k.setEnabled(true);
+      const lines = texts.map((t) => line(document.body, t));
+      lines.forEach((l, n) => k.remember(l.row, l.target, texts[n]!, `u${n}`));
+      return { k, rows: lines.map((l) => l.row) };
+    };
+    const one = newest('uno', 'dos', 'tres');
+    batch(one.k, one.rows[2]!)();
+    expect(words(one.rows[1]!)).toEqual(['tres']);
+    for (const pick of [[0], [0, 1], [1, 0], [0, 1, 2], [2, 1, 0]]) {
+      const { k, rows } = newest('uno', 'dos', 'tres');
+      batch(k, ...pick.map((n) => rows[n]!))();
+      expect(kept(document.body), pick.join()).toHaveLength(0);
+    }
   });
 
   it('goes from a recycled line that now carries another message', () => {
