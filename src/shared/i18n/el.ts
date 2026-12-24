@@ -271,4 +271,5 @@ export const el: Record<string, string> = {
   "Cyan": "Κυανό",
   "Not started on this channel": "Δεν έχει ξεκινήσει σε αυτό το κανάλι",
   "Start": "Έναρξη",
+  "Keep messages deleted by a moderator": "Διατήρηση μηνυμάτων που διέγραψε συντονιστής",
 };

@@ -271,4 +271,5 @@ export const ru: Record<string, string> = {
   "Cyan": "Бирюзовый",
   "Not started on this channel": "Ещё не запущено на этом канале",
   "Start": "Запустить",
+  "Keep messages deleted by a moderator": "Сохранять сообщения, удаленные модератором",
 };

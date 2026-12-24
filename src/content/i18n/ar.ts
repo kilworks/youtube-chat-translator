@@ -64,4 +64,5 @@ export const ar: Record<string, string> = {
   usageAskNo: 'لا، شكرًا',
   usageAskShare: 'مشاركة',
   usageAskTitle: 'هل تساعد في تحسين $NAME$؟',
+  keptDeleted: 'تم الحذف',
 };

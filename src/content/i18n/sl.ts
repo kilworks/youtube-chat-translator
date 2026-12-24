@@ -64,4 +64,5 @@ export const sl: Record<string, string> = {
   usageAskNo: 'Ne, hvala',
   usageAskShare: 'Deli',
   usageAskTitle: 'Nam pomagate izboljšati $NAME$?',
+  keptDeleted: 'Izbrisano',
 };

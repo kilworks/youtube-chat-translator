@@ -64,4 +64,5 @@ export const bn: Record<string, string> = {
   usageAskNo: 'না, ধন্যবাদ',
   usageAskShare: 'শেয়ার করুন',
   usageAskTitle: '$NAME$ উন্নত করতে সাহায্য করবেন?',
+  keptDeleted: 'মুছে ফেলা হয়েছে',
 };

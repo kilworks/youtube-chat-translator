@@ -271,4 +271,5 @@ export const ko: Record<string, string> = {
   "Cyan": "시안",
   "Not started on this channel": "이 채널에서는 아직 시작되지 않음",
   "Start": "시작",
+  "Keep messages deleted by a moderator": "모더레이터가 삭제한 메시지 유지",
 };

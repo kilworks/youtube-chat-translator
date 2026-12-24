@@ -24,5 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Options, Display: "Keep messages deleted by a moderator", off by default. On, a message a moderator deletes stays readable, marked "Deleted", with its words and its translation: in the line itself when YouTube marks it deleted, or with the author's name under the line before when YouTube takes it off the page. The oldest lines YouTube trims and a cleared chat keep nothing. Turning the option or the translation off removes every kept line.
 - Live chat translation for YouTube live streams and their chat replay (`www.youtube.com/live_chat`, in the watch page and
   in the pop-out chat), built from Douyin Chat Translator 1.0.0 (`c155dda`).

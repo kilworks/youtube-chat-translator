@@ -64,4 +64,5 @@ export const hi: Record<string, string> = {
   usageAskNo: 'नहीं, धन्यवाद',
   usageAskShare: 'साझा करें',
   usageAskTitle: 'क्या आप $NAME$ को बेहतर बनाने में मदद करेंगे?',
+  keptDeleted: 'हटाया गया',
 };

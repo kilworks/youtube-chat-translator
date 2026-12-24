@@ -271,4 +271,5 @@ export const pt_pt: Record<string, string> = {
   "Cyan": "Ciano",
   "Not started on this channel": "Ainda não iniciado neste canal",
   "Start": "Iniciar",
+  "Keep messages deleted by a moderator": "Manter as mensagens apagadas por um moderador",
 };

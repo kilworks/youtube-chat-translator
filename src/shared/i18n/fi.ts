@@ -271,4 +271,5 @@ export const fi: Record<string, string> = {
   "Cyan": "Syaani",
   "Not started on this channel": "Ei vielä käynnistetty tällä kanavalla",
   "Start": "Käynnistä",
+  "Keep messages deleted by a moderator": "Säilytä moderaattorin poistamat viestit",
 };

@@ -271,4 +271,5 @@ export const et: Record<string, string> = {
   "Cyan": "Tsüaan",
   "Not started on this channel": "Sellel kanalil veel käivitamata",
   "Start": "Käivita",
+  "Keep messages deleted by a moderator": "Säilita moderaatori kustutatud sõnumid",
 };

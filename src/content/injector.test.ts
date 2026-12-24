@@ -1241,3 +1241,22 @@ describe('the stats question under the bar', () => {
     expect(ask()).toBeNull();
   });
 });
+
+describe('a line with a deleted message kept under it', () => {
+  // A translation that came late went under the kept block, and read as that of the deleted message.
+  it('keeps its own waiting mark, error and translation above it', () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    const kept = target.appendChild(document.createElement('div'));
+    kept.className = 'kt-kept';
+    showLoading(target);
+    expect(target.lastElementChild).toBe(kept);
+    showError(target, 'no answer');
+    expect(target.lastElementChild).toBe(kept);
+    for (const style of ['below', 'inline', 'replace'] as const) {
+      inject(target, result('hello'), settingsWith(style));
+      expect(target.lastElementChild).toBe(kept);
+      expect(target.children).toHaveLength(2);
+    }
+    target.remove();
+  });
+});

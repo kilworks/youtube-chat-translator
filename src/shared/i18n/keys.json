@@ -269,5 +269,6 @@
   "one video ID per line (from its address, after v=)",
   "Cyan",
   "Not started on this channel",
-  "Start"
+  "Start",
+  "Keep messages deleted by a moderator"
 ]

@@ -10,6 +10,7 @@ import {
   placeLangMenu,
 } from './langMenu';
 import { CHAT_PANEL_SELECTOR, findChatPanel } from './selectors';
+import { firstKept } from './kept';
 import { msg } from './msg';
 import { EXT_NAME } from '~/shared/constants';
 import { channelBlockedBy } from './filters';
@@ -317,7 +318,7 @@ export function showLoading(targetEl: Element): void {
   const span = document.createElement('span');
   span.className = LOADING_CLASS;
   span.textContent = ' …';
-  targetEl.appendChild(span);
+  targetEl.insertBefore(span, firstKept(targetEl));
 }
 
 export function showError(targetEl: Element, text: string, onRetry?: () => void): void {
@@ -328,7 +329,7 @@ export function showError(targetEl: Element, text: string, onRetry?: () => void)
   // Without this the line is indistinguishable from one that was never
   // translated, and there is nothing left to click to ask again.
   if (onRetry) span.appendChild(makeRetry(onRetry));
-  targetEl.appendChild(span);
+  targetEl.insertBefore(span, firstKept(targetEl));
 }
 
 export function inject(
@@ -366,7 +367,7 @@ export function inject(
   if (onRetry) el.appendChild(makeRetry(onRetry));
   // #8, Click-to-copy translation.
   attachCopyHandler(el as HTMLElement, result.translatedText);
-  targetEl.appendChild(el);
+  targetEl.insertBefore(el, firstKept(targetEl));
   // The stylesheet's hide-original rules look for this stamp, see inject.css. Written once: an
   // attribute write is a mutation every observer sees.
   if (!targetEl.hasAttribute('data-kt-tr')) targetEl.setAttribute('data-kt-tr', '');

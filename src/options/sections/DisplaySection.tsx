@@ -219,6 +219,12 @@ export function DisplaySection({ settings, onPatch }: Props) {
             onChange={(v) => onPatch({ showProviderBadge: v })}
             label={t('Show which provider was used')}
           />
+          {/* Off by default: the site took the line away, keeping it is the reader's call. */}
+          <ToggleRow
+            checked={settings.keepDeleted}
+            onChange={(v) => onPatch({ keepDeleted: v })}
+            label={t('Keep messages deleted by a moderator')}
+          />
         </SettingGroup>
       </section>
 

@@ -64,4 +64,5 @@ export const nl: Record<string, string> = {
   usageAskNo: 'Nee, bedankt',
   usageAskShare: 'Delen',
   usageAskTitle: 'Help je $NAME$ te verbeteren?',
+  keptDeleted: 'Verwijderd',
 };

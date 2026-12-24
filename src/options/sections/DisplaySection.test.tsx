@@ -364,3 +364,22 @@ describe('the compose preview says it was never tested', () => {
     );
   });
 });
+
+describe('keeping deleted messages', () => {
+  const box = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((i) =>
+      i.closest('label')?.textContent?.includes('Keep messages deleted by a moderator'),
+    );
+
+  it('is a switch, off by default, that saves keepDeleted', () => {
+    const patches: Partial<Settings>[] = [];
+    const root = mount({}, (p) => patches.push(p));
+    const input = box(root);
+    expect(input, 'no switch for it').toBeDefined();
+    expect(input!.checked).toBe(false);
+    void act(() => {
+      input!.click();
+    });
+    expect(patches).toContainEqual({ keepDeleted: true });
+  });
+});

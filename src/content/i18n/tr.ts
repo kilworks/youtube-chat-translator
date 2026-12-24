@@ -64,4 +64,5 @@ export const tr: Record<string, string> = {
   usageAskNo: 'Hayır, teşekkürler',
   usageAskShare: 'Paylaş',
   usageAskTitle: "$NAME$'ı geliştirmemize yardım eder misin?",
+  keptDeleted: 'Silindi',
 };

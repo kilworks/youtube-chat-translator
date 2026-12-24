@@ -64,4 +64,5 @@ export const zh_tw: Record<string, string> = {
   usageAskNo: '不用了，謝謝',
   usageAskShare: '分享',
   usageAskTitle: '協助改善 $NAME$？',
+  keptDeleted: '已刪除',
 };

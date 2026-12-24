@@ -271,4 +271,5 @@ export const sl: Record<string, string> = {
   "Cyan": "Cian",
   "Not started on this channel": "Na tem kanalu še ni zagnano",
   "Start": "Zaženi",
+  "Keep messages deleted by a moderator": "Ohrani sporočila, ki jih je izbrisal moderator",
 };

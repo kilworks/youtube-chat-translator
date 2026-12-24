@@ -271,4 +271,5 @@ export const ro: Record<string, string> = {
   "Cyan": "Cyan",
   "Not started on this channel": "Încă nepornit pe acest canal",
   "Start": "Pornește",
+  "Keep messages deleted by a moderator": "Păstrează mesajele șterse de un moderator",
 };

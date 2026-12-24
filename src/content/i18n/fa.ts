@@ -64,4 +64,5 @@ export const fa: Record<string, string> = {
   usageAskNo: 'نه، ممنون',
   usageAskShare: 'اشتراک‌گذاری',
   usageAskTitle: 'به بهتر شدن $NAME$ کمک می‌کنید؟',
+  keptDeleted: 'حذف شد',
 };

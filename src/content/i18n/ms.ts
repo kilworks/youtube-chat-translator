@@ -64,4 +64,5 @@ export const ms: Record<string, string> = {
   usageAskNo: 'Tidak, terima kasih',
   usageAskShare: 'Kongsi',
   usageAskTitle: 'Bantu tambah baik $NAME$?',
+  keptDeleted: 'Dipadamkan',
 };

@@ -34,6 +34,9 @@ export const SettingsSchema = z.object({
   showSourceBadge: z.boolean().default(true),
   showProviderBadge: z.boolean().default(false),
   showFloatingBar: z.boolean().default(true),
+  // A line a moderator deleted stays readable, marked as deleted, with its translation
+  // (src/content/kept.ts). Off by default: the site removed it, and keeping it is the reader's call.
+  keepDeleted: z.boolean().default(false),
 
   // Readability of the translated line itself. The three defaults are the
   // values the stylesheet already carried, so a reader who never opens this

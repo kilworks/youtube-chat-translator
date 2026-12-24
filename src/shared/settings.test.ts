@@ -23,6 +23,12 @@ describe('SettingsSchema', () => {
     expect(SettingsSchema.safeParse({ minTextLength: 2.5 }).success).toBe(false);
   });
 
+  it('keeps deleted messages only when the reader turns it on', () => {
+    // Off for every install, old or new: the site took the line away.
+    expect(SettingsSchema.parse({}).keepDeleted).toBe(false);
+    expect(SettingsSchema.parse({ showOriginal: false }).keepDeleted).toBe(false);
+  });
+
   it('rejects invalid lingva URL', () => {
     const result = SettingsSchema.safeParse({ lingvaInstance: 'not a url' });
     expect(result.success).toBe(false);

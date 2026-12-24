@@ -271,4 +271,5 @@ export const ca: Record<string, string> = {
   "Cyan": "Cian",
   "Not started on this channel": "Encara no iniciat en aquest canal",
   "Start": "Inicia",
+  "Keep messages deleted by a moderator": "Conserva els missatges suprimits per un moderador",
 };

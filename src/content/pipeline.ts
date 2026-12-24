@@ -17,6 +17,7 @@ import { resolveBrowserLang } from '~/shared/languages';
 import { isBareCommand } from './botCommand';
 import { chatLength, hasBlockedKeyword, hasNonEnglishLetter, isDoubtfulVerdict, isNoise, isSameLanguageAsTarget, normalizeElongation, readsTheSame, shouldDropBySourceLang, shouldDropByUserOrChannel, skipOnHintForStream, skipOnVerdictForStream, sourceHintForStream, trimForEngine, trustedVerdict } from './filters';
 import { StreamPrior } from './streamPrior';
+import { translateKept } from './kept';
 import { HANDLED_SELECTOR, inject, incrementFloatingCount, armHoverTranslate, markSkipped, removeAllArtifacts, showError, showLangBlocked, showLoading, showThrottleIndicator, showToast, updateActiveProvider } from './injector';
 import { localEngine } from './localEngine';
 import { memCache } from './memcache';
@@ -688,6 +689,7 @@ export class TranslationPipeline {
     // visible row that still holds the same text and inject there instead of
     // silently dropping the translation we just paid for.
     if (this.rowRecycled(msg)) {
+      this.translateDeleted(msg, real, result);
       const rescued = this.findRowWithText(msg.text);
       if (!rescued) {
         // Paid for, nowhere to put it, and not kept either: the cache write
@@ -797,6 +799,13 @@ export class TranslationPipeline {
   private rowRecycled(msg: IncomingDomMessage): boolean {
     // A deleted row can keep its words on screen (7TV), so the text check alone would let the translation land.
     return !msg.rowElement.isConnected || extractMessageText(msg.rowElement) !== msg.text || isDeletedRow(msg.rowElement);
+  }
+
+  /** The line was deleted while its answer was on the way: what is kept of it still takes the translation. */
+  private translateDeleted(msg: IncomingDomMessage, real: string, result: RawResult): void {
+    const tt = applyUserGlossary(restoreNames(result.translatedText, real), this.settings.glossary);
+    if (!tt || readsTheSame(tt, restoreNames(real, real)) || isSameLanguageAsTarget(result.detectedLang, this.effTarget)) return;
+    translateKept(msg.rowElement, msg.text, [...mentionsOf(msg.text), tt].join(' '));
   }
 
   /** Scan visible rows for one that still holds the given text (recycled-row rescue). */

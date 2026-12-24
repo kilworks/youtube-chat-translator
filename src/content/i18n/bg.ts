@@ -64,4 +64,5 @@ export const bg: Record<string, string> = {
   usageAskNo: 'Не, благодаря',
   usageAskShare: 'Споделяне',
   usageAskTitle: 'Ще помогнете ли да подобрим $NAME$?',
+  keptDeleted: 'Изтрито',
 };

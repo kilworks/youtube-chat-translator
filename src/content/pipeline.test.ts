@@ -26,6 +26,7 @@ import { TranslationPipeline } from './pipeline';
 import { chatLength } from './filters';
 import { inject, markSkipped, showError, showThrottleIndicator } from './injector';
 import { defaultSettings } from '~/shared/settings';
+import { KeptLines } from './kept';
 import { detectLanguage, detectLanguageWithBrowser } from './langDetect';
 
 const JP = 'これはテストメッセージです';
@@ -72,6 +73,31 @@ describe('TranslationPipeline: effTarget (regression)', () => {
     await pipeline.onDomMessage(lineMsg(JP));
     await flush();
     expect(sendMock.mock.calls[0]?.[0]?.payload?.targetLang).toBe('fr');
+  });
+});
+
+describe('TranslationPipeline: a line deleted while its answer is on the way', () => {
+  it('gives the translation to what is kept of the line, and nothing to the row', async () => {
+    vi.mocked(inject).mockClear();
+    let answer: (v: unknown) => void = () => undefined;
+    sendMock.mockReset();
+    sendMock.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const pipeline = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false });
+    const line = lineMsg(JP);
+    const kept = new KeptLines();
+    kept.setEnabled(true);
+    kept.remember(line.rowElement, line.injectionTarget, JP, line.username);
+    await pipeline.onDomMessage(line);
+    await flush();
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    line.injectionTarget.querySelector('span')!.remove();
+    kept.keepHere(line.rowElement, line.injectionTarget);
+    expect(line.injectionTarget.querySelector('.kt-kept-tr')).toBeNull();
+    answer({ type: 'translate.result', payload: { ok: true, result: { messageId: line.id, translatedText: 'ceci est un message', detectedLang: 'ja', provider: 'google', cached: false } } });
+    await flush();
+    await flush();
+    expect(line.injectionTarget.querySelector('.kt-kept-tr')?.textContent).toBe('ceci est un message');
+    expect(inject).not.toHaveBeenCalled();
   });
 });
 

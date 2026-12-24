@@ -64,4 +64,5 @@ export const vi: Record<string, string> = {
   usageAskNo: 'Không, cảm ơn',
   usageAskShare: 'Chia sẻ',
   usageAskTitle: 'Giúp cải thiện $NAME$ nhé?',
+  keptDeleted: 'Đã xóa',
 };

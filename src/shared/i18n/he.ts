@@ -271,4 +271,5 @@ export const he: Record<string, string> = {
   "Cyan": "טורקיז",
   "Not started on this channel": "עדיין לא הופעל בערוץ הזה",
   "Start": "הפעלה",
+  "Keep messages deleted by a moderator": "השאר הודעות שנמחקו על ידי מודרטור",
 };

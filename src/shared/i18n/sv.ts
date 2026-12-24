@@ -453,4 +453,5 @@ export const sv: Record<string, string> = {
   "Cyan": "Cyan",
   "Not started on this channel": "Inte startad på den här kanalen",
   "Start": "Starta",
+  "Keep messages deleted by a moderator": "Behåll meddelanden som en moderator har raderat",
 };

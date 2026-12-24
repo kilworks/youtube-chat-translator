@@ -271,4 +271,5 @@ export const id: Record<string, string> = {
   "Cyan": "Sian",
   "Not started on this channel": "Belum dimulai di channel ini",
   "Start": "Mulai",
+  "Keep messages deleted by a moderator": "Simpan pesan yang dihapus moderator",
 };
