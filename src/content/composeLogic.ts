@@ -40,7 +40,7 @@ export function isLinkOrMentionOnly(text: string): boolean {
   return stripped.length === 0;
 }
 
-// Kick's emote markup, as readComposerText writes the composer's emote images.
+// The markup readComposerText writes for an emote drawn in the box: here, YouTube's custom emoji.
 const EMOTE_TOKEN_RE = /\[emote:\d+:[^\]\s]+\]/g;
 // The same, plus emote names typed as words (7TV turns "pepe" + Tab into
 // "PepePls" as plain text). Google mangles those 44% of the time (peepoJoyeux).
@@ -104,6 +104,11 @@ export function remettreEmotes(traduit: string, source: string): string {
 export function rienAEchanger(source: string, traduit: string): boolean {
   const n = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
   return n(source) === n(traduit);
+}
+
+/** The emotes under the name that types them, for a text that leaves the box (clipboard, screen). */
+export function emotesEnNoms(text: string): string {
+  return text.replace(EMOTE_TOKEN_RE, (m) => m.replace(/^\[emote:\d+:|\]$/g, ''));
 }
 
 /** The words only: what language detection and the length/noise gates look at. */

@@ -4,6 +4,7 @@ const { toastSpy, sendSpy } = vi.hoisted(() => ({ toastSpy: vi.fn(), sendSpy: vi
 vi.mock('./injector', () => ({ showToast: toastSpy }));
 vi.mock('~/shared/messages', () => ({ send: sendSpy }));
 
+import { emotesEnNoms, motsPourMoteur } from './composeLogic';
 import { insertIntoComposer, isSuggestionOpen, readComposerText } from './composeUi';
 
 const writeText = vi.fn(() => Promise.resolve());
@@ -60,6 +61,17 @@ describe('readComposerText', () => {
     expect(readComposerText(el)).toBe('hola Kappa amigos\ndos');
   });
 
+  // The image as YouTube's own script draws it in the box (createEmoji, read on 2026-12-24).
+  it('keeps the name of a custom emoji away from the engine, and a standard emoji as its character', () => {
+    const el = document.createElement('div');
+    el.innerHTML =
+      'hola <img class="emoji" alt="loveheart" data-emoji-id="UCchannel/abc"> amigos ' +
+      '<img class="emoji" alt="hand-pink-waving" data-emoji-id="UCkszU2WH9gy1mb0dV-11UJg/def"><img class="small-emoji emoji" alt="😀">';
+    const read = readComposerText(el);
+    expect(motsPourMoteur(read)).toBe('hola amigos 😀');
+    expect(emotesEnNoms(read)).toBe('hola :_loveheart: amigos :hand-pink-waving:😀');
+  });
+
   // YouTube's own editor ends its block with a zero-width space (community userscripts):
   // an empty box then held one character, and that character went to the engine.
   it('does not take the zero-width space of an editor for a typed character', () => {
@@ -92,6 +104,11 @@ describe('insertIntoComposer', () => {
     writeText.mockRejectedValue(new Error('denied'));
     insertIntoComposer(document.createElement('textarea'), 'hi', 'copy');
     await vi.waitFor(() => expect(toastSpy).toHaveBeenCalledWith('hi'));
+  });
+
+  it('copies a custom emoji under the name YouTube turns back into it', () => {
+    insertIntoComposer(document.createElement('div'), '[emote:0::_loveheart:] hi', 'copy');
+    expect(writeText).toHaveBeenCalledWith(':_loveheart: hi');
   });
 
   // YouTube's box is said to be a React textarea: the value has to go through the prototype
