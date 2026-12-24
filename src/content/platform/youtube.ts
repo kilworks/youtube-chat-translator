@@ -71,9 +71,6 @@ export const COMPOSE_SELECTORS = ['yt-live-chat-text-input-field-renderer #input
 /** The row of the message box (avatar, field, emoji button), where the language chip sits. */
 export const ACTION_BAR_SELECTOR = 'yt-live-chat-message-input-renderer #top';
 
-/** The shared key of a chat whose address has not named its live. */
-export const UNNAMED_LIVE = 'live';
-
 const VIDEO_ID = /^[\w-]{11}$/;
 
 /**
@@ -93,7 +90,7 @@ export function channelFromUrl(href: string): string | undefined {
   const v = url.searchParams.get('v') ?? '';
   if (parts[0] === 'watch' && VIDEO_ID.test(v)) return v;
   if (parts[0] === 'live' && parts[1] && VIDEO_ID.test(parts[1])) return parts[1];
-  if (parts[0] === 'live_chat' || parts[0] === 'live_chat_replay') return VIDEO_ID.test(v) ? v : UNNAMED_LIVE;
+  if (parts[0] === 'live_chat' || parts[0] === 'live_chat_replay') return VIDEO_ID.test(v) ? v : 'live';
   return undefined;
 }
 
@@ -118,17 +115,16 @@ export function isChatDocument(): boolean {
   return /^\/live_chat(?:_replay)?\/?$/.test(location.pathname);
 }
 
-let named: string | undefined;
+let channel: string | undefined;
 
 /**
- * The live this chat document belongs to: the first one named, for good, or the shared key until then.
- * YouTube draws every live's chat in a new document (measured 2026-12-24), and the old one stays up to
- * two seconds under an address that already names the next live.
+ * The live this chat document belongs to: the first answer, for good, the shared key included.
+ * YouTube draws every live's chat in a new document, and the old one stays up to two seconds under an
+ * address that already names the next live. A page that does not name its live when the chat opens
+ * (`/@handle/live`) never does: a name that comes later is another live's (measured 2026-12-24).
  */
 export function currentChannel(): string | undefined {
   if (!isChatDocument()) return undefined;
-  if (named) return named;
-  const channel = channelFromUrl(pageHref()) ?? channelFromUrl(location.href);
-  if (channel !== UNNAMED_LIVE) named = channel;
+  channel ??= channelFromUrl(pageHref()) ?? channelFromUrl(location.href);
   return channel;
 }

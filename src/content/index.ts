@@ -37,7 +37,7 @@ import {
 import { channelLanguage } from './youtubeRoom';
 import { LANG_BLOCKED_ASK, START_ASK, START_SET } from './filters';
 import { localEngine } from './localEngine';
-import { currentChannel, isChatDocument, logPlatform, refresh7TV, ROW_SELECTOR, UNNAMED_LIVE } from './platform';
+import { currentChannel, isChatDocument, logPlatform, refresh7TV, ROW_SELECTOR } from './platform';
 import { resolveBrowserLang, withFavorite } from '~/shared/languages';
 import { memoriserLangueChaine, vueDeChaine } from '~/shared/channelLang';
 import { readStarted, setStarted } from '~/shared/startedChannels';
@@ -147,8 +147,6 @@ async function main(): Promise<void> {
   }
 
   let currentSlug: string | undefined;
-  /** What the reader chose here before the address named the live: kept under its name once it does. */
-  const early: { on?: boolean; lang?: string } = {};
 
   /**
    * Les reglages tels que CETTE chaine les voit.
@@ -211,14 +209,7 @@ async function main(): Promise<void> {
     // la vue de la chaine quittee, elles etaient traduites sur une chaine en
     // pause : la ligne est marquee avant d'arriver ici, donc la remise a zero du
     // sondage ne la reprenait jamais. Rattraper la route d'abord.
-    if (currentChannel() !== currentSlug) {
-      attachForRoute();
-      // The live just named is off: hand its line back unread, for when it is resumed.
-      if (!vueLocale().enabled) {
-        msg.rowElement.removeAttribute('data-kt-id');
-        return;
-      }
-    }
+    if (currentChannel() !== currentSlug) attachForRoute();
     void pipeline.onDomMessage({
       rowElement: msg.rowElement,
       injectionTarget: msg.injectionTarget,
@@ -272,7 +263,6 @@ async function main(): Promise<void> {
             if (!slug) return void patchSettings({ enabled });
             // Manual start: the bar switches the open channel on or off for this tab. Nothing is written to the settings.
             if (settings.startMode === 'manual') return void startHere(slug, enabled);
-            if (slug === UNNAMED_LIVE) early.on = enabled;
             const sansElle = settings.pausedChannels.filter((c) => c !== slug);
             void patchSettings({
               pausedChannels: enabled
@@ -285,8 +275,7 @@ async function main(): Promise<void> {
           // the flag tiles: the three or four languages someone actually
           // switches between rise to the top by being used, and nobody has to
           // go and declare them on a settings page.
-          onTargetLang: (targetLang) => {
-            if (currentSlug === UNNAMED_LIVE) early.lang = targetLang;
+          onTargetLang: (targetLang) =>
             void patchSettings({
               targetLang,
               ...(settings.rememberChannelLang && currentSlug
@@ -302,8 +291,7 @@ async function main(): Promise<void> {
                 targetLang === 'auto'
                   ? settings.favoriteLangs
                   : withFavorite(settings.favoriteLangs, targetLang),
-            });
-          },
+            }),
           onOpenOptions: () => void chrome.runtime.sendMessage({ type: 'open.options' }),
           onEnableLocal: () => {
             const { targetLang } = vueLocale();
@@ -372,25 +360,6 @@ async function main(): Promise<void> {
     }, 12_000);
   }
 
-  /** The live has a name at last: what was chosen under the shared key moves to it, out of the other chats' way. */
-  function adoptEarly(slug: string): void {
-    const patch: Partial<Settings> = {};
-    if (early.on !== undefined && settings.startMode === 'manual') {
-      setStarted(UNNAMED_LIVE, false);
-      started = setStarted(slug, early.on);
-    } else if (early.on !== undefined) {
-      const others = settings.pausedChannels.filter((c) => c !== slug && c !== UNNAMED_LIVE);
-      patch.pausedChannels = early.on ? others : [slug, ...others].slice(0, PAUSED_CHANNELS_MAX);
-    }
-    if (early.lang && settings.rememberChannelLang) {
-      const { [UNNAMED_LIVE]: _, ...others } = settings.channelLangs;
-      patch.channelLangs = memoriserLangueChaine(others, slug, early.lang);
-    }
-    if (Object.keys(patch).length === 0) return;
-    settings = { ...settings, ...patch };
-    void patchSettings(patch);
-  }
-
   /**
    * `force` sert quand le slug n'a pas bouge mais que son verdict, si : sortir
    * la chaine courante de pause. Sans lui, la sortie anticipee sur
@@ -403,7 +372,6 @@ async function main(): Promise<void> {
     // Reset on the route itself: waiting for the next line kept the old count
     // on a page with no chat, or on a quiet channel, for as long as it lasted.
     if (slug !== currentSlug) pipeline.resetLangBlocked(slug ?? '');
-    if (slug && currentSlug === UNNAMED_LIVE && slug !== UNNAMED_LIVE) adoptEarly(slug);
     currentSlug = slug;
     log.debug('route change, channel slug:', slug);
 
@@ -637,7 +605,6 @@ async function main(): Promise<void> {
   // Manual start: switch a channel on or off for this tab (the bar and the popup both come here).
   function startHere(slug: string, on: boolean): void {
     const before = vueLocale();
-    if (slug === UNNAMED_LIVE) early.on = on;
     started = setStarted(slug, on);
     applySettings(settings, before);
   }
@@ -714,6 +681,8 @@ async function main(): Promise<void> {
 
 // Only in a chat document: the watch page around it gets the script too when it is injected again.
 if (isChatDocument()) {
+  // Settles which live this is before anything is awaited: the address may name the next one meanwhile.
+  currentChannel();
   void main().catch((err: unknown) => {
     console.error('[YouTubeChatTranslator] init error', err);
   });

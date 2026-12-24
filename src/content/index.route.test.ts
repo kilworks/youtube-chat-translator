@@ -3,8 +3,8 @@ import { defaultSettings } from '~/shared/settings';
 import { youtubeChat, messageRow } from './youtubeFixtures';
 
 /**
- * A chat document has one live for good; only its name may come late. The language asked
- * before the name must not land on the live when its answer comes last.
+ * A chat document has one live for good, named or not: an address that names another one
+ * changes nothing, neither the lines nor the language asked for.
  */
 vi.mock('~/shared/settingsClient', () => ({
   fetchSettings: () => Promise.resolve({ ...defaultSettings(), enabled: true }),
@@ -42,28 +42,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('a live named before the first language answer arrived', () => {
-  it('drops the late answer', async () => {
-    vi.stubGlobal('chrome', {
-      runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p },
-    });
-    history.replaceState(null, '', '/live_chat?continuation=xyz');
-    document.body.innerHTML = youtubeChat('');
-    vi.resetModules();
-    await import('./index');
-    await wait(50);
-    history.replaceState(null, '', '/live_chat?is_popout=1&v=bbbbbbbbbbb');
-    dispatchEvent(new PopStateEvent('popstate'));
-    answers.get('bbbbbbbbbbb')!('de');
-    answers.get('live')!('ja');
-    await wait(0);
-    expect(applied).toEqual([['bbbbbbbbbbb', 'de']]);
-    // Let the route poll see the copy is gone before the environment is torn down.
-    vi.unstubAllGlobals();
-    await wait(600);
-  });
-});
-
 describe('the address of a chat document', () => {
   it('naming another live, leaves the lines to the live it opened with', async () => {
     vi.stubGlobal('chrome', {
@@ -82,8 +60,7 @@ describe('the address of a chat document', () => {
     await wait(600);
   });
 
-  // The path never changes on YouTube, only `?v=`: the poll compared paths and saw nothing until a line came.
-  it('notices the name of the live by itself, with no message and no popstate', async () => {
+  it('naming a live after the chat opened, asks nothing for it and keeps the late language answer', async () => {
     vi.stubGlobal('chrome', {
       runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p },
     });
@@ -92,16 +69,21 @@ describe('the address of a chat document', () => {
     vi.resetModules();
     await import('./index');
     await wait(50);
-    expect(answers.has('kTestLive41')).toBe(false);
+    applied.length = 0;
     history.pushState(null, '', '/live_chat?is_popout=1&v=kTestLive41');
-    await vi.waitFor(() => expect(answers.has('kTestLive41')).toBe(true), { timeout: 3000 });
+    dispatchEvent(new PopStateEvent('popstate'));
+    await wait(600);
+    expect(answers.has('kTestLive41')).toBe(false);
+    answers.get('live')!('ja');
+    await wait(0);
+    expect(applied).toEqual([['live', 'ja']]);
+    // Let the route poll see the copy is gone before the environment is torn down.
     vi.unstubAllGlobals();
     await wait(600);
   });
 
-  // The new list already holds rows when the name is noticed, on the first turn: the first of them resets the
-  // observer from inside its own attach, and the pair of that inner attach must not be orphaned.
-  it('leaves one observer on the list after its name and four new lists', async () => {
+  // Each new list already holds rows when the observer moves to it: the pair on the old list must go.
+  it('leaves one observer on the list after four new lists', async () => {
     const live = new Map<MutationObserver, Node[]>();
     class Counting extends MutationObserver {
       override observe(node: Node, options?: MutationObserverInit): void {

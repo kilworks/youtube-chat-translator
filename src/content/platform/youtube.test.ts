@@ -35,17 +35,16 @@ describe('the chat document', () => {
     expect(isReplayPage()).toBe(false);
   });
 
-  it('keeps the first live named, whatever the address says next', async () => {
+  it.each([
+    ['v=Zh-GjxsMfHs', 'Zh-GjxsMfHs'],
+    ['continuation=xyz', 'live'],
+  ])('keeps its first answer, whatever the address says next (%s)', async (query, live) => {
     vi.resetModules();
     const fresh = await import('./youtube');
-    const at = (query: string): string | undefined => {
-      history.replaceState(null, '', `/live_chat?${query}`);
-      return fresh.currentChannel();
-    };
-    expect(at('continuation=xyz')).toBe('live');
-    expect(at('v=Zh-GjxsMfHs')).toBe('Zh-GjxsMfHs');
-    expect(at('v=jfKfPfyJRdk')).toBe('Zh-GjxsMfHs');
-    expect(at('continuation=xyz')).toBe('Zh-GjxsMfHs');
+    for (const q of [query, 'v=jfKfPfyJRdk', 'continuation=abc']) {
+      history.replaceState(null, '', `/live_chat?${q}`);
+      expect(fresh.currentChannel()).toBe(live);
+    }
   });
 
   it('knows a recorded chat by its path', () => {

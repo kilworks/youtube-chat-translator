@@ -9,8 +9,12 @@ import { youtubeChat, messageRow } from './youtubeFixtures';
  */
 
 const recues: string[] = [];
+/** The live each line was read under, with the copy of the script that read it. */
+const salles: string[] = [];
 const ecrits: Partial<Settings>[] = [];
 let nom = '';
+/** Holds the settings back, as a service worker that is waking up does. */
+let avantReglages = Promise.resolve();
 let enPause: string[] = [];
 let demarrage: Settings['startMode'] = defaultSettings().startMode;
 let annoncer: (s: Settings) => void = () => undefined;
@@ -18,7 +22,7 @@ let ecoute: (m: { type: string }, from: unknown, reply: (r: unknown) => void) =>
 const reglages = (): Settings => ({ ...defaultSettings(), enabled: true, pausedChannels: enPause, startMode: demarrage, rememberChannelLang: true });
 
 vi.mock('~/shared/settingsClient', () => ({
-  fetchSettings: () => Promise.resolve(reglages()),
+  fetchSettings: () => avantReglages.then(reglages),
   patchSettings: (p: Partial<Settings>) => {
     ecrits.push(p);
     return Promise.resolve(defaultSettings());
@@ -51,7 +55,8 @@ vi.mock('./pipeline', () => ({
     recentDecisions(): unknown[] {
       return [];
     }
-    onDomMessage(m: { text: string }): Promise<void> {
+    onDomMessage(m: { text: string; channel: string }): Promise<void> {
+      salles.push(`${this.copie}:${m.channel}`);
       recues.push(`${this.copie}:${m.text}`);
       return Promise.resolve();
     }
@@ -81,7 +86,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   recues.length = 0;
+  salles.length = 0;
+  ecrits.length = 0;
   enPause = [];
+  avantReglages = Promise.resolve();
   demarrage = defaultSettings().startMode;
   sessionStorage.clear();
   history.replaceState(null, '', '/');
@@ -163,66 +171,78 @@ describe('a chat whose address names another live, or none', () => {
   });
 });
 
-describe('a chat whose live is named after it opened', () => {
-  it('hands back unread the line that came with the name of a paused live, and those after it', async () => {
-    enPause = ['kt_pause001'];
-    page(SANS_NOM);
-    await injecter('r');
+/** The chat of a channel page: its own address holds no video id, and the page around it is asked. */
+const pageAutour = (chemin: string): void => void vi.stubGlobal('top', { location: { href: `https://www.youtube.com${chemin}` } });
+
+// Measured 2026-12-24: `/@handle/live` keeps its address and never names its live. A name that comes later is
+// the next live's, 0.9 to 1.6 s before the old chat goes.
+describe('a chat opened on a page that never names its live, once the address names another one', () => {
+  const lues = (): string[] => recues.filter((r) => r.startsWith('n:'));
+  /** The reader clicks another live: its address comes, and one more line of the old chat. */
+  async function cliquerAilleurs(): Promise<void> {
+    ecrits.length = 0;
     recues.length = 0;
-    // Before the address poll sees the name.
-    history.replaceState(null, '', chat('kt_pause001'));
-    liste().insertAdjacentHTML('beforeend', rangee('buenas noches a todos', 5) + rangee('que buena partida', 6));
-    await attendre(60);
-    const lues = (): string[] => recues.filter((x) => x.startsWith('r:'));
-    expect(lues()).toEqual([]);
+    salles.length = 0;
+    pageAutour('/watch?v=kt_suivant1');
+    dispatchEvent(new PopStateEvent('popstate'));
+    liste().insertAdjacentHTML('beforeend', rangee('que buena partida', 8));
+    await attendre(600);
+  }
+  async function ouvrir(): Promise<void> {
+    page(SANS_NOM);
+    pageAutour('/@quelquun/live');
+    await injecter('n');
+    await vi.waitFor(() => expect(document.querySelector('#kt-floating-bar')).not.toBeNull());
+  }
+
+  it('keeps a pause to itself', async () => {
+    await ouvrir();
+    barre.onToggle(false);
+    expect(ecrits).toEqual([{ pausedChannels: ['live'] }]);
+    enPause = ['live'];
+    annoncer(reglages());
+    await cliquerAilleurs();
+    expect(ecrits, 'nothing is written for the next live').toEqual([]);
+    expect(lues(), 'the old chat stays paused').toEqual([]);
 
     enPause = [];
     annoncer(reglages());
     await attendre(60);
-    expect(lues()).toEqual(['r:buenas noches a todos', 'r:que buena partida']);
+    expect(lues()).toEqual(['n:que buena partida']);
+    expect(salles).toEqual(['n:live']);
   });
 
-  it('stays started when it was started before the name, and leaves nothing under the shared key', async () => {
+  it('keeps a manual start to itself', async () => {
     demarrage = 'manual';
-    page(SANS_NOM);
-    await injecter('s');
+    await ouvrir();
     ecoute({ type: 'start.set' }, {}, () => undefined);
-    await attendre(60);
-    aller(chat('kt_manuel03'));
-    recues.length = 0;
-    liste().insertAdjacentHTML('beforeend', rangee('que buena partida', 8));
-    await attendre(60);
-    expect(recues.filter((x) => x.startsWith('s:'))).toEqual(['s:que buena partida']);
-    expect(JSON.parse(sessionStorage.getItem('kt-started-channels')!)).toEqual(['kt_manuel03']);
+    await cliquerAilleurs();
+    expect(JSON.parse(sessionStorage.getItem('kt-started-channels')!)).toEqual(['live']);
+    expect(ecrits).toEqual([]);
+    expect(lues()).toEqual(['n:que buena partida']);
+    expect(salles).toEqual(['n:live']);
   });
 
-  it('reads every line on screen when it is started after the name came', async () => {
-    demarrage = 'manual';
-    page(SANS_NOM);
-    await injecter('t');
-    aller(chat('kt_manuel04'));
-    liste().insertAdjacentHTML('beforeend', rangee('que buena partida', 8));
-    await attendre(60);
-    const lues = (): string[] => recues.filter((x) => x.startsWith('t:'));
-    expect(lues()).toEqual([]);
-    ecoute({ type: 'start.set' }, {}, () => undefined);
-    await attendre(60);
-    expect(lues()).toEqual(['t:hola amigo que tal', 't:que buena partida']);
-  });
-
-  it('stays paused, and in the language picked, when both were chosen before the name', async () => {
-    page(SANS_NOM);
-    await injecter('u');
-    await vi.waitFor(() => expect(document.querySelector('#kt-floating-bar')).not.toBeNull());
-    barre.onToggle(false);
+  it('keeps the language picked to itself', async () => {
+    await ouvrir();
     barre.onTargetLang('de');
-    ecrits.length = 0;
-    aller(chat('kt_actif001'));
-    expect(ecrits).toEqual([{ pausedChannels: ['kt_actif001'], channelLangs: { kt_actif001: 'de' } }]);
-    recues.length = 0;
-    liste().insertAdjacentHTML('beforeend', rangee('que buena partida', 8));
-    await attendre(60);
-    expect(recues.filter((x) => x.startsWith('u:'))).toEqual([]);
+    expect(ecrits).toMatchObject([{ channelLangs: { live: 'de' } }]);
+    await cliquerAilleurs();
+    expect(ecrits).toEqual([]);
+    expect(lues()).toEqual(['n:que buena partida']);
+    expect(salles).toEqual(['n:live']);
+  });
+
+  it('is not renamed by an address that changes while the settings are still loading', async () => {
+    page(SANS_NOM);
+    pageAutour('/@quelquun/live');
+    let repondre!: () => void;
+    avantReglages = new Promise((ok) => (repondre = ok));
+    await injecter('w');
+    pageAutour('/watch?v=kt_suivant1');
+    repondre();
+    await vi.waitFor(() => expect(recues).toContain('w:hola amigo que tal'));
+    expect(salles.filter((x) => x.startsWith('w:'))).toEqual(['w:live']);
   });
 });
 
