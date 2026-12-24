@@ -71,6 +71,9 @@ export const COMPOSE_SELECTORS = ['yt-live-chat-text-input-field-renderer #input
 /** The row of the message box (avatar, field, emoji button), where the language chip sits. */
 export const ACTION_BAR_SELECTOR = 'yt-live-chat-message-input-renderer #top';
 
+/** The shared key of a chat whose address names no live, for good or for a moment. */
+export const UNNAMED_LIVE = 'live';
+
 const VIDEO_ID = /^[\w-]{11}$/;
 
 /**
@@ -90,7 +93,7 @@ export function channelFromUrl(href: string): string | undefined {
   const v = url.searchParams.get('v') ?? '';
   if (parts[0] === 'watch' && VIDEO_ID.test(v)) return v;
   if (parts[0] === 'live' && parts[1] && VIDEO_ID.test(parts[1])) return parts[1];
-  if (parts[0] === 'live_chat' || parts[0] === 'live_chat_replay') return VIDEO_ID.test(v) ? v : 'live';
+  if (parts[0] === 'live_chat' || parts[0] === 'live_chat_replay') return VIDEO_ID.test(v) ? v : UNNAMED_LIVE;
   return undefined;
 }
 

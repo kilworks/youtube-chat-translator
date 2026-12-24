@@ -233,7 +233,7 @@ describe('going from a translated live to a paused one that reuses the lines', (
     recues.length = 0;
     aller('kt_actif001');
     await attendre(60);
-    expect(recues.filter((x) => x.startsWith('aa:'))).toContain('aa:hola amigo que tal');
+    expect(recues.filter((x) => x.startsWith('aa:'))).toEqual(['aa:hola amigo que tal', 'aa:que buena partida']);
   });
 
   it('gives the paused live, once resumed, what it wrote into those lines in a hidden tab', async () => {
@@ -328,6 +328,158 @@ describe('a line that reached a paused live just before it was left', () => {
     liste().innerHTML = rangee('bonsoir tout le monde', 9);
     await attendre(600);
     expect(recues.filter((x) => x.startsWith('z:'))).toEqual(['z:bonsoir tout le monde']);
+  });
+});
+
+describe('a live whose tab was hidden when its last lines came', () => {
+  it('does not give them to the paused one opened next', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_actif001'));
+    await injecter('ee');
+    const cache = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    // Every line the live had marked is gone: only the ones nobody read are left.
+    liste().innerHTML = rangee('buenas noches a todos', 7);
+    await attendre(20);
+    aller('kt_pause001');
+    await attendre(20);
+    cache.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    recues.length = 0;
+    enPause = [];
+    annoncer(reglages());
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('ee:'))).toEqual([]);
+  });
+
+  it('reads them once the tab is shown again on the same live', async () => {
+    page(chat('kt_actif001'));
+    await injecter('ff');
+    recues.length = 0;
+    const cache = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    liste().insertAdjacentHTML('beforeend', rangee('buenas noches a todos', 7));
+    await attendre(20);
+    cache.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('ff:'))).toContain('ff:buenas noches a todos');
+  });
+});
+
+describe('a row that held a line of a paused live', () => {
+  it('is read when the new live writes the same words in it later', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_pause001'));
+    await injecter('gg');
+    aller('kt_actif001');
+    await attendre(60);
+    const mots = liste().querySelector('#message')!;
+    for (const texte of ['que buena partida', 'hola amigo que tal']) {
+      mots.textContent = texte;
+      await attendre(20);
+    }
+    expect(recues.filter((x) => x.startsWith('gg:'))).toEqual(['gg:que buena partida', 'gg:hola amigo que tal']);
+  });
+});
+
+describe('an address that stops naming the live for a moment', () => {
+  it('reads the lines that came meanwhile once it names it again', async () => {
+    demarrage = 'manual';
+    page(chat('kt_manuel02'));
+    await injecter('hh');
+    ecoute({ type: 'start.set' }, {}, () => undefined);
+    await attendre(60);
+    recues.length = 0;
+    history.replaceState(null, '', '/live_chat?continuation=xyz');
+    dispatchEvent(new PopStateEvent('popstate'));
+    liste().insertAdjacentHTML('beforeend', rangee('que buena partida', 8));
+    await attendre(60);
+    aller('kt_manuel02');
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('hh:'))).toContain('hh:que buena partida');
+  });
+});
+
+describe('an address that names no live between two lives', () => {
+  const sansNom = (): void => {
+    history.replaceState(null, '', '/live_chat?continuation=xyz');
+    dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  it('does not give the lines of the first to the paused second', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_actif001'));
+    await injecter('ii');
+    sansNom();
+    aller('kt_pause001');
+    await attendre(20);
+    recues.length = 0;
+    enPause = [];
+    annoncer(reglages());
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('ii:'))).toEqual([]);
+  });
+
+  it('still keeps an unnamed chat that was not started out of the live named next', async () => {
+    demarrage = 'manual';
+    sessionStorage.clear();
+    page('/live_chat?continuation=xyz');
+    await injecter('jj');
+    demarrage = defaultSettings().startMode;
+    aller('kt_actif001');
+    annoncer(reglages());
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('jj:'))).toEqual([]);
+  });
+
+  it('reads the lines a hidden tab received when it is shown without the name', async () => {
+    page(chat('kt_actif001'));
+    await injecter('kk');
+    const cache = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    liste().insertAdjacentHTML('beforeend', rangee('buenas noches a todos', 7));
+    await attendre(20);
+    sansNom();
+    cache.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('kk:'))).toContain('kk:buenas noches a todos');
+  });
+});
+
+describe('a paused live drawn into the rows one at a time', () => {
+  it('gives its first line once resumed, though the old chat was still around it', async () => {
+    enPause = ['kt_pause001'];
+    page(chat('kt_actif001'));
+    liste().insertAdjacentHTML('beforeend', rangee('buenas noches a todos', 7));
+    await injecter('ll');
+    history.replaceState(null, '', chat('kt_pause001'));
+    liste().querySelector('#message')!.textContent = 'que buena partida';
+    await attendre(20);
+    recues.length = 0;
+    enPause = [];
+    annoncer(reglages());
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('ll:'))).toEqual(['ll:que buena partida']);
+  });
+});
+
+describe('a tab hidden between the change of address and the poll', () => {
+  it('still knows the lines of the live before as its own', async () => {
+    page(chat('kt_actif001'));
+    await injecter('mm');
+    const cache = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    history.replaceState(null, '', chat('kt_actif002'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await attendre(600);
+    aller('kt_actif001');
+    cache.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    recues.length = 0;
+    annoncer({ ...reglages(), displayStyle: 'inline' });
+    await attendre(60);
+    expect(recues.filter((x) => x.startsWith('mm:'))).toContain('mm:hola amigo que tal');
   });
 });
 

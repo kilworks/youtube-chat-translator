@@ -22,7 +22,7 @@ import {
   updateLocalChip,
   type LocalChipState,
 } from './injector';
-import { ChatObserver, INSTANCE, holdsMarkedMessage } from './observer';
+import { ChatObserver, INSTANCE, holdsMarkedMessage, type DomMessage } from './observer';
 import { mountMetricsBridge } from './metricsBridge';
 import { ComposeController } from './compose';
 import { setUsageEnabled } from './usage';
@@ -43,7 +43,7 @@ import {
 import { channelLanguage } from './youtubeRoom';
 import { LANG_BLOCKED_ASK, START_ASK, START_SET } from './filters';
 import { localEngine } from './localEngine';
-import { currentChannel, isChatDocument, logPlatform, refresh7TV, ROW_SELECTOR } from './platform';
+import { currentChannel, isChatDocument, logPlatform, refresh7TV, ROW_SELECTOR, UNNAMED_LIVE } from './platform';
 import { resolveBrowserLang, withFavorite } from '~/shared/languages';
 import { memoriserLangueChaine, vueDeChaine } from '~/shared/channelLang';
 import { readStarted, setStarted } from '~/shared/startedChannels';
@@ -153,6 +153,8 @@ async function main(): Promise<void> {
   }
 
   let currentSlug: string | undefined;
+  /** The live the lines on screen belong to: the last one named, when the address stops naming it for a moment. */
+  let owner: string | undefined;
   /** Rows on screen while their channel was off, and the message they held: the site reuses rows for other lines. */
   const offRows = new WeakMap<Element, { slug: string; line: string }>();
   /** Author and message, without what we add to the row: it comes and goes. */
@@ -164,7 +166,7 @@ async function main(): Promise<void> {
   }
 
   /**
-   * Follows the chat of a channel that is off, hidden tab included: each line is noted as it comes,
+   * Follows a chat nobody reads (its channel is off, or the tab is hidden and paused): each line is noted as it comes,
    * under the address of that moment. The address changes before the page does, so a line drawn after
    * it is the next channel's, even though the route poll has not seen the change yet.
    */
@@ -183,7 +185,7 @@ async function main(): Promise<void> {
     for (const row of rows) {
       // An answer for the channel just left, landing on a line already handed back.
       if (!row.hasAttribute('data-kt-id')) removeAllArtifacts(pickInjectionTarget(row));
-      noteOffRow(row, currentSlug);
+      if (owner) noteOffRow(row, owner);
     }
   });
   function watchOffRows(slug: string): void {
@@ -194,12 +196,17 @@ async function main(): Promise<void> {
   /**
    * A channel that is off was reached from `left`: the site may write its messages into the rows on
    * screen, and nothing would take our translation of the old ones away. A row that already holds
-   * another message than the one it was marked for is the new channel's, and so is `arrived`.
+   * another message than the one it was marked for is the new channel's. So is `arrived`, unless it is
+   * a new row with the old chat still around it: a late line of that one, as are the unread ones.
    */
-  function handBackRows(left: string | undefined, arrived?: Element): void {
-    for (const row of findAllRows(document)) {
-      if (!row.hasAttribute('data-kt-id')) continue;
-      if (left && row !== arrived && holdsMarkedMessage(row)) noteOffRow(row, left);
+  function handBackRows(left: string | undefined, arrived?: DomMessage): void {
+    const rows = findAllRows(document);
+    const old = new Set(left ? rows.filter((row) => row !== arrived?.rowElement && holdsMarkedMessage(row)) : []);
+    const late = arrived !== undefined && !arrived.reused && old.size > 0;
+    for (const row of rows) {
+      const marked = row.hasAttribute('data-kt-id');
+      if (left && (old.has(row) || (late && (row === arrived?.rowElement || !marked)))) noteOffRow(row, left);
+      if (!marked) continue;
       const target = pickInjectionTarget(row);
       removeAllArtifacts(target);
       markSkipped(target, '');
@@ -270,7 +277,7 @@ async function main(): Promise<void> {
     // pause : la ligne est marquee avant d'arriver ici, donc la remise a zero du
     // sondage ne la reprenait jamais. Rattraper la route d'abord.
     if (currentChannel() !== currentSlug) {
-      attachForRoute(false, msg.rowElement);
+      attachForRoute(false, msg);
       // The channel just reached is off: hand its line back unread, for when it is resumed.
       if (!vueLocale().enabled) {
         msg.rowElement.removeAttribute('data-kt-id');
@@ -280,7 +287,9 @@ async function main(): Promise<void> {
     // The address changes before the page does, so the chat of a channel that was off can still be
     // on screen under the new one. Left unread, not marked: it is there to read if that channel comes back.
     const off = offRows.get(msg.rowElement);
-    if (off && off.slug !== currentSlug && off.line === lineOf(msg.rowElement)) {
+    if (off && off.line !== lineOf(msg.rowElement)) offRows.delete(msg.rowElement);
+    // Without a name in the address, the lines of the live before it are read if that one is on.
+    else if (off && off.slug !== (owner && vueLocale(settings, owner).enabled ? owner : currentSlug)) {
       msg.rowElement.removeAttribute('data-kt-id');
       return;
     }
@@ -439,17 +448,19 @@ async function main(): Promise<void> {
    * la chaine courante de pause. Sans lui, la sortie anticipee sur
    * `slug === currentSlug` avalait la reprise.
    *
-   * `arrived`: the row whose line, delivered under the new address, brought us here.
+   * `arrived`: the line, delivered under the new address, that brought us here.
    */
-  function attachForRoute(force = false, arrived?: Element): void {
+  function attachForRoute(force = false, arrived?: DomMessage): void {
     const slug = currentChannel();
     if (slug === currentSlug && !force) return;
     // The language allowlist's count belongs to the channel it was seen on.
     // Reset on the route itself: waiting for the next line kept the old count
     // on a page with no chat, or on a quiet channel, for as long as it lasted.
     if (slug !== currentSlug) pipeline.resetLangBlocked(slug ?? '');
-    const left = currentSlug;
+    const left = owner;
+    const moved = slug !== currentSlug;
     currentSlug = slug;
+    if (slug !== UNNAMED_LIVE || !owner) owner = slug;
     offWatch.disconnect();
     log.debug('route change, channel slug:', slug);
 
@@ -477,10 +488,15 @@ async function main(): Promise<void> {
     if (vue.enabled) {
       observer.reset();
       observer.start();
+      // It waits for the tab to be shown: until then the lines are only noted.
+      if (document.hidden && settings.pauseWhenHidden) {
+        if (moved && left) for (const row of findAllRows(document)) if (holdsMarkedMessage(row)) noteOffRow(row, left);
+        watchOffRows(owner ?? slug);
+      }
     } else {
       observer.stop();
-      if (slug !== left) handBackRows(left, arrived);
-      watchOffRows(slug);
+      if (moved) handBackRows(left, arrived);
+      watchOffRows(owner ?? slug);
     }
     pipeline.reapplyBlocked();
     mountBar();
@@ -595,9 +611,12 @@ async function main(): Promise<void> {
         if (vueLocale().enabled && settings.pauseWhenHidden) {
           observer.stop();
           stoppedWhileHidden = true;
+          // Another channel may be opened before the tab is shown: these lines are not its own.
+          if (owner && currentChannel() === currentSlug) watchOffRows(owner);
         }
         return;
       }
+      if (vueLocale().enabled) offWatch.disconnect();
       if (stoppedWhileHidden) {
         stoppedWhileHidden = false;
         // Whatever the settings say now: it was this handler that stopped it.
@@ -734,7 +753,7 @@ async function main(): Promise<void> {
     if (!vue.enabled && wasEnabled) {
       observer.stop();
       // Under another address already, the lines may be the next channel's: the route poll takes over.
-      if (currentSlug && currentChannel() === currentSlug) watchOffRows(currentSlug);
+      if (owner && currentChannel() === currentSlug) watchOffRows(owner);
     }
     if (next.showFloatingBar) mountBar();
     else unmountFloatingBar();
