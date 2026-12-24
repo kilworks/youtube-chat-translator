@@ -269,4 +269,6 @@ export const nl: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Er is geen YouTube-tabblad open. Open een livestream, laat de chat lopen en lees dan opnieuw.",
   "one video ID per line (from its address, after v=)": "één video-ID per regel (uit het adres, na v=)",
   "Cyan": "Cyaan",
+  "Not started on this channel": "Nog niet gestart op dit kanaal",
+  "Start": "Starten",
 };

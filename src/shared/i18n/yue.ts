@@ -296,4 +296,6 @@ export const yue: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "未有打開 YouTube 分頁。打開一個直播，等聊天室跑一陣，然後再讀一次。",
   "one video ID per line (from its address, after v=)": "每行一個影片 ID（網址入面 v= 後面嗰段）",
   "Cyan": "青色",
+  "Not started on this channel": "呢個頻道仲未開始",
+  "Start": "開始",
 };

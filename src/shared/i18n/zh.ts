@@ -296,4 +296,6 @@ export const zh: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "没有打开的 YouTube 标签页。打开一个直播，让聊天室跑一会，再重新读取。",
   "one video ID per line (from its address, after v=)": "每行一个视频 ID（网址中 v= 之后的部分）",
   "Cyan": "青色",
+  "Not started on this channel": "此频道尚未开始",
+  "Start": "开始",
 };

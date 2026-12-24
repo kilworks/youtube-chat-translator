@@ -163,11 +163,15 @@ async function handleTranslate(req: TranslationRequest): Promise<TranslationOutc
     }
   }
 
-  // Taken first and for every request, a missing channel included: the per-channel bucket below is
-  // the fair share, this one is the ceiling a hostile page cannot rotate around.
+  // The global bucket takes every line that gets this far, a missing channel included: the
+  // per-channel bucket is the fair share, this one is the ceiling a hostile page cannot rotate
+  // around. Second, so the lines one loud channel is refused do not use up the other tabs' share.
   // The channel's own budget counts requests, as its label says: a line that leaves with a
   // group already filling is free. Counted per line, a busy chat lost one line in five.
-  if (!globalBucket.tryTake() || (req.channel && !coalescer.joins(key, req.targetLang) && !bucketFor(req.channel).tryTake())) {
+  if (
+    (req.channel && !coalescer.joins(key, req.targetLang, req.sourceLangHint) && !bucketFor(req.channel).tryTake()) ||
+    !globalBucket.tryTake()
+  ) {
     // Compte le refus : sans lui, le reglage qui plafonne ce seau ne peut pas
     // dire s'il a deja servi a quelque chose, et le lecteur regle un nombre a
     // l'aveugle.

@@ -269,4 +269,6 @@ export const sl: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Noben zavihek YouTube ni odprt. Odpri prenos v živo, pusti, da klepet teče, nato preberi znova.",
   "one video ID per line (from its address, after v=)": "en ID videa v vrstici (iz njegovega naslova, za v=)",
   "Cyan": "Cian",
+  "Not started on this channel": "Na tem kanalu še ni zagnano",
+  "Start": "Zaženi",
 };

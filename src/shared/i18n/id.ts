@@ -269,4 +269,6 @@ export const id: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Tidak ada tab YouTube yang terbuka. Buka siaran langsung, biarkan obrolan berjalan, lalu baca lagi.",
   "one video ID per line (from its address, after v=)": "satu ID video per baris (dari alamatnya, setelah v=)",
   "Cyan": "Sian",
+  "Not started on this channel": "Belum dimulai di channel ini",
+  "Start": "Mulai",
 };

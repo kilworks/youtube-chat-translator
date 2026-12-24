@@ -269,4 +269,6 @@ export const fa: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "هیچ زبانه YouTube باز نیست. یک پخش زنده باز کن، بگذار گفت‌وگو جریان پیدا کند، سپس دوباره بخوان.",
   "one video ID per line (from its address, after v=)": "یک شناسه ویدیو در هر خط (از نشانی آن، پس از v=)",
   "Cyan": "فیروزه‌ای",
+  "Not started on this channel": "در این کانال هنوز شروع نشده",
+  "Start": "شروع",
 };

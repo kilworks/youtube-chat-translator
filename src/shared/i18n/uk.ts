@@ -269,4 +269,6 @@ export const uk: Record<string, string> = {
   "No YouTube tab is open. Open a live, let the chat run, then read again.": "Немає відкритої вкладки YouTube. Відкрийте трансляцію, дайте чату попрацювати, потім прочитайте знову.",
   "one video ID per line (from its address, after v=)": "один ID відео на рядок (з його адреси, після v=)",
   "Cyan": "Бірюзовий",
+  "Not started on this channel": "Ще не запущено на цьому каналі",
+  "Start": "Запустити",
 };

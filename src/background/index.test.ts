@@ -231,6 +231,21 @@ describe('storage is closed to content scripts', () => {
     expect([...new Set(codes)]).toContain('channel_budget');
   }, 20_000);
 
+  // The ceiling was charged before the channel's own budget: the lines one loud channel
+  // was refused still used it up, and every other tab went untranslated with it.
+  it('does not let the refused lines of one channel use up the ceiling of the others', async () => {
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { perChannelBudgetPerMin: 10 } }, {});
+    await settle();
+    const tr = async (channel: string, targetLang: string) =>
+      JSON.stringify(await ask({ type: 'translate', payload: { messageId: 'm', text: 'hello there', targetLang, channel, noCache: true } } as RuntimeMessage, YOUTUBE_TAB));
+    // Ten languages spend the channel's ten requests, then 50 lines in an eleventh are refused.
+    const loud = await Promise.all(
+      ['fr', 'es', 'de', 'it', 'pl', 'pt', 'nl', 'sv', 'da', 'fi', ...Array<string>(50).fill('cs')].map((l) => tr('loud', l)),
+    );
+    expect(loud.filter((o) => o.includes('channel_budget'))).toHaveLength(50);
+    expect(await tr('calm', 'fr')).not.toContain('channel_budget');
+  });
+
   // R-08: optional fields of a translate request reached the providers unchecked.
   it('refuses a translate request whose optional fields are not what they should be', async () => {
     const { ask } = await loadWorker(stored, key);
