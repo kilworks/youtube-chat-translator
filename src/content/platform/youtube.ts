@@ -40,8 +40,11 @@ export const TEXT_SELECTOR = '#message, [data-a-target="chat-message-text"]';
  */
 export const NOTICE_TEXT = /^(?:said hi|a dit bonjour)$/;
 
-/** No deletion was seen during the recon of 2026-12-18. */
-export const DELETED_SELECTOR = ':not(*)';
+/**
+ * A message removed by a moderator. YouTube's own script (read 2026-12-24) keeps the row, hides its
+ * words behind a notice and sets this attribute on it.
+ */
+export const DELETED_SELECTOR = ':is(yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer)[is-deleted]';
 
 /** No attribute carries the author: the name is the text of `#author-name` (selectors.ts). */
 export const USERNAME_ATTRS = [] as const;
