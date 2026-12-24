@@ -43,7 +43,11 @@ describe('handle rule', () => {
     expect(handleIn('@ab--cd')).toBe('ab');
     expect(handleIn('merci @viewer-one.')).toBe('viewer-one');
     expect(handleIn('merci @viewer-one- ok')).toBe('viewer-one');
-    expect(handleIn('@bob_ ok')).toBe('bob');
+  });
+
+  it('reads `_` like a letter: doubled or last, it belongs to the handle', () => {
+    expect(handleIn('@bob__x hi')).toBe('bob__x');
+    expect(handleIn('@bob_ ok')).toBe('bob_');
   });
 
   it('needs two characters', () => {
