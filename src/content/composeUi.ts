@@ -9,7 +9,7 @@
  */
 import { getLang } from '~/shared/languages';
 import { flagEl } from '~/shared/flags';
-import { computePanelGeom } from './composeLogic';
+import { computePanelGeom, emotesEnNoms } from './composeLogic';
 import { send } from '~/shared/messages';
 import { showToast } from './injector';
 import { msg } from './msg';
@@ -44,6 +44,21 @@ export function readComposerText(el: HTMLElement): string {
   return readEditable(el).replace(/[\u200B\uFEFF]/g, '');
 }
 
+/** Read in YouTube's own script (2026-12-24): only a custom emoji carries this, a standard one is its character in `alt`. */
+const CUSTOM_EMOJI = 'img[data-emoji-id]';
+/** The channel that owns the emoji YouTube offers everywhere. */
+const YOUTUBE_EMOJI_OWNER = 'UCkszU2WH9gy1mb0dV-11UJg/';
+
+/**
+ * What YouTube turns back into the emoji when it is pasted. The image holds the bare name: a
+ * channel's emoji is typed `:_name:`, YouTube's own `:name:` (seen in live chat data, 2026-12-24).
+ */
+function shortcut(img: HTMLImageElement): string {
+  const name = img.alt.replace(/[\]\s]+/g, '-') || 'emoji';
+  if (name.startsWith(':')) return name;
+  return img.dataset.emojiId?.startsWith(YOUTUBE_EMOJI_OWNER) ? `:${name}:` : `:_${name}:`;
+}
+
 function readEditable(el: HTMLElement): string {
   // innerText preserves line breaks for multi-line messages; textContent collapses them.
   // innerText puts a blank line between an editor's blocks: one line per block,
@@ -53,6 +68,9 @@ function readEditable(el: HTMLElement): string {
   // back would drop it. On Twitch an emote IS its name, so the name is spelled out.
   // A detached clone has no layout, so innerText is gone: the editor's blocks are the lines.
   const clone = el.cloneNode(true) as HTMLElement;
+  // A custom emoji (a channel's, or YouTube's own) has a name made of words ("hand-pink-waving"),
+  // which the engine would translate: spelled as markup that motsPourMoteur keeps out.
+  clone.querySelectorAll<HTMLImageElement>(CUSTOM_EMOJI).forEach((img, i) => img.replaceWith(`[emote:${i}:${shortcut(img)}]`));
   for (const img of clone.querySelectorAll<HTMLImageElement>('img[alt]')) img.replaceWith(img.alt);
   const lines = clone.querySelectorAll(':scope > [data-slate-node="element"], :scope > p');
   return lines.length ? [...lines].map((p) => p.textContent ?? '').join('\n') : (clone.textContent ?? '');
@@ -231,8 +249,8 @@ export function updateComposePreview(state: ComposeUiState): void {
       if (textEl.textContent) ui.reposition();
       return;
     case 'ready':
-      // Emotes read as their name, not as Kick's [emote:id:name] markup.
-      textEl.textContent = state.text.replace(/\[emote:\d+:([^\]\s]+)\]/g, '$1');
+      // Emotes read as their name, not as the [emote:n:name] markup.
+      textEl.textContent = emotesEnNoms(state.text);
       if (panel.dataset.state === 'hidden') noteHintShown();
       panel.dataset.state = 'ready';
       ui.reposition();
@@ -446,7 +464,7 @@ export function insertIntoComposer(el: HTMLElement, text: string, mode: 'insert'
           if (readComposerText(el).trim() !== text.trim()) copyAndToast(text);
           return;
         }
-        if (!written) replaceAll(el, text);
+        if (!written) replaceAll(el, emotesEnNoms(text));
         rescueIfLost(el, before, text);
       });
   } catch {
@@ -508,7 +526,8 @@ function setNativeValue(el: HTMLTextAreaElement | HTMLInputElement, value: strin
   else el.value = value;
 }
 
-function copyAndToast(text: string): void {
+function copyAndToast(translation: string): void {
+  const text = emotesEnNoms(translation);
   // Refused: the words themselves, they are in no other place by now.
   void (async () => navigator.clipboard.writeText(text))().then(
     () => showToast(msg('toastCopied', 'Translation copied. Paste it with Ctrl+V.')),

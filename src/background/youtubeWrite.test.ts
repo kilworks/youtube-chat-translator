@@ -34,6 +34,52 @@ describe('writing into the YouTube message box', () => {
     expect(exec).not.toHaveBeenCalled();
   });
 
+  const withEmoji = (html: string): HTMLElement => {
+    document.body.innerHTML = `<div contenteditable="true" data-kt-composer>${html}</div>`;
+    const value = (cmd: string, _ui?: boolean, text = ''): boolean => {
+      const range = window.getSelection()!.getRangeAt(0);
+      // As in Chromium: nothing visible selected, 'delete' is a Backspace.
+      if (cmd === 'delete' && !range.toString().trim()) range.startContainer.childNodes[range.startOffset - 1]?.remove();
+      range.deleteContents();
+      if (cmd === 'insertText') range.insertNode(document.createTextNode(text));
+      return true;
+    };
+    Object.defineProperty(document, 'execCommand', { value, configurable: true });
+    return document.querySelector<HTMLElement>('[data-kt-composer]')!;
+  };
+  const drawn = (el: HTMLElement): string => [...el.childNodes].map((n) => (n instanceof HTMLImageElement ? `<${n.alt}>` : n.textContent)).join('');
+
+  it('replaces the words around the custom emoji and leaves their images in the box', () => {
+    const box = withEmoji('<img alt="wave" data-emoji-id="UC/a">hola <img alt="heart" data-emoji-id="UC/b"> amigos');
+    const images = [...box.querySelectorAll('img')];
+    expect(writeToYouTubeComposer('[emote:0::_wave:] hello friends [emote:1::_heart:]', 'hola  amigos')).toBe(true);
+    expect(drawn(box)).toBe('<wave> hello friends <heart>');
+    expect([...box.querySelectorAll('img')]).toEqual(images);
+  });
+
+  it('leaves the box alone when an emoji was added or removed since', () => {
+    const box = withEmoji('hola <img alt="heart" data-emoji-id="UC/b">');
+    expect(writeToYouTubeComposer('hello', 'hola ')).toBe(false);
+    expect(drawn(box)).toBe('hola <heart>');
+  });
+
+  it.each(['', ' '])('keeps the last emoji when only "%s" follows it', (after) => {
+    const box = withEmoji('hola <img alt="heart" data-emoji-id="UC/b">');
+    box.append(document.createTextNode(after));
+    expect(writeToYouTubeComposer('hello [emote:0::_heart:]', `hola ${after}`)).toBe(true);
+    expect(drawn(box).trim()).toBe('hello <heart>');
+  });
+
+  it.each([
+    'hola <span id="overflow-text">mundo <img alt="heart" data-emoji-id="UC/b"></span>',
+    'hola <img alt="heart" data-emoji-id="UC/b"><span id="overflow-text">mundo </span>',
+  ])('leaves a box with emoji alone past the length limit: %s', (html) => {
+    const box = withEmoji(html);
+    const before = box.innerHTML;
+    expect(writeToYouTubeComposer('hello world [emote:0::_heart:]', 'hola mundo ')).toBe(false);
+    expect(box.innerHTML).toBe(before);
+  });
+
   it('answers false without throwing when the page has no message box', () => {
     document.body.innerHTML = '<div class="Iz6UoXRy">需先登录，才能开始聊天</div>';
     expect(writeToYouTubeComposer('hello', '')).toBe(false);
