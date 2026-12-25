@@ -36,24 +36,36 @@ interface Props {
  * pas une valeur locale, et le rafraichir en continu depenserait du quota pour
  * mesurer du quota.
  */
-function DeeplQuota({ configured }: { configured: boolean }) {
+function DeeplQuota({ apiKey, plan }: { apiKey: string; plan: Settings['deeplPlan'] }) {
   const t = useT();
+  const configured = apiKey !== '';
   const [usage, setUsage] = useState<{ count: number; limit: number } | undefined>(undefined);
 
   useEffect(() => {
+    // Another key is another account: its numbers replace these ones, or nothing does.
+    setUsage(undefined);
     if (!configured) return;
-    void (async () => {
-      const res = await send({ type: 'deepl.usage' });
-      if (res.type === 'deepl.usage' && res.payload.configured) setUsage(res.payload);
-    })().catch(() => undefined);
-  }, [configured]);
+    let stale = false;
+    // The key is saved letter by letter: ask DeepL once the typing stops.
+    const timer = setTimeout(() => {
+      void (async () => {
+        const res = await send({ type: 'deepl.usage' });
+        if (!stale && res.type === 'deepl.usage' && res.payload.configured) setUsage(res.payload);
+      })().catch(() => undefined);
+    }, 600);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [configured, apiKey, plan]);
 
   if (!configured) {
     return <p class="kt-hint">{t('No key yet, so DeepL is skipped and the chain moves on.')}</p>;
   }
-  if (usage === undefined) return null;
+  // No limit means DeepL did not say (a wrong key or plan, no network): "0 / 0" is not an answer.
+  if (usage === undefined || usage.limit <= 0) return null;
 
-  const pct = usage.limit > 0 ? Math.round((usage.count / usage.limit) * 100) : 0;
+  const pct = Math.round((usage.count / usage.limit) * 100);
   return (
     <div role="status">
       <div class="mb-1 flex items-baseline justify-between text-[12px]">
@@ -250,7 +262,7 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
       <section class="kt-card space-y-3">
         <h2 class="kt-section">DeepL</h2>
         {/* Quota lives next to the key and plan so the reader sees remaining allowance where they configure it. */}
-        <DeeplQuota configured={hasKey} />
+        <DeeplQuota apiKey={settings.deeplApiKey} plan={settings.deeplPlan} />
         <div class="kt-row">
           <label class="kt-label" for={keyId}>{t('API key')}</label>
           <div class="flex items-center gap-2">

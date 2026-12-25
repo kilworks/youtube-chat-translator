@@ -454,3 +454,17 @@ describe('a line the phrase table answers', () => {
     expect(await tr('bravo', { sourceLangHint: 'it' })).toMatchObject({ detectedLang: 'it' });
   });
 });
+
+describe('the DeepL allowance', () => {
+  // Kept 30 s to spare DeepL, whatever the key: the second account showed the first one's numbers.
+  it('is asked again when the key changes', async () => {
+    const { ask } = await loadWorker({}, { [STORAGE_KEY_DEEPL_KEY]: 'first:fx' });
+    vi.stubGlobal('fetch', async (_url: string, init: { headers: { Authorization: string } }) => ({
+      ok: true,
+      json: async () => ({ character_count: init.headers.Authorization.includes('first') ? 1 : 2, character_limit: 500_000 }),
+    }));
+    expect(await ask({ type: 'deepl.usage' }, OPTIONS_PAGE)).toMatchObject({ payload: { count: 1 } });
+    await ask({ type: 'settings.set', payload: { deeplApiKey: 'second:fx' } }, OPTIONS_PAGE);
+    expect(await ask({ type: 'deepl.usage' }, OPTIONS_PAGE)).toMatchObject({ payload: { count: 2 } });
+  });
+});

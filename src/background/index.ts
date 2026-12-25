@@ -203,12 +203,14 @@ interface DeeplUsage {
   count: number;
   limit: number;
 }
-let deeplUsageCache: { at: number; value: DeeplUsage } | undefined;
+/** `account`: the key and plan that were asked about, so another key never shows this one's numbers. */
+let deeplUsageCache: { at: number; account: string; value: DeeplUsage } | undefined;
 
 async function fetchDeeplUsage(): Promise<DeeplUsage> {
   if (!settings.deeplApiKey) return { configured: false, count: 0, limit: 0 };
   // Throttle: DeepL counts usage calls lightly, but no need to hammer.
-  if (deeplUsageCache && Date.now() - deeplUsageCache.at < 30_000) {
+  const account = `${settings.deeplPlan}:${settings.deeplApiKey}`;
+  if (deeplUsageCache?.account === account && Date.now() - deeplUsageCache.at < 30_000) {
     return deeplUsageCache.value;
   }
   const url = settings.deeplPlan === 'pro' ? DEEPL_USAGE_PRO : DEEPL_USAGE_FREE;
@@ -223,7 +225,7 @@ async function fetchDeeplUsage(): Promise<DeeplUsage> {
       count: j.character_count ?? 0,
       limit: j.character_limit ?? 0,
     };
-    deeplUsageCache = { at: Date.now(), value };
+    deeplUsageCache = { at: Date.now(), account, value };
     return value;
   } catch {
     return { configured: true, count: 0, limit: 0 };
