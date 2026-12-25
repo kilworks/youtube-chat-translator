@@ -272,4 +272,8 @@ export const et: Record<string, string> = {
   "Not started on this channel": "Sellel kanalil veel käivitamata",
   "Start": "Käivita",
   "Keep messages deleted by a moderator": "Säilita moderaatori kustutatud sõnumid",
+  "Hide messages from blocked users": "Peida blokeeritud kasutajate sõnumid",
+  "Languages I already read": "Keeled, mida ma juba loen",
+  "Messages in these languages stay as they are. Everything else is translated.": "Nendes keeltes sõnumid jäävad nii, nagu on. Kõik muu tõlgitakse.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Tabab ka f1sh ja fiiish. Tärn lõpus tabab kõik samamoodi algavad sõnad: viewbot*",
 };

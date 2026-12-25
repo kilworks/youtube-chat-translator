@@ -272,4 +272,8 @@ export const ca: Record<string, string> = {
   "Not started on this channel": "Encara no iniciat en aquest canal",
   "Start": "Inicia",
   "Keep messages deleted by a moderator": "Conserva els missatges suprimits per un moderador",
+  "Hide messages from blocked users": "Amaga els missatges dels usuaris bloquejats",
+  "Languages I already read": "Idiomes que ja llegeixo",
+  "Messages in these languages stay as they are. Everything else is translated.": "Els missatges en aquests idiomes es queden com estan. Tota la resta es tradueix.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "També atrapa f1sh i fiiish. Un asterisc al final atrapa totes les paraules que comencen igual: viewbot*",
 };

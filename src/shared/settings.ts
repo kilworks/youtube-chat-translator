@@ -119,11 +119,15 @@ export const SettingsSchema = z.object({
   // Bots a room uses, by name: YouTube has no built-in list (shared/bots).
   extraBots: z.array(z.string()).default([]),
   blacklistUsers: z.array(z.string()).default([]),
+  // Their messages leave the chat, instead of only staying untranslated.
+  hideBlockedUsers: z.boolean().default(false),
   // A line containing one of these is hidden from chat, not just left untranslated.
   blockedKeywords: z.array(z.string()).default([]),
   blacklistChannels: z.array(z.string()).default([]),
   whitelistChannels: z.array(z.string()).default([]),
   sourceLangAllowlist: z.array(z.string()).default([]),
+  // Languages the reader already reads: left as they are, everything else is translated.
+  readLangs: z.array(z.string()).default([]),
 
   // User glossary: custom find→replace applied after translation.
   // Each entry: "source→replacement" (e.g. "草→lol", "kusa→lol").

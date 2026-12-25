@@ -376,6 +376,21 @@ describe('a kept line hidden for a blocked word', () => {
   });
 });
 
+describe('a kept line hidden for its author', () => {
+  it('gives its author to the filter, though a line marked in place shows no name', () => {
+    const k = new KeptLines();
+    k.setEnabled(true);
+    const { row, target } = line(document.body, 'hola amigos');
+    k.remember(row, target, 'hola amigos', 'ana');
+    k.keepHere(row, target);
+    expect(kept(target)[0]!.querySelector('.kt-kept-user')).toBeNull();
+    filterKept(document, (_, user) => user === 'ana');
+    expect(kept(target)[0]!.style.display).toBe('none');
+    filterKept(document, (_, user) => user === 'eve');
+    expect(kept(target)[0]!.style.display).toBe('');
+  });
+});
+
 describe('a line read again after a pause', () => {
   it('is known again, and keeps what hangs under it', () => {
     const k = new KeptLines();

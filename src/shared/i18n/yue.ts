@@ -299,4 +299,8 @@ export const yue: Record<string, string> = {
   "Not started on this channel": "呢個頻道仲未開始",
   "Start": "開始",
   "Keep messages deleted by a moderator": "保留版主刪除的訊息",
+  "Hide messages from blocked users": "隱藏已封鎖使用者嘅訊息",
+  "Languages I already read": "我本身識睇嘅語言",
+  "Messages in these languages stay as they are. Everything else is translated.": "呢啲語言嘅訊息會保持原樣，其餘全部翻譯。",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh 同 fiiish 都會計埋。喺尾加星號，開頭一樣嘅字全部都計：viewbot*",
 };

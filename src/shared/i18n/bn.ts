@@ -272,4 +272,8 @@ export const bn: Record<string, string> = {
   "Not started on this channel": "এই চ্যানেলে এখনও শুরু হয়নি",
   "Start": "শুরু করুন",
   "Keep messages deleted by a moderator": "মডারেটরের মুছে ফেলা বার্তা রাখুন",
+  "Hide messages from blocked users": "ব্লক করা ব্যবহারকারীদের মেসেজ লুকান",
+  "Languages I already read": "যেসব ভাষা আমি পড়তে পারি",
+  "Messages in these languages stay as they are. Everything else is translated.": "এই ভাষাগুলোর মেসেজ যেমন আছে তেমনই থাকে। বাকি সব অনুবাদ হয়।",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh ও fiiish-ও ধরা পড়ে। শেষে তারা চিহ্ন দিলে একইভাবে শুরু হওয়া সব শব্দ ধরা পড়ে: viewbot*",
 };

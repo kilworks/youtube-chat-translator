@@ -272,4 +272,8 @@ export const fa: Record<string, string> = {
   "Not started on this channel": "در این کانال هنوز شروع نشده",
   "Start": "شروع",
   "Keep messages deleted by a moderator": "نگه داشتن پیام‌هایی که ناظر حذف کرده است",
+  "Hide messages from blocked users": "پنهان کردن پیام‌های کاربران مسدود",
+  "Languages I already read": "زبان‌هایی که از قبل می‌خوانم",
+  "Messages in these languages stay as they are. Everything else is translated.": "پیام‌های این زبان‌ها همان‌طور که هستند می‌مانند. بقیه ترجمه می‌شوند.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh و fiiish را هم می‌گیرد. ستاره در انتها هر کلمه‌ای را که همان‌طور شروع شود می‌گیرد: viewbot*",
 };

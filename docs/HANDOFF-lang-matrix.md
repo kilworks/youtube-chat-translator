@@ -1674,7 +1674,7 @@ Commits, du plus ancien au plus récent :
 |---|---|---|---|
 | `isSameLanguageAsTarget`, le verrou qui efface | `:212` | **basculé sur `confidentLanguage`** | 1217 lignes effacées à tort deviennent 15 aujourd'hui. Commit `71e78c4` |
 | `ignoreEnglish` | `:180` | **laissé sur la réponse brute, mais le chiffre a bougé** | 1 ligne anglaise sur 120 quand la décision a été prise, **38 aujourd'hui**. La note « revérifié après chaque passe » était fausse depuis plusieurs passes. Mesure complète et arbitrage ci-dessous |
-| `shouldDropBySourceLang`, l'allowlist | `:215` | **laissé sur la réponse brute** | Il droppe sur `lang_unknown`. Un détecteur plus silencieux le ferait supprimer **davantage**. Ce n'est pas son entrée qu'il faut changer, c'est sa sémantique |
+| `shouldDropBySourceLang`, l'allowlist | `:215` | **laissé sur la réponse brute** | Il droppe sur `lang_unknown`. Un détecteur plus silencieux le ferait supprimer **davantage**. Ce n'est pas son entrée qu'il faut changer, c'est sa sémantique. Fait le 2026-12-24 : une langue inconnue part au service, qui décide |
 | `localEngine.translate(detected, ...)` | `:286` | **TRANCHÉ, mais sur un chiffre PÉRIMÉ**, voir ci-dessous | |
 | `detectedLang: detected`, le drapeau | `:287` | **PAS cosmétique, pas indépendant**, voir ci-dessous | |
 | `requestCloud(..., confidentLanguage(real))` | `:340`, `:393` | **déjà sur la réponse sûre** | Ce consommateur ne figurait pas dans la table. C'est lui qui devient `source_lang` chez DeepL et `sl` chez Google, donc celui qui pouvait faire le plus de dégâts, et il est correct depuis qu'il est écrit |

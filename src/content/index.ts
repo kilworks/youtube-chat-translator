@@ -226,7 +226,9 @@ async function main(): Promise<void> {
       username: msg.usernameGuess ?? '',
       isBot: false,
     }).catch((e: unknown) => log.warn('line failed', e));
-  }, () => !settings.pauseWhenHidden, kept);
+  }, () => !settings.pauseWhenHidden, kept, (row, deleted) => {
+    if (!estOrphelin()) pipeline.onWordlessRow(row, deleted);
+  });
 
   // ── On-device chip state ───────────────────────────────────────────
   function computeLocalChip(): LocalChipState {

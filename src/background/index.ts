@@ -11,7 +11,7 @@ import { anyProviderReady, getProviderStatus } from './translator';
 import { armKeepalive, installKeepalive, listenKeepalive, onLastTabGone } from './keepalive';
 import { getUpdateStatus, installUpdateCheck } from './updateChecker';
 import { DEEPL_USAGE_FREE, DEEPL_USAGE_PRO, MAX_TEXT_LENGTH, YOUTUBE_TABS } from '~/shared/constants';
-import { getSemanticOverride } from '~/shared/transliterationGuard';
+import { getSemanticOverride, phraseLanguage } from '~/shared/transliterationGuard';
 import { writeToYouTubeComposer } from './youtubeWrite';
 import { getHint, setHint } from './memo';
 import { CHAT_MESSAGES } from '~/content/i18n';
@@ -125,7 +125,9 @@ async function handleTranslate(req: TranslationRequest): Promise<TranslationOutc
   const key = cache.key(req.text, req.targetLang);
   const override = getSemanticOverride(req.text, req.targetLang);
   if (override) {
-    const detected = req.sourceLangHint ?? 'auto';
+    // The row knows its language better than a hint, which may be only what the stream supposed:
+    // the reader's lists judge it like any other answer.
+    const detected = phraseLanguage(req.text, req.targetLang) ?? req.sourceLangHint ?? 'auto';
     // 'local' and not 'google': nothing was asked of a provider, and 'local'
     // already means answered on this device everywhere else in the stats.
     stats.recordRequest('local', detected, req.text.length, false, req.channel);

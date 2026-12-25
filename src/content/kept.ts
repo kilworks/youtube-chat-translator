@@ -24,6 +24,8 @@ import { msg } from './msg';
 
 export const KEPT_CLASS = 'kt-kept';
 const KEPT_ATTR = 'data-kt-kept';
+/** Who said it: only the block of a line that left the page shows a name. */
+const USER_ATTR = 'data-kt-kept-by';
 type Kind = 'here' | 'gone';
 
 /** Our own translation in a line, whatever the display style, or the one it kept once deleted. The badges carry no `dir`. */
@@ -215,10 +217,10 @@ export function removeKept(root: ParentNode): void {
   for (const el of Array.from(root.querySelectorAll(`.${KEPT_CLASS}`))) el.remove();
 }
 
-/** Hides each kept block whose words the reader blocks, and shows again those they no longer do. */
-export function filterKept(root: ParentNode, blocked: (text: string) => boolean): void {
+/** Hides each kept block whose words or author the reader blocks, and shows again those they no longer do. */
+export function filterKept(root: ParentNode, blocked: (text: string, user: string) => boolean): void {
   for (const el of root.querySelectorAll<HTMLElement>(`.${KEPT_CLASS}`)) {
-    el.style.display = blocked(el.querySelector('.kt-kept-text')?.textContent ?? '') ? 'none' : '';
+    el.style.display = blocked(el.querySelector('.kt-kept-text')?.textContent ?? '', el.getAttribute(USER_ATTR) ?? '') ? 'none' : '';
   }
 }
 
@@ -236,7 +238,7 @@ function deletedLabel(): string {
   return msg('keptDeleted', 'Deleted');
 }
 
-/** A line the reader's filters hide (a blocked keyword) is not brought back by its deletion. */
+/** A line the reader's filters hide (a blocked keyword or user) is not brought back by its deletion. */
 function hidden(row: Element): boolean {
   return (row as HTMLElement).style?.display === 'none';
 }
@@ -267,11 +269,12 @@ function block(row: Element, line: Line, kind: Kind): HTMLElement {
   const el = document.createElement('div');
   el.className = KEPT_CLASS;
   el.setAttribute(KEPT_ATTR, kind);
+  if (line.user) el.setAttribute(USER_ATTR, line.user);
   el.appendChild(part('kt-kept-mark', deletedLabel()));
   if (kind === 'gone' && line.user) el.appendChild(part('kt-kept-user', line.user));
   el.appendChild(part('kt-kept-text', line.text, true));
   if (translation && translation !== line.text) el.appendChild(part('kt-kept-tr', translation, true));
-  // Drawn again, or elsewhere, while a blocked word hides it: filterKept only sees the blocks already there.
+  // Drawn again, or elsewhere, while a filter hides it: filterKept only sees the blocks already there.
   const before = drawn.get(row);
   if (before && hidden(before) && before.querySelector('.kt-kept-text')?.textContent === line.text) el.style.display = 'none';
   drawn.set(row, el);

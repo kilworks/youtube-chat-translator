@@ -10,6 +10,17 @@
 
 export const PLATFORM_NAME = 'YouTube';
 
+/**
+ * What the tests shared with the sister extensions draw, so that they read a row here too: a row,
+ * its author, its words and the chat around it. YouTube never draws any of the four.
+ */
+const SHARED_TESTS = {
+  row: '.chat-line__message',
+  author: 'data-a-user',
+  text: '[data-a-target="chat-message-text"]',
+  panel: '.chat-room__content',
+} as const;
+
 /** The scroller: rows live in `#items` below it, YouTube keeps the newest at its bottom. */
 export const LIST_SELECTORS = ['yt-live-chat-item-list-renderer #item-scroller'] as const;
 
@@ -18,7 +29,7 @@ export const LIST_SELECTORS = ['yt-live-chat-item-list-renderer #item-scroller']
  * their tag: membership cards, Super Stickers, YouTube's engagement notices (chat rules,
  * subscribers-only mode) and the placeholders of lines still loading.
  */
-export const ROW_SELECTOR = 'yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer';
+export const ROW_SELECTOR = `yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer, ${SHARED_TESTS.row}`;
 
 /** Rows draw the same in a recorded chat: the document says it, see `isReplayPage`. */
 export const REPLAY_ROW_SELECTOR = ':not(*)';
@@ -28,11 +39,8 @@ export function isReplayPage(): boolean {
   return location.pathname.startsWith('/live_chat_replay');
 }
 
-/**
- * The body: text nodes beside emoji images (`img.emoji`), which have no text and stay out. The
- * Twitch marker is for the tests shared with the sister extensions; YouTube never draws it.
- */
-export const TEXT_SELECTOR = '#message, [data-a-target="chat-message-text"]';
+/** The body: text nodes beside emoji images (`img.emoji`), which have no text and stay out. */
+export const TEXT_SELECTOR = `#message, ${SHARED_TESTS.text}`;
 
 /**
  * Lines YouTube writes itself into a viewer's row: the "say hi" greeting is drawn exactly like a
@@ -46,8 +54,8 @@ export const NOTICE_TEXT = /^(?:said hi|a dit bonjour)$/;
  */
 export const DELETED_SELECTOR = ':is(yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer)[is-deleted]';
 
-/** No attribute carries the author: the name is the text of `#author-name` (selectors.ts). */
-export const USERNAME_ATTRS = [] as const;
+/** No attribute of YouTube carries the author: the name is the text of `#author-name` (selectors.ts). */
+export const USERNAME_ATTRS = [SHARED_TESTS.author] as const;
 export const USERNAME_SELECTORS = ['#author-name'] as const;
 
 export const BODY_PART_SELECTOR = TEXT_SELECTOR;
@@ -59,7 +67,7 @@ export const BODY_PART_SELECTOR = TEXT_SELECTOR;
 export const INJECTION_TARGETS = ['#content'] as const;
 
 /** The chat document's own root: header, list, ticker and the message box. */
-export const CHAT_PANEL_SELECTOR = 'yt-live-chat-renderer';
+export const CHAT_PANEL_SELECTOR = `yt-live-chat-renderer, ${SHARED_TESTS.panel}`;
 
 /**
  * The message box of a signed-in viewer (measured signed in on 2026-12-18): an editable div
@@ -92,6 +100,35 @@ export function channelFromUrl(href: string): string | undefined {
   if (parts[0] === 'live' && parts[1] && VIDEO_ID.test(parts[1])) return parts[1];
   if (parts[0] === 'live_chat' || parts[0] === 'live_chat_replay') return VIDEO_ID.test(v) ? v : 'live';
   return undefined;
+}
+
+/** A list entry that is an address of YouTube, pasted with or without its protocol. */
+function pastedAddress(entry: string): URL | undefined {
+  try {
+    const url = new URL(/^https?:\/\//i.test(entry) ? entry : `https://${entry}`);
+    return /^(?:(?:www|m|studio)\.)?youtube\.com$|^youtu\.be$/.test(url.hostname) ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The live in a list entry: the video id a pasted address holds, else the entry as typed. Empty for a page that is no live. */
+export function liveFromEntry(entry: string): string {
+  const url = pastedAddress(entry);
+  if (!url) return entry;
+  const id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : channelFromUrl(url.href);
+  return id && VIDEO_ID.test(id) ? id : '';
+}
+
+/** The viewer in a list entry: the handle a pasted address holds, else the entry as typed. Empty for a page without one. */
+export function handleFromEntry(entry: string): string {
+  const url = pastedAddress(entry);
+  if (!url) return entry.replace(/^@/, '');
+  try {
+    return /^\/@([^/]+)/.exec(decodeURIComponent(url.pathname))?.[1] ?? '';
+  } catch {
+    return '';
+  }
 }
 
 /**

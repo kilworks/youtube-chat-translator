@@ -171,6 +171,7 @@ src/content/normalizeElongation.test.ts
 src/content/nozod.test.ts
 src/content/pipeline.channel.test.ts
 src/content/pipeline.cloud.test.ts
+src/content/pipeline.filters.test.ts
 src/content/pipeline.glossary.test.ts
 src/content/pipeline.local.test.ts
 src/content/pipeline.test.ts

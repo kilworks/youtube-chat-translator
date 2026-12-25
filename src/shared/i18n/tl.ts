@@ -272,4 +272,8 @@ export const tl: Record<string, string> = {
   "Not started on this channel": "Hindi pa nasisimulan sa channel na ito",
   "Start": "Simulan",
   "Keep messages deleted by a moderator": "Panatilihin ang mga mensaheng binura ng moderator",
+  "Hide messages from blocked users": "Itago ang mga mensahe ng mga naka-block na user",
+  "Languages I already read": "Mga wikang nababasa ko na",
+  "Messages in these languages stay as they are. Everything else is translated.": "Mananatili ang mga mensahe sa mga wikang ito. Isasalin ang lahat ng iba pa.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Nahuhuli rin ang f1sh at fiiish. Sa bituin sa dulo, nahuhuli ang lahat ng salitang pareho ang simula: viewbot*",
 };

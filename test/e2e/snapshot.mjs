@@ -187,7 +187,7 @@ await popup.close();
  */
 // Display: 3 cards (h2) plus the Text, Colour and theme, In the chat groups (h3).
 // About: one of its sections points to the sister extension for Twitch.
-const TABS = { providers: 5, display: 6, filters: 4, advanced: 4, activity: 2, about: 5 };
+const TABS = { providers: 5, display: 6, filters: 5, advanced: 4, activity: 2, about: 5 };
 const OPTIONS = path.join(OUT, 'options');
 fs.mkdirSync(OPTIONS, { recursive: true });
 // rtl-surfaces audits every file here: a stale page from an old tab id would be

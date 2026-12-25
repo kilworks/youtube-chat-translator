@@ -272,4 +272,8 @@ export const ko: Record<string, string> = {
   "Not started on this channel": "이 채널에서는 아직 시작되지 않음",
   "Start": "시작",
   "Keep messages deleted by a moderator": "모더레이터가 삭제한 메시지 유지",
+  "Hide messages from blocked users": "차단한 사용자의 메시지 숨기기",
+  "Languages I already read": "이미 읽을 수 있는 언어",
+  "Messages in these languages stay as they are. Everything else is translated.": "이 언어로 된 메시지는 그대로 둡니다. 나머지는 모두 번역합니다.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh와 fiiish도 찾습니다. 끝에 별표를 붙이면 똑같이 시작하는 단어를 모두 찾습니다: viewbot*",
 };

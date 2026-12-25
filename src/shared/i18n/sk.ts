@@ -305,4 +305,8 @@ export const sk: Record<string, string> = {
   "Not started on this channel": "Na tomto kanáli zatiaľ nespustené",
   "Start": "Spustiť",
   "Keep messages deleted by a moderator": "Ponechať správy odstránené moderátorom",
+  "Hide messages from blocked users": "Skryť správy od blokovaných používateľov",
+  "Languages I already read": "Jazyky, ktorým už rozumiem",
+  "Messages in these languages stay as they are. Everything else is translated.": "Správy v týchto jazykoch ostanú, ako sú. Všetko ostatné sa preloží.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Zachytí aj f1sh a fiiish. Hviezdička na konci zachytí každé slovo s rovnakým začiatkom: viewbot*",
 };

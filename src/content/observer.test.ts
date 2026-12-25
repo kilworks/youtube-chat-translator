@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatObserver } from './observer';
 import { KeptLines } from './kept';
-import { youtubeChat, messageRow } from './youtubeFixtures';
+import { emoji, messageRow, youtubeChat } from './youtubeFixtures';
 
 /** The list holding rows: the one the observer binds. */
 const boundList = (): Element =>
@@ -456,5 +456,18 @@ describe('keeping a deleted message', () => {
     obs.stop();
     expect(rows[1].querySelector('.kt-translation')).toBeNull();
     expect(blocks()).toHaveLength(0);
+  });
+});
+
+describe('a row with nothing to translate', () => {
+  it('is told, with whether the line was deleted', () => {
+    boundList().querySelector('#items')!.insertAdjacentHTML('beforeend', messageRow('', 'ana', emoji()) + messageRow('hola', 'ana'));
+    const [, lone, gone] = document.querySelectorAll('yt-live-chat-text-message-renderer');
+    gone!.setAttribute('is-deleted', '');
+    const told: [Element, boolean][] = [];
+    const obs = new ChatObserver(() => {}, () => false, undefined, (row, deleted) => told.push([row, deleted]));
+    obs.start();
+    expect(told).toEqual([[lone, false], [gone, true]]);
+    obs.stop();
   });
 });

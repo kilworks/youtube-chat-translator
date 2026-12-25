@@ -272,4 +272,8 @@ export const fi: Record<string, string> = {
   "Not started on this channel": "Ei vielä käynnistetty tällä kanavalla",
   "Start": "Käynnistä",
   "Keep messages deleted by a moderator": "Säilytä moderaattorin poistamat viestit",
+  "Hide messages from blocked users": "Piilota estettyjen käyttäjien viestit",
+  "Languages I already read": "Kielet, joita jo luen",
+  "Messages in these languages stay as they are. Everything else is translated.": "Näillä kielillä kirjoitetut viestit jätetään ennalleen. Kaikki muu käännetään.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Löytää myös sanat f1sh ja fiiish. Tähti lopussa löytää kaikki samoin alkavat sanat: viewbot*",
 };

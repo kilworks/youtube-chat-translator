@@ -43,10 +43,19 @@ describe('the readers of chat text', () => {
 describe('a blocked Latin word', () => {
   const word = fc.stringMatching(/^[A-Za-z]{1,12}$/);
 
-  it('is never found in a line that does not contain it', async () => {
+  /** Disguises off: look-alikes read as letters, accents dropped, a held letter once. "l" is written like "i": both are "1". */
+  const plain = (s: string): string =>
+    foldCase(s)
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/[4@8390!|5$7l]/g, (c) => ({ 4: 'a', '@': 'a', 8: 'b', 3: 'e', 9: 'g', 0: 'o', '!': 'i', '|': 'i', 5: 's', $: 's', 7: 't', l: 'i' })[c]!)
+      .replace(/1/g, 'i')
+      .replace(/(.)\1+/gu, '$1');
+
+  it('is never found in a line that does not contain it, disguised or not', async () => {
     await fc.assert(
       fc.property(chatLine, word, (text, w) => {
-        fc.pre(!foldCase(text).includes(foldCase(w)));
+        fc.pre(!plain(text).includes(plain(w)));
         expect(hasBlockedKeyword(text, withKeywords([w]))).toBe(false);
       }),
       RUNS,

@@ -17,6 +17,7 @@ import {
   REPLAY_ROW_SELECTOR,
   ROW_SELECTOR,
   TEXT_SELECTOR,
+  USERNAME_ATTRS,
   USERNAME_SELECTORS,
 } from './platform';
 
@@ -169,6 +170,10 @@ export function extractMessageText(row: Element): string {
  * Names are handles (`@name`, 2026-12-18): read without the `@`, lowercased.
  */
 export function extractUsername(row: Element): string | undefined {
+  for (const attr of USERNAME_ATTRS) {
+    const v = row.getAttribute(attr)?.trim();
+    if (v) return v.toLowerCase();
+  }
   for (const sel of USERNAME_SELECTORS) {
     const el = row.querySelector(sel);
     if (!el) continue;

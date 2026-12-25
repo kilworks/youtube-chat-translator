@@ -473,6 +473,61 @@ function collapseLetterRuns(text: string, keep: 1 | 2): string {
   return text.replace(/(\p{L})\1{2,}/gu, keep === 1 ? '$1' : '$1$1');
 }
 
+// ─── The language each row is written in ───────────────────────────────────
+//
+// An answer from this table never asked a service, so nothing named the
+// language of the line: "good game" came back as "auto" and was shown to a
+// reader who reads English, or who lets no English through. The row knows. A
+// row shared by several languages names none and stays as it was: bravo, non,
+// hola (Catalan too), vamos, por favor and de nada (Portuguese too), salut
+// (Romanian too), hallo (Dutch too), genial (Spanish and German too), bon stream (Catalan too), super
+// stream (nearly everywhere), gran stream (Spanish, Italian, Catalan), dobry
+// stream (Polish, Czech, Slovak), animo (Spanish, Portuguese, Filipino).
+const ROW_LANG: Record<string, readonly string[]> = {
+  fr: ['bonjour', 'bonsoir', 'coucou', 'merci', 'au revoir', 'bonne nuit', 'oui', "d'accord", 'bien joue', 'bien sur', 'pas mal', 'bisous', 'allez', 'je rigole', 'bonne annee', 'dommage'],
+  es: ['gracias', 'adios', 'buenos dias', 'buenas noches', 'buenas tardes', 'lo siento', 'buen stream', 'que crack'],
+  en: ['hello', 'goodbye', 'bye', 'thanks', 'thank you', 'please', 'sorry', 'good morning', 'good night', 'good evening', 'welcome', 'congratulations', 'good luck', 'have fun', 'well played', 'good game', 'lets go', "let's go", 'come on', 'gg wp', 'nice shot', 'well done', 'good stream', 'nice stream'],
+  pt: ['obrigado', 'obrigada', 'tchau', 'bom dia', 'boa noite', 'boa tarde', 'valeu', 'fala', 'bom stream', 'que craque'],
+  de: ['danke', 'guten morgen', 'guten abend', 'gute nacht', 'bitte', 'auf wiedersehen', 'tschuss', 'gut gemacht', 'guter stream'],
+  it: ['ciao', 'grazie', 'arrivederci', 'buongiorno', 'buonasera', 'buonanotte', 'prego', 'scusa', 'forza', 'bel stream'],
+  tr: ['merhaba', 'tesekkurler', 'hosgeldiniz', 'iyi geceler', 'iyi stream'],
+  nl: ['bedankt', 'goedemorgen', 'goedenacht'],
+  pl: ['dziekuje', 'czesc', 'dobranoc', 'szkoda'],
+  ja: ['konnichiwa', 'sayonara', 'arigatou', 'ganbatte', 'kawaii', 'sugoi', 'umai', 'yatta'],
+};
+/** Rows written in more than one language: they name none. */
+export const SHARED_ROWS: readonly string[] = ['bravo', 'non', 'hola', 'vamos', 'salut', 'hallo', 'genial', 'por favor', 'de nada', 'bon stream', 'super stream', 'gran stream', 'dobry stream', 'animo'];
+const LANG_OF_ROW = new Map(Object.entries(ROW_LANG).flatMap(([lang, keys]) => keys.map((k) => [k, lang] as const)));
+/** Every row of the table, for the test that each one has a language or is shared. */
+export const OVERRIDE_KEYS: readonly string[] = Object.keys(OVERRIDES);
+
+/** The table row that answers a line into this language, with the line's edge punctuation. */
+function answeringRow(text: string, targetLang: string): { key: string; answer: string; lead: string; trail: string } | undefined {
+  const edges = /^([\p{P}\p{S}\s]*)(.*?)([\p{P}\p{S}\s]*)$/su.exec(text.trim());
+  const core = edges?.[2] ?? '';
+  if (!core) return undefined;
+  const target = targetLang.toLowerCase();
+  const base = target.split('-')[0] ?? target;
+  const typed = normalizeForLookup(core);
+  for (const key of [typed, collapseLetterRuns(typed, 2), collapseLetterRuns(typed, 1)]) {
+    const answer = OVERRIDES[key]?.[target] ?? OVERRIDES[key]?.[base];
+    if (answer !== undefined) return { key, answer, lead: edges?.[1] ?? '', trail: edges?.[3] ?? '' };
+  }
+  return undefined;
+}
+
+/** The language of a line the table answers into this target, where its row is written in one language only. */
+export function rowLanguage(text: string, targetLang: string): string | undefined {
+  const row = answeringRow(text, targetLang);
+  return row && LANG_OF_ROW.get(row.key);
+}
+
+/** The same, but none when it is the target itself: "arigatou" is Japanese a reader of Japanese still wants in kana. */
+export function phraseLanguage(text: string, targetLang: string): string | undefined {
+  const lang = rowLanguage(text, targetLang);
+  return lang === targetLang.toLowerCase().split('-')[0] ? undefined : lang;
+}
+
 /**
  * Look up a semantic override for a short expression that providers are
  * known to transliterate.  Returns the correct translation or undefined.
@@ -491,14 +546,6 @@ export function getSemanticOverride(
   text: string,
   targetLang: string,
 ): string | undefined {
-  const edges = /^([\p{P}\p{S}\s]*)(.*?)([\p{P}\p{S}\s]*)$/su.exec(text.trim());
-  const core = edges?.[2] ?? '';
-  if (!core) return undefined;
-  const target = targetLang.toLowerCase();
-  const base = target.split('-')[0] ?? target;
-  const find = (key: string): string | undefined => OVERRIDES[key]?.[target] ?? OVERRIDES[key]?.[base];
-  const key = normalizeForLookup(core);
-  const answer = find(key) ?? find(collapseLetterRuns(key, 2)) ?? find(collapseLetterRuns(key, 1));
-  if (answer === undefined) return undefined;
-  return `${(edges?.[1] ?? '').replace(/[¡¿]/g, '').trimStart()}${answer}${edges?.[3] ?? ''}`;
+  const row = answeringRow(text, targetLang);
+  return row && `${row.lead.replace(/[¡¿]/g, '').trimStart()}${row.answer}${row.trail}`;
 }

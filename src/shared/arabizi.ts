@@ -28,7 +28,7 @@
  * `sl`, qui reste `auto`.
  *
  * Ce que cela repare, mesure : avec une liste de langues sources autorisee, un
- * message arabizi sortait en `lang_unknown`, donc un lecteur arabophone qui
+ * message arabizi sortait sans langue, donc un lecteur arabophone qui
  * restreint ses sources a `ar` perdait exactement les messages qu'il voulait.
  */
 

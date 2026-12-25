@@ -272,4 +272,8 @@ export const pt: Record<string, string> = {
   "Not started on this channel": "Ainda não iniciado neste canal",
   "Start": "Iniciar",
   "Keep messages deleted by a moderator": "Manter as mensagens excluídas por um moderador",
+  "Hide messages from blocked users": "Ocultar as mensagens dos usuários bloqueados",
+  "Languages I already read": "Idiomas que já leio",
+  "Messages in these languages stay as they are. Everything else is translated.": "As mensagens nesses idiomas ficam como estão. Todo o resto é traduzido.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Também pega f1sh e fiiish. Um asterisco no final pega todas as palavras que começam igual: viewbot*",
 };

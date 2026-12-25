@@ -272,4 +272,8 @@ export const nl: Record<string, string> = {
   "Not started on this channel": "Nog niet gestart op dit kanaal",
   "Start": "Starten",
   "Keep messages deleted by a moderator": "Berichten bewaren die een moderator heeft verwijderd",
+  "Hide messages from blocked users": "Berichten van geblokkeerde gebruikers verbergen",
+  "Languages I already read": "Talen die ik al lees",
+  "Messages in these languages stay as they are. Everything else is translated.": "Berichten in deze talen blijven zoals ze zijn. Al het andere wordt vertaald.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Vindt ook f1sh en fiiish. Een sterretje aan het einde vindt elk woord dat hetzelfde begint: viewbot*",
 };

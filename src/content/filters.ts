@@ -1,7 +1,7 @@
 import { COMMAND } from './botCommand';
 import { COMMON_BOTS } from '~/shared/bots';
 import { isSupportedLang } from '~/shared/languages';
-import { foldCase } from '~/shared/normalize';
+import { foldCase, nameFromAddress } from '~/shared/normalize';
 import { NON_LATIN_TARGETS } from '~/shared/languages';
 import type { Settings } from '~/shared/settings';
 import { familyOf, type Family } from './streamPrior';
@@ -12,23 +12,35 @@ export interface MessageMeta {
   isBot: boolean;
 }
 
+/**
+ * One spelling per name. A reader types the name they see or pastes its address, and Kick's address
+ * may write its "_" as "-". No name holds a "-" of its own, on Kick or on Twitch, so the two never
+ * stand for different people.
+ */
+const nameKey = (name: string): string => foldCase(nameFromAddress(name)).replaceAll('-', '_');
+
+/** Whether `name` is in a list of names. A line whose author could not be read is in none. */
+function isListed(list: string[], name: string): boolean {
+  if (list.length === 0) return false;
+  const key = nameKey(name);
+  return key !== '' && list.some((entry) => nameKey(entry) === key);
+}
+
 export function shouldDropByUserOrChannel(meta: MessageMeta, settings: Settings): string | undefined {
-  const user = foldCase(meta.username);
   if (
     settings.ignoreBots &&
-    (meta.isBot || COMMON_BOTS.has(user) || settings.extraBots.some((b) => foldCase(b) === user))
+    (meta.isBot || COMMON_BOTS.has(foldCase(meta.username)) || isListed(settings.extraBots, meta.username))
   ) {
     return 'bot';
   }
-  if (settings.blacklistUsers.some((u) => foldCase(u) === user)) return 'user_blacklisted';
+  if (isListed(settings.blacklistUsers, meta.username)) return 'user_blacklisted';
   return channelBlockedBy(settings, meta.channel);
 }
 
-/**
- * A reader types the name they see, and Kick's address may write its "_" as "-". No name holds a
- * "-" of its own, on Kick or on Twitch, so the two never stand for different channels.
- */
-const channelKey = (name: string): string => name.replaceAll('-', '_');
+/** Whether the reader asked to have this user's messages hidden, not only left untranslated. */
+export function isHiddenUser(username: string, settings: Settings): boolean {
+  return settings.hideBlockedUsers && isListed(settings.blacklistUsers, username);
+}
 
 /**
  * Whether a channel list keeps a whole channel from being translated. Shared by
@@ -39,10 +51,8 @@ export function channelBlockedBy(
   settings: Settings,
   channel: string,
 ): 'channel_blacklisted' | 'channel_not_whitelisted' | undefined {
-  const here = channelKey(channel);
-  const names = (list: string[]): boolean => list.some((name) => channelKey(name) === here);
-  if (names(settings.blacklistChannels)) return 'channel_blacklisted';
-  if (settings.whitelistChannels.length > 0 && !names(settings.whitelistChannels)) {
+  if (isListed(settings.blacklistChannels, channel)) return 'channel_blacklisted';
+  if (settings.whitelistChannels.length > 0 && !isListed(settings.whitelistChannels, channel)) {
     return 'channel_not_whitelisted';
   }
   return undefined;
@@ -53,35 +63,128 @@ export function channelBlockedBy(
 const NO_SPACE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 // Marks too: a Devanagari or Arabic word goes on through its vowel signs.
 const IN_WORD = /[\p{L}\p{N}\p{M}]/u;
-const compiled = new WeakMap<string[], RegExp[]>();
+const LETTER = /\p{L}/u;
+interface KeywordPattern {
+  re: RegExp;
+  /** Its words as they were typed, without the joker: the only form taken in a name. */
+  exact: string[];
+  /** A joker typed after a name, "@viewbot*": it is for names. */
+  starredName: boolean;
+  /** Which of its words may be found disguised: each must keep a letter, "loss" is not in "1055". */
+  disguised: boolean[];
+}
+const compiled = new WeakMap<string[], KeywordPattern[]>();
 
-/** One pattern per blocked word: whole word where the word has a letter at its edge. */
-function keywordPatterns(list: string[]): RegExp[] {
+/** What spammers type in place of a letter. */
+const LOOK_ALIKES: Record<string, string> = { a: '4@', b: '8', e: '3', g: '9', i: '1!|', l: '1', o: '0', s: '5$', t: '7' };
+/** From this many letters on, a word is read through its disguises. Shorter, too many real words and scores look like it. */
+const DISGUISE_MIN = 4;
+/** Letters the starred word needs: "a*" would hide half the chat, and "what the f***" is a sentence with a masked word. */
+const STAR_MIN = 3;
+/** A sign says more: two in Korean, one where a word without a star is found inside a sentence anyway. */
+const starMin = (word: string): number => (NO_SPACE_SCRIPT.test(word) ? 1 : /\p{Script=Hangul}/u.test(word) ? 2 : STAR_MIN);
+
+/** Each plain letter with its accented forms: "o" gives "oòóôõö…". */
+const ACCENTED = new Map<string, string>();
+for (let c = 0xc0; c < 0x1f00; c++) {
+  // Latin letters only: the two Latin blocks, then the additional one.
+  if (c === 0x250) c = 0x1e00;
+  const ch = String.fromCodePoint(c);
+  const base = ch.normalize('NFD')[0] ?? '';
+  if (/[a-z]/.test(base)) ACCENTED.set(base, (ACCENTED.get(base) ?? base) + ch);
+}
+
+const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const lettersIn = (text: string): number => text.match(/\p{L}/gu)?.length ?? 0;
+const isLong = (word: string): boolean => lettersIn(word) >= DISGUISE_MIN;
+
+/**
+ * The pattern of one blocked word. A letter held three times or more is the same letter ("fiiish"),
+ * twice is another word ("baat" is not "bat"), and never fewer than typed ("kkkkk" is not in "kkk"). From DISGUISE_MIN letters on, look-alikes and accents
+ * the reader did not type count as the letter.
+ */
+function wordPattern(word: string): string {
+  const disguised = isLong(word);
+  const chars = Array.from(word);
+  let out = '';
+  for (let i = 0; i < chars.length; ) {
+    const c = chars[i]!;
+    let n = 1;
+    while (chars[i + n] === c) n++;
+    i += n;
+    if (!LETTER.test(c)) {
+      out += escaped(c).repeat(n);
+      continue;
+    }
+    const letter = disguised ? (ACCENTED.get(c) ?? c) : c;
+    let alike = disguised ? (LOOK_ALIKES[c] ?? '') : '';
+    // "@lex" is someone's name, not "alex", and "!deal" a command, not "ideal".
+    if (i === n) alike = alike.replace(/[@!|]/g, '');
+    // At the end of a word these two are punctuation: "taxi" is not in "tax!".
+    if (i === chars.length) alike = alike.replace(/[!|]/g, '');
+    // Look-alikes stay out of the held form: the runs of two neighbours never overlap, so no line is slow to read.
+    out += `(?:[${letter}${alike}]{${n}}|[${letter}]{${Math.max(3, n)},})`;
+  }
+  return out;
+}
+
+/** One pattern per blocked entry: whole word where the entry has a letter at its edge. */
+function keywordPatterns(list: string[]): KeywordPattern[] {
   let res = compiled.get(list);
   if (res) return res;
   res = [];
   for (const k of list) {
-    const w = foldCase(k);
+    const typed = foldCase(k).normalize('NFC');
+    // One star is a joker. Several are a word its reader masked: "bit**" is not in "100 bits".
+    const stem = typed.replace(/(?<!\*)\*$/, '');
+    const starWord = stem.split(' ').at(-1)!;
+    const starred = stem !== typed && lettersIn(starWord) >= starMin(starWord);
+    const w = starred ? stem : typed;
     const chars = Array.from(w);
     const first = chars[0];
     const last = chars[chars.length - 1];
     if (first === undefined || last === undefined) continue;
     const edge = (c: string): boolean => IN_WORD.test(c) && !NO_SPACE_SCRIPT.test(c);
+    const words = w.split(' ');
     const lead = edge(first) ? '(?<![\\p{L}\\p{N}\\p{M}])' : '';
-    const trail = edge(last) ? '(?![\\p{L}\\p{N}\\p{M}])' : '';
-    res.push(new RegExp(lead + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + trail, 'u'));
+    // "casino777": digits stuck to the end of a word long enough to be disguised. Not "level10" for "level1".
+    const digits = isLong(words[words.length - 1]!) && !/\p{N}/u.test(last) ? '\\d*' : '';
+    const trail = edge(last) && !starred ? `${digits}(?![\\p{L}\\p{N}\\p{M}])` : '';
+    res.push({ re: new RegExp(lead + words.map(wordPattern).join(' ') + trail, 'gu'), exact: words, starredName: starred && starWord.startsWith('@'), disguised: words.map(isLong) });
   }
   compiled.set(list, res);
   return res;
 }
 
+/** A name someone is called by: "@king99". The at sign of "c@sino" or "$@lope" is a letter. */
+const NAME = /(?<![\p{L}\p{N}\p{M}_$!|@])@[a-z0-9_]+/gu;
+
 /**
- * Case-insensitive, whole word: `rat` catches `rat!` but not `congrats`, and
- * `!fish` catches `!fish 3`. Compiled once per list, not per line.
+ * Case-insensitive, whole word: `rat` catches `rat!` but not `congrats`, and `!fish` catches
+ * `!fish 3`. `fish` also catches `fiiish` and `f1sh`, `viewbot*` all that starts with it.
+ * In a name after an at sign, only the exact word, alone: "king" leaves `@king99`.
+ * Compiled once per list, not per line.
  */
 export function hasBlockedKeyword(text: string, settings: Settings): boolean {
-  const t = foldCase(text);
-  return keywordPatterns(settings.blockedKeywords).some((re) => re.test(t));
+  // An accent may come as a character of its own.
+  const t = foldCase(text).normalize('NFC');
+  const patterns = keywordPatterns(settings.blockedKeywords);
+  if (patterns.length === 0) return false;
+  const names = [...t.matchAll(NAME)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  return patterns.some(({ re, exact, starredName, disguised }) =>
+    [...t.matchAll(re)].some((match) => {
+      const words = match[0].split(' ');
+      let end = match.index - 1;
+      return words.every((word, i) => {
+        const start = end + 1;
+        end = start + word.length;
+        const name = names.find((n) => start < n.end && end > n.start);
+        if (name && (word !== exact[i] || start > name.start + 1)) return false;
+        if (name && end < name.end && !(starredName && i === words.length - 1)) return false;
+        return !disguised[i] || LETTER.test(word);
+      });
+    }),
+  );
 }
 
 /**
@@ -95,11 +198,25 @@ export const START_ASK = 'start.state';
 /** The popup starts the open channel in that tab, as the bar does. */
 export const START_SET = 'start.set';
 
+/**
+ * Whether the allowlist leaves a line in this language. A language nobody could name is not
+ * outside the list: the line goes to the service, whose answer is asked the same question.
+ */
 export function shouldDropBySourceLang(detected: string | undefined, settings: Settings): string | undefined {
-  if (settings.sourceLangAllowlist.length === 0) return undefined;
-  if (!detected) return 'lang_unknown';
-  if (!settings.sourceLangAllowlist.includes(detected)) return 'lang_not_allowed';
-  return undefined;
+  if (settings.sourceLangAllowlist.length === 0 || !detected || detected === 'auto') return undefined;
+  // By base language: the detector says "pt" and "zh" for lines of every variant.
+  const said = baseLang(detected);
+  return settings.sourceLangAllowlist.some((code) => baseLang(code) === said) ? undefined : 'lang_not_allowed';
+}
+
+/**
+ * Whether the reader said they already read this language. The detector names one Portuguese for
+ * both, so they count together; it tells the two Chinese scripts apart, and so do their readers.
+ */
+export function isReadLang(lang: string | undefined, settings: Settings): boolean {
+  if (!lang) return false;
+  const key = (code: string): string => (baseLang(code) === 'pt' ? 'pt' : code.toLowerCase());
+  return settings.readLangs.some((code) => key(code) === key(lang));
 }
 
 const baseLang = (code: string): string => code.toLowerCase().split('-')[0] ?? code.toLowerCase();
@@ -486,7 +603,8 @@ export function trimForEngine(text: string): string {
   return trimEdgeNoise(t);
 }
 
-const HAN_ONLY = /^[\p{Script=Han}\s0-9\p{P}]+$/u;
+/** Chinese characters and nothing a detector can go by: the stream alone suggests a language (sourceHintForStream). */
+export const HAN_ONLY = /^[\p{Script=Han}\s0-9\p{P}]+$/u;
 
 /**
  * `skipOnVerdict`, with the stream deciding what the line alone cannot. A Han-only line that no character

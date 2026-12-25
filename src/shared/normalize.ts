@@ -21,6 +21,43 @@ export function foldCase(text: string): string {
   return text.toLowerCase().split(COMBINING_DOT_ABOVE).join('');
 }
 
+/** The address of a channel or of its chat window, on either site, with the path that follows. */
+const CHANNEL_ADDRESS = /^(?:https?:\/\/)?(?:(?:www|m|dashboard)\.)?(kick\.com|twitch\.tv)\/+([^?#]*)/i;
+/**
+ * For each site, what comes before the name in the address of a chat window, a player or a moderator
+ * page, and the pages that hold no name. Apart: `turbo` is a page of Twitch and may be somebody on Kick.
+ */
+const PATHS: Record<string, { before: Set<string>; pages: Set<string> }> = {
+  'kick.com': {
+    before: new Set(['popout', 'moderator']),
+    pages: new Set([
+      'about', 'analytics', 'browse', 'categories', 'category', 'clips', 'community', 'community-guidelines', 'creator-program',
+      'dashboard', 'drops', 'following', 'help', 'jobs', 'privacy', 'search', 'settings', 'subscriptions', 'terms-of-service', 'tos',
+      'video', 'videos', 'vods', 'wallet',
+    ]),
+  },
+  'twitch.tv': {
+    before: new Set(['popout', 'moderator', 'embed', 'u']),
+    pages: new Set([
+      'directory', 'downloads', 'drops', 'following', 'friends', 'inventory', 'jobs', 'login', 'messages', 'p', 'payments',
+      'prime', 'search', 'settings', 'signup', 'store', 'subscriptions', 'turbo', 'videos', 'wallet',
+    ]),
+  },
+};
+
+/**
+ * The name in a list entry, which a reader often pastes as an address: `kick.com/name` and
+ * `https://www.twitch.tv/name/videos?x=1` give `name`. Anything else comes back as it is, and
+ * the address of a page that belongs to nobody comes back empty.
+ */
+export function nameFromAddress(entry: string): string {
+  const [, site = '', path = ''] = CHANNEL_ADDRESS.exec(entry) ?? [];
+  const paths = PATHS[site.toLowerCase()];
+  if (!paths) return entry;
+  const name = path.split('/').find((part) => part !== '' && !paths.before.has(part.toLowerCase())) ?? '';
+  return paths.pages.has(name.toLowerCase()) ? '' : name.replace(/^@/, '');
+}
+
 /**
  * A line of several words typed all in capitals, in lower case for the engine, which
  * reads capitals as titles and acronyms ("ALL U" came back as "TOUS VOUS"). Blind

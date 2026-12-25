@@ -7,20 +7,21 @@ import { rootLogger } from '~/shared/logger';
 import { send } from '~/shared/messages';
 import { applyUserGlossary, isSlangOnly, protectNames, restoreNames } from '~/shared/glossary';
 import { lowerShouted } from '~/shared/normalize';
+import { phraseLanguage, rowLanguage } from '~/shared/transliterationGuard';
 import { createMetrics } from '~/shared/metrics';
 import { mentionsOf, parseChatContent } from './emoteParser';
 import { countUsage } from './usage';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
-import { CHAT_PANEL_SELECTOR, extractMessageText, findAllRows, isDeletedRow, isReplayRow, matchesMessageRow, pickInjectionTarget } from './selectors';
+import { CHAT_PANEL_SELECTOR, extractMessageText, extractUsername, findAllRows, isDeletedRow, isReplayRow, matchesMessageRow, pickInjectionTarget } from './selectors';
 import { confidentLanguage, detectLanguageWithBrowser, ensureLid } from './langDetect';
 import { resolveBrowserLang } from '~/shared/languages';
 import { isBareCommand } from './botCommand';
-import { chatLength, hasBlockedKeyword, hasNonEnglishLetter, isDoubtfulVerdict, isNoise, isSameLanguageAsTarget, normalizeElongation, readsTheSame, shouldDropBySourceLang, shouldDropByUserOrChannel, skipOnHintForStream, skipOnVerdictForStream, sourceHintForStream, trimForEngine, trustedVerdict } from './filters';
-import { StreamPrior } from './streamPrior';
+import { chatLength, hasBlockedKeyword, hasNonEnglishLetter, HAN_ONLY, isDoubtfulVerdict, isHiddenUser, isNoise, isReadLang, isSameLanguageAsTarget, normalizeElongation, readsTheSame, shouldDropBySourceLang, shouldDropByUserOrChannel, skipOnHintForStream, skipOnVerdictForStream, sourceHintForStream, trimForEngine, trustedVerdict } from './filters';
+import { familyOf, StreamPrior } from './streamPrior';
 import { HANDLED_SELECTOR, inject, incrementFloatingCount, armHoverTranslate, markSkipped, removeAllArtifacts, showError, showLangBlocked, showLoading, showThrottleIndicator, showToast, updateActiveProvider } from './injector';
 import { dropKeptTranslations, filterKept, moveKept, translateKept } from './kept';
 import { localEngine } from './localEngine';
-import { memCache } from './memcache';
+import { memCache, type MemEntry } from './memcache';
 import { msg as localised } from './msg';
 
 const log = rootLogger.child('pipeline');
@@ -57,7 +58,9 @@ interface Prepared {
   /** What goes to the engine: the line's words, abbreviations spelled out when English. */
   real: string;
   detected: string | undefined;
-  /** `confidentLanguage` of the line as written, for the engine's `sl`. */
+  /** `confidentLanguage` of the line as written. */
+  sure: string | undefined;
+  /** The engine's `sl`: the sure answer, or what the stream suggests. */
   hint: string | undefined;
 }
 
@@ -67,6 +70,9 @@ interface Skip {
   group?: SkipCounter;
 }
 const leave = (reason: string, group?: SkipCounter): Skip => ({ reason, group });
+
+/** How the service came to name the language of an answer. */
+type Origin = Pick<MemEntry, 'ownVerdict' | 'hint'>;
 
 interface RawResult {
   translatedText: string;
@@ -85,7 +91,6 @@ const dropReasons = (): Record<string, string> => ({
   user_blacklisted: localised('dropUserBlocked', 'this user is on your blocked list'),
   channel_blacklisted: localised('dropChannelBlocked', 'this channel is on your blocked list'),
   channel_not_whitelisted: localised('dropChannelNotAllowed', 'this channel is not on your allowed list'),
-  lang_unknown: localised('dropLangUnknown', 'its language could not be identified'),
   lang_not_allowed: localised('dropLangNotAllowed', 'its language is not on your allowed list'),
 });
 
@@ -101,6 +106,9 @@ const DECISION_LOG_MAX = 50;
 export const LANG_BLOCKED_MIN = 3;
 // The bar's text says "10" (injector.ts, barLangFilterTip): change both together.
 export const LANG_BLOCKED_WINDOW = 10;
+
+/** One word for three in many a service's answer. */
+const CHINESE = new Set(['zh', 'zh-tw', 'yue']);
 
 export class TranslationPipeline {
   private settings: Settings;
@@ -131,6 +139,10 @@ export class TranslationPipeline {
    */
   private langWindow: boolean[] = [];
   private langChannel = '';
+  /** Lines whose language only the service will name: the allowlist counts them once it answers. */
+  private readonly langAwaited = new WeakSet<IncomingDomMessage>();
+  /** Lines whose language the service alone can say, asked past the caches. */
+  private readonly askAnew = new WeakSet<IncomingDomMessage>();
   private langOn = false;
   private langShown = 0;
 
@@ -228,13 +240,40 @@ export class TranslationPipeline {
     if (read !== this.effTarget) dropKeptTranslations(document);
     // A changed allowlist makes the window it produced meaningless: start over.
     if (before.sourceLangAllowlist.join(',') !== next.sourceLangAllowlist.join(',')) this.resetLangBlocked();
-    if (before.enabled !== next.enabled || before.blockedKeywords.join('\n') !== next.blockedKeywords.join('\n')) {
+    const hides = (s: Settings): string => JSON.stringify([s.enabled, s.blockedKeywords, s.hideBlockedUsers && s.blacklistUsers]);
+    if (hides(before) !== hides(next)) {
       this.reapplyBlocked();
     }
   }
 
+  /** Whether the reader's filters take this line off the screen: a blocked word, or its author when asked. */
+  private isHidden(text: string, username: string): boolean {
+    return this.settings.enabled && (hasBlockedKeyword(text, this.settings) || isHiddenUser(username, this.settings));
+  }
+
   /**
-   * Hide or show every row already on screen for the current keywords.
+   * A row that carries no words to translate (a lone emote, a deleted line), so it never reaches
+   * onDomMessage. Its author is still hidden when asked, and a row recycled for someone else shows
+   * again. A deleted line of the author it was hidden for stays hidden: a word that hid it is no
+   * longer there to be read.
+   */
+  onWordlessRow(row: Element, deleted: boolean): void {
+    const user = extractUsername(row) ?? '';
+    const hidden = this.isHidden('', user);
+    if (hidden || !deleted || (user !== '' && this.hiddenFor.get(row) !== user)) this.setHidden(row, hidden, user);
+  }
+
+  /** Whose line each hidden row was hidden for. */
+  private readonly hiddenFor = new WeakMap<Element, string>();
+
+  private setHidden(row: Element, hidden: boolean, user: string): void {
+    (row as HTMLElement).style.display = hidden ? 'none' : '';
+    if (hidden) this.hiddenFor.set(row, user);
+    else this.hiddenFor.delete(row);
+  }
+
+  /**
+   * Hide or show every row already on screen for the current keywords and blocked users.
    *
    * Only new messages went through the check, so a keyword added while the
    * spam was on screen hid nothing that was there, and neither did the lines
@@ -244,12 +283,13 @@ export class TranslationPipeline {
    */
   reapplyBlocked(root: ParentNode = document): void {
     for (const row of findAllRows(root)) {
-      const blocked = this.settings.enabled && hasBlockedKeyword(extractMessageText(row), this.settings);
-      (row as HTMLElement).style.display = blocked ? 'none' : '';
+      const user = extractUsername(row) ?? '';
+      const blocked = this.isHidden(extractMessageText(row), user);
+      this.setHidden(row, blocked, user);
       if (blocked) moveKept(row, matchesMessageRow, pickInjectionTarget);
     }
     // A deleted line kept on screen has words of its own, which the row it hangs in does not say.
-    filterKept(root, (text) => this.settings.enabled && hasBlockedKeyword(text, this.settings));
+    filterKept(root, (text, user) => this.isHidden(text, user));
   }
 
   /**
@@ -344,9 +384,9 @@ export class TranslationPipeline {
     //   send two thirds of a genuinely English chat to the engine to save the 48
     //   foreign lines franc miscalls English. Bad trade, and revisit it when the
     //   short-word table covers more than six languages.
-    //   shouldDropBySourceLang, because it drops on `lang_unknown`, so feeding it
-    //   a quieter detector makes it delete MORE for anyone who set an allowlist.
-    //   That one needs its semantics rethought, not its input swapped.
+    //   shouldDropBySourceLang, because a line it leaves before the call costs
+    //   nothing, and the lines no detector names go to the service, whose answer
+    //   is asked the same question (leftByVerdict).
     // The prior belongs to one channel: a new channel starts it over.
     if (meta.channel !== this.priorChannel) {
       this.prior.reset();
@@ -356,6 +396,10 @@ export class TranslationPipeline {
     this.prior.observe(hint);
     if (skipOnHintForStream(hint, this.effTarget, realText, this.prior.family(), this.prior.cantonese())) {
       return leave(localised('skipSameLang', 'it is already in your language'), 'skip_lang');
+    }
+    // Never on `detected`: a guess would leave a message the reader cannot read.
+    if (isReadLang(hint, this.settings) && skipOnHintForStream(hint, hint!, realText, this.prior.family(), this.prior.cantonese())) {
+      return leave(localised('skipReadLang', 'you already read its language'), 'skip_lang');
     }
     const byLang = shouldDropBySourceLang(detected, this.settings);
     if (byLang) return leave(dropReasons()[byLang] ?? byLang, 'skip_rule');
@@ -371,25 +415,23 @@ export class TranslationPipeline {
         ? spellOutAbbreviations(typed)
         : spellOutForLanguage(typed, hint),
     );
-    return { real, detected, hint: sourceHintForStream(hint, realText, this.prior.family(), this.prior.cantonese()) };
+    return { real, detected, sure: hint, hint: sourceHintForStream(hint, realText, this.prior.family(), this.prior.cantonese()) };
   }
 
   async onDomMessage(msg: IncomingDomMessage): Promise<void> {
     // Set both ways: the virtual scroller recycles rows, so a row hidden for a
     // blocked line must come back when it carries the next one.
-    const blocked = this.settings.enabled && hasBlockedKeyword(msg.text, this.settings);
-    (msg.rowElement as HTMLElement).style.display = blocked ? 'none' : '';
+    const blocked = this.isHidden(msg.text, msg.username);
+    this.setHidden(msg.rowElement, blocked, msg.username);
     if (blocked) return;
     const rowText = extractMessageText(msg.rowElement);
     const prepared = await this.prepare(msg.text, msg);
     // The detection can take a few milliseconds on Firefox, long enough for the
     // scroller to hand this row to another message, whose reason this is not.
     const sameRow = extractMessageText(msg.rowElement) === rowText;
-    // Both drops are the allowlist's doing: lang_unknown only fires when one is set.
     // Looked up only for a line that was dropped: a translated line, the common one, builds nothing.
-    const reasons = 'reason' in prepared ? dropReasons() : undefined;
-    const byLang = reasons !== undefined && 'reason' in prepared && (prepared.reason === reasons.lang_not_allowed || prepared.reason === reasons.lang_unknown);
-    if (byLang || (!('reason' in prepared) && this.settings.sourceLangAllowlist.length > 0)) {
+    const byLang = 'reason' in prepared && prepared.reason === dropReasons().lang_not_allowed;
+    if (byLang || (!('reason' in prepared) && prepared.detected && this.settings.sourceLangAllowlist.length > 0)) {
       this.langMark(msg.channel, byLang);
     }
     if ('reason' in prepared) {
@@ -399,13 +441,29 @@ export class TranslationPipeline {
     // This line is going to be translated, so drop any reason left on it by the
     // message that used this row before the virtual scroller recycled it.
     if (sameRow) this.skip(msg, '');
-    const { real, detected, hint } = prepared;
+    const { real, detected, sure, hint: suggested } = prepared;
+    // A language only the stream suggests must not decide what happens to the line: the service would send it
+    // back as its own answer. It is asked without it then, and past the caches, which may hold such an echo.
+    const hint = suggested !== sure && (isReadLang(suggested, this.settings) || this.outside(suggested)) ? sure : suggested;
+    // Only where the lists act on Chinese or Japanese: elsewhere either answer leads to the same place.
+    const asksAnew = !sure && HAN_ONLY.test(real) && this.listsActOnHan();
+    if (asksAnew) this.askAnew.add(msg);
+    const localOnly = this.settings.engineMode === 'local-only';
+    // Nobody named its language: the allowlist decides on the service's answer.
+    if (!detected && this.settings.sourceLangAllowlist.length > 0) {
+      if (msg.channel !== this.langChannel) this.resetLangBlocked(msg.channel);
+      this.langAwaited.add(msg);
+    }
     const target = this.effTarget;
     this.noteAsk(msg);
 
     // ── 0. In-tab memory cache: instant, zero round-trip ──
-    const mem = memCache.get(real, target);
-    if (mem) {
+    const held = memCache.get(real, target);
+    // Asked again, the line still takes an answer in which the service named the language itself, or the one its own question would bring.
+    const mem = asksAnew && !held?.ownVerdict && (hint === undefined || held?.hint !== hint) ? undefined : held;
+    // A model's answer made before the lists changed: it may no longer take this line.
+    const barred = mem?.provider === 'local' && (this.outside(mem.detectedLang) || (!localOnly && isReadLang(mem.detectedLang, this.settings)));
+    if (mem && !barred) {
       // stats.ts counts one totalCacheHits for both tiers, so nothing says
       // whether this in-tab map earns its size or the SW cache does all the work.
       if (__KT_METRICS__) metrics.count('cache.mem.hit');
@@ -427,8 +485,9 @@ export class TranslationPipeline {
     // every English line is a guess, 74 of 109 were right on the corpora, more
     // on a chat that is mostly English. local-only has no cloud, so it keeps
     // the guess as before.
-    const localSource =
-      hint ?? (detected === 'en' || this.settings.engineMode === 'local-only' ? detected : undefined);
+    // A guess naming a language the reader already reads goes to the cloud too: its answer can say so, ours cannot.
+    // So does one the stream alone suggests.
+    const localSource = localOnly ? ((suggested !== sure && this.outside(suggested) ? sure : suggested) ?? detected) : this.modelSource(detected, hint);
     if (
       this.settings.localEnabled &&
       this.settings.engineMode !== 'cloud-first' &&
@@ -507,7 +566,7 @@ export class TranslationPipeline {
     // guessed it. A guessed `sl` makes the engine translate from the wrong
     // language, and the result is either dropped for matching the original or
     // shown while saying something else.
-    const outcome = await this.requestCloud(real, target, msg.channel, false, hint);
+    const outcome = await this.requestCloud(real, target, msg.channel, this.askAnew.has(msg), hint);
     clearTimeout(loading);
     // The reader changed language meanwhile: neither this answer nor its error is for this row any more.
     if (target !== this.effTarget) return this.leaveStale(msg);
@@ -556,7 +615,11 @@ export class TranslationPipeline {
       this.showFailure(msg, real);
       return;
     }
-    this.applyTranslation(msg, real, outcome.result, { store: true });
+    // Asked with a source language, the service may only have handed it back: the answer is not its own verdict.
+    const origin: Origin = outcome.result.cached ? {} : hint === undefined ? { ownVerdict: true } : { hint };
+    // Asked past the worker's cache, this answer is kept here even when it leaves the line: each repeat would cost a request.
+    if (this.askAnew.has(msg)) this.remember(real, outcome.result, origin);
+    this.applyTranslation(msg, real, outcome.result, { store: true, origin });
     // Only the success path is timed. A line that ended on showError never
     // reached the reader, and folding those into the same series would drag the
     // median toward a latency nobody actually waited for a translation through.
@@ -564,9 +627,37 @@ export class TranslationPipeline {
     if (__KT_METRICS__) metrics.count(outcome.result.cached ? 'cache.sw.hit' : 'cache.sw.miss');
   }
 
+  /** Whether the read languages or the allowlist name a Chinese or Japanese: then an echo kept in the caches could decide a Han-only line. */
+  private listsActOnHan(): boolean {
+    return [...this.settings.readLangs, ...this.settings.sourceLangAllowlist].some((code) => familyOf(code.toLowerCase().split('-')[0]) !== undefined);
+  }
+
+  /**
+   * Before the glossary: a replay passes through applyTranslation again, and a glossary changed since
+   * applies to it. Names are restored so the compose path never shows a placeholder.
+   */
+  private remember(real: string, result: RawResult, origin: Origin = {}): void {
+    memCache.set(real, this.effTarget, {
+      translatedText: restoreNames(result.translatedText, real),
+      detectedLang: result.detectedLang,
+      provider: result.provider,
+      ...origin,
+    });
+  }
+
+  private outside(lang: string | undefined): boolean {
+    return shouldDropBySourceLang(lang, this.settings) !== undefined;
+  }
+
+  /** The language a model is told when the service could be asked instead. */
+  private modelSource(detected?: string, hint?: string): string | undefined {
+    const source = hint ?? (detected === 'en' ? detected : undefined);
+    return isReadLang(source, this.settings) ? undefined : source;
+  }
+
   /** Cloud-first's fallback, under the same rule as local-first for which lines a model may take. */
   private async answerOnDevice(msg: IncomingDomMessage, real: string, sourceLang?: string, hint?: string): Promise<boolean> {
-    const source = hint ?? (sourceLang === 'en' ? sourceLang : undefined);
+    const source = this.modelSource(sourceLang, hint);
     if (this.settings.engineMode !== 'cloud-first' || !this.settings.localEnabled || !source || !localEngine.present()) return false;
     localEngine.noteSeen(source, this.effTarget);
     if (!localEngine.isReady(source, this.effTarget)) return false;
@@ -621,7 +712,7 @@ export class TranslationPipeline {
     // Forced in this channel's language: never overwrite the shared cross-channel cache.
     const outcome = await this.requestCloud(real, this.effTarget, msg.channel, true, lang, true);
     if (__KT_METRICS__ && outcome?.ok) metrics.count('retry.channel.answered');
-    this.applyTranslation(msg, real, outcome?.ok ? outcome.result : first, { store: false, normalized: true, channelAsked: true });
+    this.applyTranslation(msg, real, outcome?.ok ? outcome.result : first, { store: false, normalized: true, channelAsked: first.detectedLang || 'auto' });
   }
 
   /** ⟳ button: re-translate ignoring caches (and skip the same-lang guard). */
@@ -693,7 +784,7 @@ export class TranslationPipeline {
     msg: IncomingDomMessage,
     real: string,
     result: RawResult,
-    opts: { store: boolean; force?: boolean; normalized?: boolean; channelAsked?: boolean },
+    opts: { store: boolean; force?: boolean; normalized?: boolean; channelAsked?: string; origin?: Origin },
   ): void {
     // Everything from having the text to it being on screen: the recycled-row
     // rescue below walks the panel, and injection touches the DOM of a page we do
@@ -711,7 +802,7 @@ export class TranslationPipeline {
     msg: IncomingDomMessage,
     real: string,
     result: RawResult,
-    opts: { store: boolean; force?: boolean; normalized?: boolean; channelAsked?: boolean },
+    opts: { store: boolean; force?: boolean; normalized?: boolean; channelAsked?: string; origin?: Origin },
   ): void {
     // Asked before the reader changed language: showing or caching it would put the old language
     // on a row the change is re-running, and under the new language's cache key.
@@ -724,8 +815,9 @@ export class TranslationPipeline {
     // If the original row was recycled by virtual scroll, try to find another
     // visible row that still holds the same text and inject there instead of
     // silently dropping the translation we just paid for.
+    const awaited = msg;
     if (this.rowRecycled(msg)) {
-      this.translateDeleted(msg, real, result);
+      this.translateDeleted(msg, real, result, opts.channelAsked);
       const rescued = this.findRowWithText(msg.text);
       if (!rescued) {
         // Paid for, nowhere to put it, and not kept either: the cache write
@@ -735,6 +827,8 @@ export class TranslationPipeline {
         return;
       }
       msg = { ...msg, rowElement: rescued.row, injectionTarget: rescued.target };
+      // A retry carries the moved message on: the allowlist still has to judge its answer.
+      if (this.langAwaited.delete(awaited)) this.langAwaited.add(msg);
       this.noteAsk(msg);
     }
     const tt = applyUserGlossary(restoreNames(result.translatedText, real), this.settings.glossary);
@@ -751,7 +845,11 @@ export class TranslationPipeline {
       }
       const same = readsTheSame(tt, restoreNames(real, real));
       const home = this.channelLang?.slug === msg.channel ? this.channelLang.lang : undefined;
-      const doubt = !same && !opts.channelAsked && home !== undefined && !confidentLanguage(real) && isDoubtfulVerdict(result.detectedLang, real, home);
+      // The phrase table's row is no guess: nothing to doubt, nothing to ask the channel again.
+      const doubt = !same && !opts.channelAsked && result.provider !== 'local' && home !== undefined && !confidentLanguage(real) && isDoubtfulVerdict(result.detectedLang, real, home);
+      const left = this.leftByVerdict(result, real, this.langAwaited.has(msg), opts.channelAsked);
+      // A doubted answer names no language to act on until the channel's own has been asked.
+      if (left?.group === 'skip_lang' && !doubt) return this.leaveLine(msg, left);
       if (same || doubt) {
         // The engine handed the line straight back. On stretched chat that is
         // usually why: "BINNNNNNNGOOOOOOO" and "muuuuy biennnn" both return
@@ -782,7 +880,12 @@ export class TranslationPipeline {
           return;
         }
       }
+      if (left) {
+        if (left.group === 'skip_rule') this.markAnswered(msg, true);
+        return this.leaveLine(msg, left);
+      }
     }
+    this.markAnswered(msg, false);
     if (opts.store) {
       // A hit rate of zero says nothing on its own: never written and never
       // asked again look identical from the read side.
@@ -790,14 +893,7 @@ export class TranslationPipeline {
         metrics.count('cache.mem.store');
         metrics.timing('cache.mem.size', memCache.size());
       }
-      // Before the glossary: a replay passes through the line above again, and a
-      // glossary changed since applies to it. Names are restored so the compose
-      // path, which reads this same cache, never shows a placeholder.
-      memCache.set(real, this.effTarget, {
-        translatedText: restoreNames(result.translatedText, real),
-        detectedLang: result.detectedLang,
-        provider: result.provider,
-      });
+      this.remember(real, result, opts.origin);
     }
     const mentions = mentionsOf(msg.text);
     const full: TranslationResult = {
@@ -821,6 +917,50 @@ export class TranslationPipeline {
   /** Track provider switches to notify the user. */
   private lastProvider: string | undefined;
 
+  /**
+   * The service named the language of a line: one the reader already reads, or, for a line nobody
+   * could name before (`unnamed`), one outside the allowlist. The line stays as it is. A line already
+   * found to be in the allowlist is not judged again: the service takes short lines for a neighbour.
+   * A model on the device only repeats the language it was told. The phrase table asks nobody either,
+   * but its row is written in one language: that one is judged, by the allowlist only where nothing named the line before.
+   */
+  private leftByVerdict(result: RawResult, text: string, unnamed: boolean, first?: string): Skip | undefined {
+    if (result.provider === 'local') {
+      const row = rowLanguage(text, this.effTarget);
+      if (!row) return undefined;
+      if (isReadLang(phraseLanguage(text, this.effTarget), this.settings)) return leave(localised('skipReadLang', 'you already read its language'), 'skip_lang');
+      const byRow = unnamed ? shouldDropBySourceLang(row, this.settings) : undefined;
+      return byRow ? leave(dropReasons()[byRow] ?? byRow, 'skip_rule') : undefined;
+    }
+    const said = result.detectedLang;
+    if (first !== undefined) {
+      // Asked in the channel's language, the service only repeats it. The first answer counts, and that language where it saves the line.
+      return unnamed && this.outside(first) && this.outside(said) ? leave(dropReasons().lang_not_allowed!, 'skip_rule') : undefined;
+    }
+    const sure = confidentLanguage(text);
+    let langs = [said];
+    if (sure && CHINESE.has(sure) && CHINESE.has(said.toLowerCase())) {
+      // Services often say "zh" for every Chinese: which one it is, the characters told us, and the stream when it is Cantonese.
+      const named = sourceHintForStream(sure, text, this.prior.family(), this.prior.cantonese()) ?? sure;
+      langs = [sure, named === sure || said.toLowerCase() === 'zh' ? named : said];
+    }
+    if (langs.every((l) => isReadLang(l, this.settings)) && skipOnVerdictForStream(said, said, true, text, sure, this.prior.family(), this.prior.cantonese())) {
+      return leave(localised('skipReadLang', 'you already read its language'), 'skip_lang');
+    }
+    const byLang = unnamed ? shouldDropBySourceLang(said, this.settings) : undefined;
+    return byLang ? leave(dropReasons()[byLang] ?? byLang, 'skip_rule') : undefined;
+  }
+
+  private leaveLine(msg: IncomingDomMessage, left: Skip): void {
+    this.skip(msg, left.reason, left.group);
+    removeAllArtifacts(msg.injectionTarget);
+  }
+
+  /** The service answered: the allowlist's count takes a line that waited for it. */
+  private markAnswered(msg: IncomingDomMessage, dropped: boolean): void {
+    if (this.langAwaited.delete(msg) && msg.channel === this.langChannel) this.langMark(msg.channel, dropped);
+  }
+
   /** #7, Rate-limited toast: max 1 every 30s. */
   private lastToastMs = 0;
   private maybeToast(msg: string): void {
@@ -836,9 +976,9 @@ export class TranslationPipeline {
   }
 
   /** The line was deleted while its answer was on the way: what is kept of it still takes the translation. */
-  private translateDeleted(msg: IncomingDomMessage, real: string, result: RawResult): void {
+  private translateDeleted(msg: IncomingDomMessage, real: string, result: RawResult, first?: string): void {
     const tt = applyUserGlossary(restoreNames(result.translatedText, real), this.settings.glossary);
-    if (!tt || readsTheSame(tt, restoreNames(real, real)) || isSameLanguageAsTarget(result.detectedLang, this.effTarget)) return;
+    if (!tt || readsTheSame(tt, restoreNames(real, real)) || isSameLanguageAsTarget(result.detectedLang, this.effTarget) || this.leftByVerdict(result, real, this.langAwaited.has(msg), first)) return;
     translateKept(msg.rowElement, msg.text, [...mentionsOf(msg.text), tt].join(' '));
   }
 

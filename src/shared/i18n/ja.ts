@@ -272,4 +272,8 @@ export const ja: Record<string, string> = {
   "Not started on this channel": "このチャンネルではまだ開始していません",
   "Start": "開始",
   "Keep messages deleted by a moderator": "モデレーターが削除したメッセージを残す",
+  "Hide messages from blocked users": "ブロックしたユーザーのメッセージを非表示にする",
+  "Languages I already read": "すでに読める言語",
+  "Messages in these languages stay as they are. Everything else is translated.": "この言語のメッセージはそのまま表示します。それ以外はすべて翻訳します。",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh や fiiish も対象です。末尾に * を付けると、同じ始まりの単語がすべて対象になります：viewbot*",
 };

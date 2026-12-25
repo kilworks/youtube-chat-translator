@@ -71,10 +71,19 @@ export class ChatObserver {
   /** Deleted lines kept on screen, when the reader asked for it. */
   private kept: KeptLines | undefined;
 
-  constructor(cb: Callback, attachWhenHidden: () => boolean = () => false, kept?: KeptLines) {
+  /** A row with nothing to translate (a lone emote, a deleted line): no message is handed on for it. */
+  private onWordless: ((row: Element, deleted: boolean) => void) | undefined;
+
+  constructor(
+    cb: Callback,
+    attachWhenHidden: () => boolean = () => false,
+    kept?: KeptLines,
+    onWordless?: (row: Element, deleted: boolean) => void,
+  ) {
     this.cb = cb;
     this.attachWhenHidden = attachWhenHidden;
     this.kept = kept;
+    this.onWordless = onWordless;
   }
 
   start(): void {
@@ -236,6 +245,7 @@ export class ChatObserver {
       this.kept?.keepHere(row, target, extractUsername(row));
       removeAllArtifacts(target);
       row.setAttribute(PROCESSED_MARK, `${INSTANCE}:deleted`);
+      this.onWordless?.(row, true);
       return;
     }
     this.watchDeletion(row);
@@ -253,6 +263,7 @@ export class ChatObserver {
       // toward dom.row.seen means the message selectors stopped matching, which
       // is exactly what a Kick markup change looks like from in here.
       if (__KT_METRICS__) metrics.count('dom.row.textEmpty');
+      this.onWordless?.(row, false);
       return;
     }
     const username = extractUsername(row) ?? '';

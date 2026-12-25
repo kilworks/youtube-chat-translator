@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cacheKey, lowerShouted, normalizeForKey } from './normalize';
+import { cacheKey, lowerShouted, normalizeForKey, nameFromAddress } from './normalize';
 
 describe('lowerShouted', () => {
   it('lowers a line of several words typed all in capitals, and nothing else', () => {
@@ -79,4 +79,33 @@ describe('normalizeForKey', () => {
     expect(normalizeForKey('wow 😂😂😂😂')).toBe(normalizeForKey('wow 😂😂😂'));
     expect(normalizeForKey('what???? no')).toBe(normalizeForKey('what??? no'));
   });
+});
+
+describe('nameFromAddress', () => {
+  it.each([
+    ['kick.com/some_name', 'some_name'],
+    ['twitch.tv/some_name', 'some_name'],
+    ['https://www.twitch.tv/some_name/videos?filter=all#x', 'some_name'],
+    ['https://m.twitch.tv/some_name', 'some_name'],
+    ['HTTPS://Kick.com/Some-Name/', 'Some-Name'],
+    ['https://kick.com/popout/some_name/chat', 'some_name'],
+    ['https://www.twitch.tv/popout/moderator/some_name/chat', 'some_name'],
+    ['https://dashboard.twitch.tv/u/some_name/stream-manager', 'some_name'],
+  ])('%s gives %s', (entry, name) => expect(nameFromAddress(entry)).toBe(name));
+
+  it.each(['some_name', 'kick.com', 'notkick.com/some_name', 'clips.twitch.tv/some_name', 'example.com/some_name', ''])(
+    'leaves "%s" as it is',
+    (entry) => expect(nameFromAddress(entry)).toBe(entry),
+  );
+
+  // A page of one site may be somebody's name on the other: the entry left the list without a word.
+  it.each([
+    ['kick.com/turbo', 'turbo'], ['kick.com/prime', 'prime'], ['https://kick.com/embed', 'embed'], ['kick.com/u', 'u'],
+    ['twitch.tv/community', 'community'], ['https://www.twitch.tv/clips', 'clips'],
+  ])('%s is somebody there, and gives %s', (entry, name) => expect(nameFromAddress(entry)).toBe(name));
+
+  it.each(['twitch.tv/turbo', 'twitch.tv/prime', 'kick.com/community', 'kick.com/drops/inventory', 'https://www.twitch.tv/directory', 'kick.com/category/games', 'twitch.tv/videos/123', 'kick.com/'])(
+    '%s is nobody',
+    (entry) => expect(nameFromAddress(entry)).toBe(''),
+  );
 });

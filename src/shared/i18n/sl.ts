@@ -272,4 +272,8 @@ export const sl: Record<string, string> = {
   "Not started on this channel": "Na tem kanalu še ni zagnano",
   "Start": "Zaženi",
   "Keep messages deleted by a moderator": "Ohrani sporočila, ki jih je izbrisal moderator",
+  "Hide messages from blocked users": "Skrij sporočila blokiranih uporabnikov",
+  "Languages I already read": "Jeziki, ki jih že razumem",
+  "Messages in these languages stay as they are. Everything else is translated.": "Sporočila v teh jezikih ostanejo, kot so. Vse drugo se prevede.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Najde tudi f1sh in fiiish. Zvezdica na koncu najde vse besede z enakim začetkom: viewbot*",
 };
