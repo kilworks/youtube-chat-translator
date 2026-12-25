@@ -439,13 +439,6 @@ describe('TranslationPipeline, the last decisions are kept for the Debug tab', (
 });
 
 describe('TranslationPipeline, a spent channel budget is reported once', () => {
-  const domMsg = (text: string) => {
-    const rowElement = document.createElement('div');
-    rowElement.className = 'chat-line__message';
-    const injectionTarget = document.createElement('div');
-    rowElement.appendChild(injectionTarget);
-    return { rowElement, injectionTarget, id: 'd1', text, channel: 'chan', username: 'user', isBot: false };
-  };
   const pipeline = () =>
     new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'en', pauseWhenHidden: false });
   const failWith = (code: string) => {
@@ -460,7 +453,7 @@ describe('TranslationPipeline, a spent channel budget is reported once', () => {
 
   it('shows it on the bar and leaves the line bare', async () => {
     failWith('channel_budget');
-    await pipeline().onDomMessage(domMsg(JP));
+    await pipeline().onDomMessage(lineMsg(JP));
     await flush();
     expect(vi.mocked(showThrottleIndicator)).toHaveBeenCalledWith(true);
     expect(vi.mocked(showError)).not.toHaveBeenCalled();
@@ -468,7 +461,7 @@ describe('TranslationPipeline, a spent channel budget is reported once', () => {
 
   it('still marks the line for every other reason', async () => {
     failWith('quota');
-    await pipeline().onDomMessage(domMsg(JP));
+    await pipeline().onDomMessage(lineMsg(JP));
     await flush();
     expect(vi.mocked(showError)).toHaveBeenCalled();
     expect(vi.mocked(showThrottleIndicator)).not.toHaveBeenCalled();

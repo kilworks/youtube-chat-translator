@@ -337,6 +337,8 @@ export function inject(
   result: TranslationResult,
   settings: Settings,
   onRetry?: () => void,
+  // The line as typed. The sister extensions put it in a reader's report, which does not exist here.
+  _original?: string,
 ): void {
   removeAllArtifacts(targetEl);
   // An unknown source has no badge: cut to two letters, `auto` read as Australia.
