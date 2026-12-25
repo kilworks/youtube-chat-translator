@@ -140,6 +140,9 @@ const STICKY_TTL_MS = 60_000;
 let stickyProvider: CloudProviderId | undefined;
 let stickySinceMs = 0;
 
+/** How late a deadline's timer may fire and still count as on time. */
+const TIMER_SLACK_MS = 500;
+
 const itemPool = new ConcurrencyQueue(1);
 
 /** Configured (ignores transient cooldown). */
@@ -218,7 +221,9 @@ export async function translateGroup(
   const startedAt = Date.now();
   // Stop cascading once too little of the page's 20 s answer deadline remains for
   // another provider attempt to land before the row is already marked failed.
-  const cascadeBudgetMs = CLOUD_ANSWER_DEADLINE_MS - PROVIDER_ITEM_DEADLINE_MS;
+  // A hung batch ends exactly at that limit, and a timer is often a millisecond late:
+  // without the slack, that millisecond meant no other provider was asked.
+  const cascadeBudgetMs = CLOUD_ANSWER_DEADLINE_MS - PROVIDER_ITEM_DEADLINE_MS + TIMER_SLACK_MS;
 
   for (const id of eligibleOrder(settings, ctx, reqs[0]?.targetLang)) {
     if (unresolved.size === 0) break;

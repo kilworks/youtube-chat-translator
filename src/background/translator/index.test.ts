@@ -235,6 +235,33 @@ describe('a provider that never answers', () => {
     expect(out.map((o) => o.ok)).toEqual([true, true]);
   });
 
+  // The test above runs on a clock that is never late. A real timer often is by a
+  // millisecond, and one was enough to read "no time left": no second provider was asked.
+  it('still asks the next provider when the batch deadline fires a little late', async () => {
+    vi.resetModules();
+    const { translateGroup: fresh } = await import('./index');
+    vi.useFakeTimers();
+    const onTime = Date.now.bind(Date);
+    const start = onTime();
+    const late = vi.spyOn(Date, 'now').mockImplementation(() => (onTime() > start ? onTime() + 20 : start));
+    try {
+      const seen = hangingGoogle();
+      const pending = fresh(
+        [
+          { messageId: 'l1', text: 'hello there', targetLang: 'fr' },
+          { messageId: 'l2', text: 'good game', targetLang: 'fr' },
+        ],
+        settings(['google', 'mymemory']),
+        1,
+      );
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect((await pending).map((o) => o.ok)).toEqual([true, true]);
+      expect(seen).toEqual(['google', 'mymemory', 'mymemory']);
+    } finally {
+      late.mockRestore();
+    }
+  });
+
   it('stops cascading to a third provider once the page answer deadline leaves no room', async () => {
     vi.resetModules();
     const { translateGroup: fresh } = await import('./index');
