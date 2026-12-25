@@ -177,7 +177,10 @@ function eligibleOrder(settings: Settings, ctx: ProviderContext, targetLang?: st
     live.includes(stickyProvider) &&
     live[0] !== stickyProvider
   ) {
-    return [stickyProvider, ...live.filter((id) => id !== stickyProvider)];
+    // It passes only the engines that failed: one that works keeps the place the
+    // reader gave it. An answer for another language can make a lower one sticky.
+    const working = live.slice(0, live.indexOf(stickyProvider)).filter((id) => health[id].consecutiveFailures === 0);
+    return [...new Set([...working, stickyProvider, ...live])];
   }
   return live;
 }

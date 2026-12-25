@@ -156,6 +156,32 @@ describe('the sticky provider expires', () => {
   });
 });
 
+// Writing in a Japanese chat goes to Google (DeepL is kept for the languages it wins at).
+// That one answer then put Google ahead of a DeepL that had failed nothing, for a minute of reading.
+describe('the sticky provider and an engine that works', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('keeps DeepL first for a French reader after a message written in Japanese', async () => {
+    vi.resetModules();
+    const { translateGroup: fresh } = await import('./index');
+    globalThis.fetch = vi.fn(async (url: string) =>
+      new URL(url).hostname.endsWith('.deepl.com')
+        ? new Response(JSON.stringify({ translations: [{ detected_source_language: 'EN', text: 'bien joué' }] }), { status: 200 })
+        : new Response(googleBody(SEMANTIC), { status: 200 }),
+    ) as unknown as typeof fetch;
+    const s = { ...settings(['deepl', 'google']), deeplApiKey: 'k:fx' };
+    const provider = async (targetLang: string) => {
+      const [o] = await fresh([{ messageId: targetLang, text: 'nice play', targetLang }], s, 1);
+      return o?.ok ? o.result.provider : undefined;
+    };
+    expect(await provider('ja')).toBe('google');
+    expect(await provider('fr')).toBe('deepl');
+  });
+});
+
 describe('the detected language comes back in the product codes', () => {
   const originalFetch = globalThis.fetch;
   afterEach(() => {
