@@ -413,6 +413,47 @@ for (const [key, { concept, from }] of Object.entries(LATIN_KEYS)) {
   }
 }
 
+// Stream phrases the free Google endpoint gets wrong even when told the source language, measured
+// 2026-12-24: "stream" became a brook, "dommage" shame, "que crack" a crack in a wall, "animo" a soul,
+// "bonne annee" a wish for a good twelve months. Good, nice and guter stream follow by analogy.
+const STREAM_PHRASES: { keys: string[]; says: Record<string, string> }[] = [
+  {
+    keys: ['bon stream', 'super stream', 'buen stream', 'gran stream', 'bom stream', 'bel stream', 'guter stream', 'dobry stream', 'iyi stream', 'good stream', 'nice stream'],
+    says: {
+      ja: 'いい配信', zh: '精彩的直播', 'zh-tw': '精彩的直播', yue: '好正嘅直播', ko: '좋은 방송', ar: 'بث رائع',
+      ru: 'Отличный стрим', th: 'สตรีมดีมาก', hi: 'बढ़िया स्ट्रीम', he: 'שידור מעולה', fa: 'استریم عالی',
+      el: 'Ωραίο στριμ', uk: 'Чудовий стрім', bg: 'Страхотен стрийм', bn: 'দারুণ স্ট্রিম', ta: 'அருமையான நேரலை',
+    },
+  },
+  {
+    keys: ['bonne annee'],
+    says: {
+      ja: 'あけましておめでとう', zh: '新年快乐', 'zh-tw': '新年快樂', yue: '新年快樂', ko: '새해 복 많이 받으세요', ar: 'سنة جديدة سعيدة',
+      ru: 'С Новым годом', th: 'สวัสดีปีใหม่', hi: 'नया साल मुबारक', he: 'שנה טובה', fa: 'سال نو مبارک',
+      el: 'Καλή χρονιά', uk: 'З Новим роком', bg: 'Честита Нова година', bn: 'শুভ নববর্ষ', ta: 'புத்தாண்டு வாழ்த்துகள்',
+    },
+  },
+  {
+    keys: ['dommage', 'szkoda'],
+    says: {
+      ja: '残念', zh: '可惜', 'zh-tw': '可惜', yue: '可惜', ko: '아쉽네', ar: 'يا للأسف',
+      ru: 'Жаль', th: 'น่าเสียดาย', hi: 'अफ़सोस', he: 'חבל', fa: 'حیف',
+      el: 'Κρίμα', uk: 'Шкода', bg: 'Жалко', bn: 'আফসোস', ta: 'வருத்தம்',
+    },
+  },
+  {
+    keys: ['que crack', 'que craque'],
+    says: {
+      ja: 'うますぎる', zh: '太强了', 'zh-tw': '太強了', yue: '勁到爆', ko: '진짜 잘한다', ar: 'يا له من نجم',
+      ru: 'Вот это мастер', th: 'เก่งสุดๆ', hi: 'क्या खिलाड़ी है', he: 'איזה תותח', fa: 'چه بازیکنی',
+      el: 'Τι παιχταράς', uk: 'Оце майстер', bg: 'Какъв майстор', bn: 'কী দারুণ খেলোয়াড়', ta: 'என்ன ஒரு வீரர்',
+    },
+  },
+];
+for (const { keys, says } of STREAM_PHRASES) for (const key of keys) OVERRIDES[key] = says;
+// Cheering, as "allez" and "forza" are.
+OVERRIDES['animo'] = OVERRIDES['allez']!;
+
 /**
  * Normalize an input string for override lookup: lowercase, strip accents,
  * collapse whitespace.

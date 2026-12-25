@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isTransliteration,
   getSemanticOverride,
+  NON_LATIN_TARGETS,
 } from './transliterationGuard';
 
 // ─── isTransliteration ──────────────────────────────────────────────────────
@@ -182,5 +183,20 @@ describe('getSemanticOverride', () => {
     expect(getSemanticOverride('good game', 'ja')).toBe('いい試合だった');
     expect(getSemanticOverride('well played', 'ja')).toBe('お見事');
     expect(getSemanticOverride('well done', 'ko')).toBe('잘했어');
+  });
+});
+
+describe('stream phrases', () => {
+  it.each([
+    ['bon stream', 'ja', 'いい配信'], ['Buen stream!', 'ko', '좋은 방송!'], ['nice stream', 'zh-tw', '精彩的直播'],
+    ['bonne année', 'ko', '새해 복 많이 받으세요'], ['dommage', 'ja', '残念'], ['dommage', 'yue', '可惜'],
+    ['que crack', 'zh', '太强了'], ['ánimo', 'ja', 'がんばれ'],
+  ])('%s into %s', (text, target, says) => expect(getSemanticOverride(text, target)).toBe(says));
+
+  it('says each one in every language of another script, and leaves the others to the engine', () => {
+    for (const key of ['bon stream', 'bonne annee', 'dommage', 'que crack', 'animo']) {
+      for (const lang of NON_LATIN_TARGETS) expect(getSemanticOverride(key, lang), `${key} ${lang}`).toBeTruthy();
+      expect(getSemanticOverride(key, 'en')).toBeUndefined();
+    }
   });
 });
