@@ -21,6 +21,17 @@ export function foldCase(text: string): string {
   return text.toLowerCase().split(COMBINING_DOT_ABOVE).join('');
 }
 
+/**
+ * Characters that draw nothing. Chat add-ons end a message with one so that the same words can be
+ * sent twice, and spammers cut a word with one. Not the joiners of an emoji or a Persian word.
+ */
+const UNSEEN = /\u034F|[\u00AD\u200B\u2060\uFEFF\u{E0000}]/gu;
+
+/** A message as it reads on screen: without the characters nobody sees, and one space between words. */
+export function asRead(text: string): string {
+  return text.replace(UNSEEN, '').replace(/\s+/g, ' ').trim();
+}
+
 /** The address of a channel or of its chat window, on either site, with the path that follows. */
 const CHANNEL_ADDRESS = /^(?:https?:\/\/)?(?:(?:www|m|dashboard)\.)?(kick\.com|twitch\.tv)\/+([^?#]*)/i;
 /**

@@ -586,6 +586,9 @@ async function main(): Promise<void> {
     'uiLang',
   ] as const satisfies readonly (keyof Settings)[];
 
+  /** The settings that take a line off the screen before it is read. */
+  const HIDING_KEYS = ['blockedKeywords', 'blacklistUsers', 'hideBlockedUsers'] as const satisfies readonly (keyof Settings)[];
+
   /**
    * Re-run every row we already handled, for when the answer would now differ.
    *
@@ -664,6 +667,12 @@ async function main(): Promise<void> {
     // Compared on this tab's view: a language picked for a channel in another
     // tab changes the stored settings, not what this tab reads.
     if (vue.enabled && RERENDER_KEYS.some((k) => prev[k] !== vue[k])) retranslateHandledRows();
+
+    // Lines a word or a name no longer hides were never read: they came back without a translation.
+    // A hidden and paused tab does this when it is shown again.
+    else if (wasEnabled && vue.enabled && !(document.hidden && vue.pauseWhenHidden) && HIDING_KEYS.some((k) => String(prev[k]) !== String(vue[k]))) {
+      retryUntranslated(document, 'filters changed');
+    }
 
     if (vue.enabled && !wasEnabled) attachForRoute(true);
     if (!vue.enabled && wasEnabled) {

@@ -6,7 +6,7 @@ import { CLOUD_ANSWER_DEADLINE_MS, MAX_TEXT_LENGTH } from '~/shared/constants';
 import { rootLogger } from '~/shared/logger';
 import { send } from '~/shared/messages';
 import { applyUserGlossary, isSlangOnly, protectNames, restoreNames } from '~/shared/glossary';
-import { lowerShouted } from '~/shared/normalize';
+import { asRead, lowerShouted } from '~/shared/normalize';
 import { hasBrackets, linkFree, placeholders, placeLinks, trimAroundMarks, wordsAlone } from '~/shared/links';
 import { phraseLanguage, rowLanguage } from '~/shared/transliterationGuard';
 import { createMetrics } from '~/shared/metrics';
@@ -434,7 +434,8 @@ export class TranslationPipeline {
     // blocked line must come back when it carries the next one.
     const blocked = this.isHidden(msg.text, msg.username);
     this.setHidden(msg.rowElement, blocked, msg.username);
-    if (blocked) return;
+    // The reason of the message this row held before is not this one's, once it is shown again.
+    if (blocked) return markSkipped(msg.injectionTarget, '');
     const rowText = extractMessageText(msg.rowElement);
     const prepared = await this.prepare(msg.text, msg);
     // The detection can take a few milliseconds on Firefox, long enough for the
@@ -546,14 +547,20 @@ export class TranslationPipeline {
     if (this.settings.displayStyle === 'hover') {
       // Nothing is asked yet: a "…" here is the previous message's, and its answer leaves this row alone.
       msg.injectionTarget.querySelector('.kt-loading')?.remove();
-      armHoverTranslate(msg.injectionTarget, () => {
-        void this.translateAndApply(msg, real, detected, hint);
-      });
+      this.armHover(msg, () => void this.translateAndApply(msg, real, detected, hint));
       return;
     }
 
     // ── 3. Cloud chain (coalesced + batched in the SW) ──
     void this.translateAndApply(msg, real, detected, hint);
+  }
+
+  /** Translates when the pointer rests on the line. Off or paused it asks nothing, and stays armed for later. */
+  private armHover(msg: IncomingDomMessage, ask: () => void): void {
+    armHoverTranslate(msg.injectionTarget, () => {
+      if (this.settings.enabled) ask();
+      else this.armHover(msg, ask);
+    });
   }
 
   /** Shared cloud translate + apply, used by both normal flow and hover-to-translate. */
@@ -734,6 +741,8 @@ export class TranslationPipeline {
     this.noteAsk(msg);
     const outcome = await this.requestCloud(real, target, msg.channel, true);
     if (target !== this.effTarget) return this.leaveStale(msg);
+    // Turned off meanwhile: nothing failed, and what the line shows is still good.
+    if (outcome?.ok === false && outcome.error.code === 'disabled') return this.leaveStale(msg);
     if (!outcome || !outcome.ok) {
       // A failed retry must not delete the button that started it.
       this.showFailure(msg, real);
@@ -1028,7 +1037,7 @@ export class TranslationPipeline {
     // Every row on screen is asked, and reading one properly is what costs: a row without the first word is not it.
     const word = text.split(' ', 1)[0]!;
     for (const row of rows) {
-      if (row.textContent?.includes(word) && extractMessageText(row) === text && !row.querySelector(HANDLED_SELECTOR)) {
+      if (asRead(row.textContent ?? '').includes(word) && extractMessageText(row) === text && !row.querySelector(HANDLED_SELECTOR)) {
         const target = pickInjectionTarget(row);
         return { row, target };
       }

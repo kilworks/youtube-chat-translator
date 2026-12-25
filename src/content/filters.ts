@@ -1,7 +1,7 @@
 import { COMMAND } from './botCommand';
 import { COMMON_BOTS } from '~/shared/bots';
 import { isSupportedLang } from '~/shared/languages';
-import { foldCase, nameFromAddress } from '~/shared/normalize';
+import { asRead, foldCase, nameFromAddress } from '~/shared/normalize';
 import { NON_LATIN_TARGETS } from '~/shared/languages';
 import type { Settings } from '~/shared/settings';
 import { familyOf, type Family } from './streamPrior';
@@ -94,6 +94,22 @@ for (let c = 0xc0; c < 0x1f00; c++) {
   if (/[a-z]/.test(base)) ACCENTED.set(base, (ACCENTED.get(base) ?? base) + ch);
 }
 
+/** Bold or wide letters as the plain ones, and an accent typed as a character of its own with its letter. Signs stay: "™" is not "TM". */
+const plainLetters = (text: string): string => text.normalize('NFC').replace(/[\p{L}\p{N}]+/gu, (word) => word.normalize('NFKC'));
+
+/** Each "S" of a "SS" in capitals, which is a "ß" or two "s": the pattern of either letter takes it. No line holds one, `plainLetters` makes it an "s". */
+const LONG_S = 'ſ';
+
+/**
+ * Letters whose capital is the capital of another one: lowercased, "SCHEISSE" is not "scheiße"
+ * nor "SIKICI" "sıkıcı". Such a word is looked for a second time, its capitals read as its own.
+ * Not in a name after an at sign, which has neither letter.
+ */
+const CAPITALS: { letter: string; inCapitals: RegExp; small: (text: string) => string }[] = [
+  { letter: 'ß', inCapitals: /SS/, small: (text) => text.replace(/@\w+|S{2,}/g, (m) => (m[0] === '@' ? m : LONG_S.repeat(m.length))) },
+  { letter: 'ı', inCapitals: /I/, small: (text) => text.replace(/@\w+|I/g, (m) => (m === 'I' ? 'ı' : m)) },
+];
+
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const lettersIn = (text: string): number => text.match(/\p{L}/gu)?.length ?? 0;
 const isLong = (word: string): boolean => lettersIn(word) >= DISGUISE_MIN;
@@ -116,7 +132,11 @@ function wordPattern(word: string): string {
       out += escaped(c).repeat(n);
       continue;
     }
-    const letter = disguised ? (ACCENTED.get(c) ?? c) : c;
+    if (c === 'ß') {
+      out += `(?:(?:ß|${LONG_S}{2}){${n}}|ß{${Math.max(3, n)},})`;
+      continue;
+    }
+    const letter = (disguised ? (ACCENTED.get(c) ?? c) : c) + (c === 's' ? LONG_S : '');
     let alike = disguised ? (LOOK_ALIKES[c] ?? '') : '';
     // "@lex" is someone's name, not "alex", and "!deal" a command, not "ideal".
     if (i === n) alike = alike.replace(/[@!|]/g, '');
@@ -134,7 +154,7 @@ function keywordPatterns(list: string[]): KeywordPattern[] {
   if (res) return res;
   res = [];
   for (const k of list) {
-    const typed = foldCase(k).normalize('NFC');
+    const typed = foldCase(plainLetters(asRead(k)));
     // One star is a joker. Several are a word its reader masked: "bit**" is not in "100 bits".
     const stem = typed.replace(/(?<!\*)\*$/, '');
     const starWord = stem.split(' ').at(-1)!;
@@ -166,10 +186,19 @@ const NAME = /(?<![\p{L}\p{N}\p{M}_$!|@])@[a-z0-9_]+/gu;
  * Compiled once per list, not per line.
  */
 export function hasBlockedKeyword(text: string, settings: Settings): boolean {
-  // An accent may come as a character of its own.
-  const t = foldCase(text).normalize('NFC');
   const patterns = keywordPatterns(settings.blockedKeywords);
   if (patterns.length === 0) return false;
+  const plain = plainLetters(text);
+  return (
+    holdsKeyword(foldCase(plain), patterns) ||
+    CAPITALS.some(({ letter, inCapitals, small }) => {
+      const those = inCapitals.test(plain) ? patterns.filter((p) => p.exact.some((w) => w.includes(letter))) : [];
+      return those.length > 0 && holdsKeyword(foldCase(small(plain)), those);
+    })
+  );
+}
+
+function holdsKeyword(t: string, patterns: KeywordPattern[]): boolean {
   const names = [...t.matchAll(NAME)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
   return patterns.some(({ re, exact, starredName, disguised }) =>
     [...t.matchAll(re)].some((match) => {

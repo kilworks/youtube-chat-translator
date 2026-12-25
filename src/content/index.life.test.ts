@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings, type Settings } from '~/shared/settings';
 import type { mountFloatingBar } from './injector';
+import { pickInjectionTarget } from './selectors';
 import { youtubeChat, messageRow } from './youtubeFixtures';
 
 /**
@@ -285,5 +286,26 @@ describe('a page with no chat', () => {
     page('/live_chat?is_popout=1&v=kt_style001');
     await injecter('chaine');
     expect(document.querySelector('style#kt-inject-style')).not.toBeNull();
+  });
+});
+
+describe('a word taken off the blocked list', () => {
+  it('gives the lines it hid to be translated, not only to be seen', async () => {
+    const mots = (blockedKeywords: string[]): void => annoncer({ ...reglages(), pauseWhenHidden: false, blockedKeywords });
+    page(chat('kt_mots0001'));
+    await injecter('a');
+    mots(['hola']);
+    await attendre(20);
+    recues.length = 0;
+    mots(['autre']);
+    mots([]);
+    await attendre(20);
+    expect(recues).toEqual(['a:hola amigo que tal', 'a:hola amigo que tal']);
+    // A line that has its answer is not asked again.
+    recues.length = 0;
+    pickInjectionTarget(document.querySelector('[data-kt-id]')!).setAttribute('title', 'why');
+    mots(['autre']);
+    await attendre(20);
+    expect(recues).toEqual([]);
   });
 });

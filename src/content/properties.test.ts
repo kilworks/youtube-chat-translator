@@ -43,9 +43,9 @@ describe('the readers of chat text', () => {
 describe('a blocked Latin word', () => {
   const word = fc.stringMatching(/^[A-Za-z]{1,12}$/);
 
-  /** Disguises off: look-alikes read as letters, accents dropped, a held letter once. "l" is written like "i": both are "1". */
+  /** Disguises off: bold, wide and raised letters read as the plain ones, look-alikes read as letters, accents dropped, a held letter once. "l" is written like "i": both are "1". */
   const plain = (s: string): string =>
-    foldCase(s)
+    foldCase(s.normalize('NFKD'))
       .normalize('NFD')
       .replace(/\p{M}/gu, '')
       .replace(/[4@8390!|5$7l]/g, (c) => ({ 4: 'a', '@': 'a', 8: 'b', 3: 'e', 9: 'g', 0: 'o', '!': 'i', '|': 'i', 5: 's', $: 's', 7: 't', l: 'i' })[c]!)
@@ -58,7 +58,7 @@ describe('a blocked Latin word', () => {
         fc.pre(!plain(text).includes(plain(w)));
         expect(hasBlockedKeyword(text, withKeywords([w]))).toBe(false);
       }),
-      RUNS,
+      { ...RUNS, examples: [['ᴷ', 'k']] },
     );
   }, SLOW);
 

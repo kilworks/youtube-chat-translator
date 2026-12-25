@@ -12,6 +12,7 @@ vi.mock('./memcache', () => ({ memCache: { get: () => remembered, set: memSet } 
 import { inject, markSkipped, showLangBlocked } from './injector';
 import { confidentLanguage, detectLanguage } from './langDetect';
 import { TranslationPipeline } from './pipeline';
+import { CHAT_PANEL_SELECTOR, pickInjectionTarget } from './selectors';
 import { defaultSettings } from '~/shared/settings';
 import type { Settings } from '~/shared/settings';
 
@@ -565,5 +566,70 @@ describe('a line the phrase table answers', () => {
     await new TranslationPipeline(settings({ targetLang: 'ja', readLangs: ['fr'] })).onDomMessage(line('salut'));
     await flush();
     expect(inject).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a line armed for hover', () => {
+  const hover = (over: Partial<Settings> = {}) => settings({ displayStyle: 'hover', ...over });
+  const rest = async (m: { injectionTarget: Element }) => {
+    m.injectionTarget.dispatchEvent(new Event('mouseenter'));
+    await new Promise((r) => setTimeout(r, 250));
+  };
+
+  it('asks nothing while translation is off, and is still armed once it is back on', async () => {
+    const p = new TranslationPipeline(hover());
+    const m = line('mañana jugamos otra vez');
+    await p.onDomMessage(m);
+    p.updateSettings(hover({ enabled: false }));
+    await rest(m);
+    expect(asked()).toBe(0);
+    p.updateSettings(hover());
+    await rest(m);
+    expect(asked()).toBe(1);
+  });
+});
+
+describe('a line the site draws again while its answer is on the way', () => {
+  it('gets it, though its first word holds a character nobody sees', async () => {
+    document.body.innerHTML = '<div id="channel-chatroom" class="chat-room__content"></div>';
+    const panel = document.querySelector(CHAT_PANEL_SELECTOR)!;
+    const first = line('ma\u200Bñana jugamos otra vez');
+    panel.append(first.rowElement);
+    let give!: (v: unknown) => void;
+    sendMock.mockReturnValue(new Promise((r) => (give = r)));
+    await new TranslationPipeline(settings({})).onDomMessage({ ...first, text: 'mañana jugamos otra vez' });
+    first.rowElement.remove();
+    const again = line('ma\u200Bñana jugamos otra vez');
+    panel.append(again.rowElement);
+    give({ type: 'translate.result', payload: { ok: true, result: { translatedText: 'demain on rejoue', detectedLang: 'es', provider: 'google' } } });
+    await flush();
+    expect(vi.mocked(inject).mock.calls.map((c) => c[0])).toEqual([pickInjectionTarget(again.rowElement)]);
+  });
+});
+
+describe('the retry button', () => {
+  it('leaves the translation in place when translation was turned off', async () => {
+    const m = line('mañana jugamos otra vez');
+    await new TranslationPipeline(settings({})).onDomMessage(m);
+    await flush();
+    const kept = document.createElement('div');
+    kept.className = 'kt-translation';
+    m.injectionTarget.appendChild(kept);
+    sendMock.mockResolvedValue({ type: 'translate.result', payload: { ok: false, error: { code: 'disabled', message: 'Extension disabled' } } });
+    vi.mocked(inject).mock.calls.at(-1)![3]!();
+    await flush();
+    expect(kept.isConnected).toBe(true);
+    expect(m.injectionTarget.querySelector('.kt-error, .kt-loading')).toBeNull();
+  });
+});
+
+describe('a row hidden for a blocked word', () => {
+  it('does not keep the reason of the message it held before', async () => {
+    const m = line('hola a todos');
+    m.injectionTarget.setAttribute('title', 'of the message before');
+    vi.mocked(markSkipped).mockImplementation((el, why) => (why ? el.setAttribute('title', why) : el.removeAttribute('title')));
+    await new TranslationPipeline(settings({ blockedKeywords: ['hola'] })).onDomMessage(m);
+    expect(shown(m)).toBe(false);
+    expect(m.injectionTarget.hasAttribute('title')).toBe(false);
   });
 });
