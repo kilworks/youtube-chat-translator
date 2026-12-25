@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMMON_BOTS } from '~/shared/bots';
 import { defaultSettings } from '~/shared/settings';
 import {
+  channelBlockedBy,
   chatLength,
   hasBlockedKeyword,
   isKeyboardSmash,
@@ -39,6 +40,16 @@ describe('shouldDropByUserOrChannel', () => {
     expect(shouldDropByUserOrChannel({ username: 'someone', channel: 'foo', isBot: false }, s)).toBe(
       'channel_not_whitelisted',
     );
+  });
+
+  // Kick writes "_" as "-" in the address of recent channels and keeps it in older ones (2026-12-24).
+  it('knows a channel by its name when the address has "-" for "_", and the other way round', () => {
+    const on = { ...defaultSettings(), whitelistChannels: ['some_name'] };
+    expect(channelBlockedBy(on, 'some-name')).toBeUndefined();
+    expect(channelBlockedBy(on, 'some_name')).toBeUndefined();
+    expect(channelBlockedBy(on, 'somename')).toBe('channel_not_whitelisted');
+    expect(channelBlockedBy({ ...defaultSettings(), blacklistChannels: ['some_name'] }, 'some-name')).toBe('channel_blacklisted');
+    expect(channelBlockedBy({ ...defaultSettings(), blacklistChannels: ['some-name'] }, 'some_name')).toBe('channel_blacklisted');
   });
 
   it('passes by default', () => {

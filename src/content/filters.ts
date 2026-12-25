@@ -25,6 +25,12 @@ export function shouldDropByUserOrChannel(meta: MessageMeta, settings: Settings)
 }
 
 /**
+ * A reader types the name they see, and Kick's address may write its "_" as "-". No name holds a
+ * "-" of its own, on Kick or on Twitch, so the two never stand for different channels.
+ */
+const channelKey = (name: string): string => name.replaceAll('-', '_');
+
+/**
  * Whether a channel list keeps a whole channel from being translated. Shared by
  * the line filter and by the bar and popup, which have to say so: a forgotten
  * allowlist used to leave the bar reading "Translating" over an untouched chat.
@@ -33,8 +39,10 @@ export function channelBlockedBy(
   settings: Settings,
   channel: string,
 ): 'channel_blacklisted' | 'channel_not_whitelisted' | undefined {
-  if (settings.blacklistChannels.includes(channel)) return 'channel_blacklisted';
-  if (settings.whitelistChannels.length > 0 && !settings.whitelistChannels.includes(channel)) {
+  const here = channelKey(channel);
+  const names = (list: string[]): boolean => list.some((name) => channelKey(name) === here);
+  if (names(settings.blacklistChannels)) return 'channel_blacklisted';
+  if (settings.whitelistChannels.length > 0 && !names(settings.whitelistChannels)) {
     return 'channel_not_whitelisted';
   }
   return undefined;
