@@ -399,9 +399,9 @@ export function isComposePreviewMounted(): boolean {
   return ui !== undefined && document.getElementById(COMPOSE_ID) !== null;
 }
 
-/** True when a translation is currently on screen (used for keyboard shortcuts). */
+/** True when a translation is on screen, one being refreshed included (used for keyboard shortcuts). */
 export function isComposePreviewVisible(): boolean {
-  return ui?.panel.dataset.state === 'ready';
+  return ui !== undefined && ui.panel.dataset.state !== 'hidden';
 }
 
 /** Toggle a subtle rate-limit indicator on the panel. */
