@@ -125,10 +125,24 @@ export function resolveBrowserLang(): string {
       ? [navigator.language, ...(navigator.languages ?? [])].filter((c): c is string => Boolean(c))
       : [];
   for (const c of candidates) {
-    const code = normalizeLang(c);
+    // A bare `pt` is settled by the first regional Portuguese of the list, if it has one.
+    const code = langOfTag(/^pt$/i.test(c) ? (candidates.find((o) => /^pt[-_]/i.test(o)) ?? c) : c);
     if (BY_CODE.has(code)) return code;
   }
   return 'en';
+}
+
+/**
+ * A tag from a site or a browser that may say only `pt`. Our `pt` is Portugal, and Brazil, by far
+ * the larger audience, is the guess for a bare one; `pt-PT` still means Portugal.
+ */
+export function langOfTag(raw: string): string {
+  return /^pt$/i.test(raw.trim()) ? 'pt-br' : normalizeLang(raw);
+}
+
+/** What to store so that langOfTag reads the same language back: a bare `pt` would come back Brazilian. */
+export function tagOfLang(code: string): string {
+  return code === 'pt' ? 'pt-pt' : code;
 }
 
 /**

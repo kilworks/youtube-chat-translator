@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  langOfTag,
   getLang,
   isSupportedLang,
   normalizeLang,
@@ -97,5 +98,27 @@ describe('Cantonese', () => {
   it('does not capture the zh-HK browser locale', () => {
     expect(normalizeLang('zh-HK')).toBe('zh-tw');
     expect(normalizeLang('zh-MO')).toBe('zh-tw');
+  });
+});
+
+describe('a tag that only says Portuguese', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is Brazilian, and Portugal keeps its own', () => {
+    expect(['pt', 'PT', 'pt-BR', 'pt-PT', 'es'].map(langOfTag)).toEqual(['pt-br', 'pt-br', 'pt-br', 'pt', 'es']);
+  });
+
+  it('reads the browser the same way, unless it names Portugal further on', () => {
+    const browser = (...languages: string[]): string => {
+      vi.stubGlobal('navigator', { language: languages[0], languages });
+      return resolveBrowserLang();
+    };
+    expect(browser('pt', 'en')).toBe('pt-br');
+    expect(browser('pt', 'pt-BR')).toBe('pt-br');
+    expect(browser('pt', 'pt-PT', 'en')).toBe('pt');
+    expect(browser('pt', 'pt-BR', 'pt-PT')).toBe('pt-br');
+    expect(browser('pt', 'pt-PT', 'pt-BR')).toBe('pt');
+    expect(browser('en', 'pt-PT')).toBe('en');
+    expect(browser('pt-PT', 'pt')).toBe('pt');
   });
 });

@@ -232,3 +232,33 @@ describe('googleProvider on a server error', () => {
     expect(clients).toHaveLength(1);
   });
 });
+
+describe('the two Portugueses', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  async function asked(targetLang: string, sourceLangHint?: string): Promise<(string | null)[]> {
+    const seen: (string | null)[] = [];
+    globalThis.fetch = vi.fn(async (url: unknown) => {
+      const u = new URL(String(url));
+      seen.push(u.searchParams.get('sl'), u.searchParams.get('tl'));
+      return new Response(JSON.stringify(u.pathname.endsWith('/single') ? [[['a', 'x']], null, 'en'] : [['a', 'en'], ['b', 'en']]), { status: 200 });
+    }) as unknown as typeof fetch;
+    const req = (messageId: string) => ({ messageId, text: `line ${messageId}`, targetLang, sourceLangHint });
+    await googleProvider.translate(req('1'), ctx);
+    await googleProvider.translateBatch!([req('1'), req('2')], ctx);
+    return seen;
+  }
+
+  // The bare `pt` answers in Brazilian, and so does `pt-pt`: the case matters.
+  it('asks for European Portuguese by its own tag, alone and in a group', async () => {
+    expect(await asked('pt')).toEqual(['auto', 'pt-PT', 'auto', 'pt-PT']);
+  });
+
+  it('keeps Brazilian as it was, and one tag for both as a source', async () => {
+    expect(await asked('pt-br')).toEqual(['auto', 'pt', 'auto', 'pt']);
+    expect(await asked('en', 'pt')).toEqual(['pt', 'en', 'pt', 'en']);
+  });
+});
