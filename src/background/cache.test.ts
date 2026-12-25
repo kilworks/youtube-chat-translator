@@ -188,44 +188,53 @@ describe('TranslationCache.warm', () => {
   // IndexedDB hands keys back in lexicographic order and each key starts with its
   // target language, so an unfiltered warm starves the language sorting last.
   it('warms the target being read even when another language sorts ahead of it', async () => {
-    for (let i = 0; i < 200; i++) idb.entries.set(`ar::msg${i}`, entry(`ar${i}`));
-    idb.entries.set('pt::hola', entry('ola'));
+    for (let i = 0; i < 200; i++) idb.entries.set(`ar:2:msg${i}`, entry(`ar${i}`));
+    idb.entries.set('pt:2:hola', entry('ola'));
 
     const cache = new TranslationCache(10_000, 60_000);
     await cache.warm(200, ['pt']);
 
     expect(await storageReadsFor(cache, 'hola', 'pt')).toEqual([]);
     // Control: a language that was not warmed still has to go to storage.
-    expect(await storageReadsFor(cache, 'msg0', 'ar')).toEqual(['ar::msg0']);
+    expect(await storageReadsFor(cache, 'msg0', 'ar')).toEqual(['ar:2:msg0']);
   });
 
   it('spends the budget on the first target before the next', async () => {
-    idb.entries.set('es::uno', entry('one'));
-    idb.entries.set('ja::ichi', entry('one-ja'));
+    idb.entries.set('es:2:uno', entry('one'));
+    idb.entries.set('ja:2:ichi', entry('one-ja'));
 
     const cache = new TranslationCache(10_000, 60_000);
     await cache.warm(1, ['ja', 'es']);
 
     expect(await storageReadsFor(cache, 'ichi', 'ja')).toEqual([]);
-    expect(await storageReadsFor(cache, 'uno', 'es')).toEqual(['es::uno']);
+    expect(await storageReadsFor(cache, 'uno', 'es')).toEqual(['es:2:uno']);
   });
 
   // Listing every key of a 15,000-entry store to keep 200 was most of a worker
   // start. Each language is one bounded range read instead.
   it('reads ranges, without listing the whole store or reading key by key', async () => {
-    for (let i = 0; i < 50; i++) idb.entries.set(`ar::m${i}`, entry(`a${i}`));
-    for (let i = 0; i < 50; i++) idb.entries.set(`pt::m${i}`, entry(`p${i}`));
+    for (let i = 0; i < 50; i++) idb.entries.set(`ar:2:m${i}`, entry(`a${i}`));
+    for (let i = 0; i < 50; i++) idb.entries.set(`pt:2:m${i}`, entry(`p${i}`));
     idb.keyLists = 0;
     const cache = new TranslationCache(10_000, 60_000);
     await cache.warm(200, ['pt']);
     expect(idb.keyLists).toBe(0);
     expect(idb.gets).toEqual([]);
     expect(await storageReadsFor(cache, 'm49', 'pt')).toEqual([]);
-    expect(await storageReadsFor(cache, 'm0', 'ar')).toEqual(['ar::m0']);
+    expect(await storageReadsFor(cache, 'm0', 'ar')).toEqual(['ar:2:m0']);
+  });
+
+  // Written before the keys kept an end emoji apart: "fr::nice" holds what "nice 👍" got.
+  // Read for a plain "nice", it showed the thumb of another line for as long as it lived.
+  it('never reads an answer stored under the keys that folded end emoji away', async () => {
+    idb.entries.set('fr::nice', entry('sympa 👍'));
+    const cache = new TranslationCache(10_000, 60_000);
+    await cache.warm(200, ['fr']);
+    expect(await cache.get('nice', 'fr')).toBeUndefined();
   });
 
   it('warms indiscriminately when no target is given', async () => {
-    idb.entries.set('ar::x', entry('ax'));
+    idb.entries.set('ar:2:x', entry('ax'));
     const cache = new TranslationCache(10_000, 60_000);
     await cache.warm(200);
     expect(await storageReadsFor(cache, 'x', 'ar')).toEqual([]);
@@ -293,11 +302,11 @@ describe('TranslationCache.prune', () => {
     idb.entries.clear();
     const now = Date.now();
     const hour = 3_600_000;
-    for (let i = 0; i < 3; i++) idb.entries.set(`en::old${i}`, { translatedText: 'x', detectedLang: 'fr', provider: 'x', storedAtMs: now - 100 * hour });
-    for (let i = 0; i < 5; i++) idb.entries.set(`en::fresh${i}`, { translatedText: 'x', detectedLang: 'fr', provider: 'x', storedAtMs: now - i * 60_000 });
+    for (let i = 0; i < 3; i++) idb.entries.set(`en:2:old${i}`, { translatedText: 'x', detectedLang: 'fr', provider: 'x', storedAtMs: now - 100 * hour });
+    for (let i = 0; i < 5; i++) idb.entries.set(`en:2:fresh${i}`, { translatedText: 'x', detectedLang: 'fr', provider: 'x', storedAtMs: now - i * 60_000 });
     const c = new TranslationCache(3, 72 * hour);
     await c.prune();
-    expect([...idb.entries.keys()].sort()).toEqual(['en::fresh0', 'en::fresh1', 'en::fresh2']);
+    expect([...idb.entries.keys()].sort()).toEqual(['en:2:fresh0', 'en:2:fresh1', 'en:2:fresh2']);
     expect((await c.stats()).entries).toBe(3);
   });
 });

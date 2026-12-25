@@ -39,9 +39,21 @@ export function normalizeForKey(text: string): string {
     // Digits are not elongation: collapsing them made "1000" and "100" one key, and
     // both caches replayed the first line's translation with the wrong number.
     .replace(/(\P{N})\1{2,}/gu, '$1$1')
-    // Strip ALL trailing AND leading punctuation/symbols — "¿hola!" = "hola" = "hola."
-    .replace(/^[\s\p{P}\p{S}]+|[\s\p{P}\p{S}]+$/gu, '');
+    // The end punctuation that says nothing: "¿hola!" = "hola" = "hola.".
+    .replace(END_MARKS, '');
 }
+
+/**
+ * What normalizeForKey takes off both ends: stops, commas, exclamation and question
+ * marks, quotes, ellipses, a cosmetic tilde, in the scripts chat types them in.
+ *
+ * Not every symbol, which is what this was: "nice 👍" and "nice 👎" then shared a key,
+ * so did "thanks :)" and "thanks :(", "50$" and "50€", "-1 hp" and "+1 hp", and both
+ * caches showed the second line the first one's translation. The free Google endpoint
+ * hands each of them back with its own emoji, sign or unit. A question keeps its own
+ * key through cacheKey, which reads the raw line.
+ */
+const END_MARKS = /^[\s.,!¡?¿;:…~'"«»“”„‘’。、！？，；：～؟،]+|[\s.,!¡?¿;:…~'"«»“”„‘’。、！？，；：～؟،]+$/gu;
 
 /** A question mark among the punctuation normalizeForKey strips at the ends (an opening one counts too). */
 const ASKED = /^[\s\p{P}\p{S}]*[¿?？؟]|[?？؟][\s\p{P}\p{S}]*$/u;
@@ -51,5 +63,16 @@ const ASKED = /^[\s\p{P}\p{S}]*[¿?？؟]|[?？؟][\s\p{P}\p{S}]*$/u;
  * never share an answer. The other end punctuation changes nothing worth a request.
  */
 export function cacheKey(text: string, targetLang: string): string {
-  return `${targetLang}::${normalizeForKey(text)}${ASKED.test(text) ? '?' : ''}`;
+  return `${keyPrefix(targetLang)}${normalizeForKey(text)}${ASKED.test(text) ? '?' : ''}`;
+}
+
+/**
+ * How every key for `targetLang` begins, the start of the range the worker warms.
+ *
+ * `fr:2:`, not the `fr::` of the keys written before END_MARKS: those folded "nice 👍"
+ * onto "nice", and a plain "nice" read under its old key would replay "sympa 👍" for
+ * as long as the stored answer lives. The old ones are never read again and age out.
+ */
+export function keyPrefix(targetLang: string): string {
+  return `${targetLang}:2:`;
 }

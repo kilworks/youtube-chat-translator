@@ -43,6 +43,36 @@ describe('normalizeForKey', () => {
     expect(cacheKey('why? because', 'fr')).toBe(cacheKey('why? because.', 'fr'));
   });
 
+  // Every symbol at either end was stripped, so "nice 👍" and "nice 👎" shared a key, and the
+  // second line was shown the first one's translation, thumb included. Measured on the free
+  // Google endpoint (fr): each line of these pairs comes back with its own emoji, sign or unit.
+  it('keeps lines apart that differ by an emoji, a sign or a unit at either end', () => {
+    for (const [a, b] of [
+      ['nice 👍', 'nice 👎'],
+      ['I love you ❤️', 'I love you 💔'],
+      ['thanks :)', 'thanks :('],
+      ['it costs 50$', 'it costs 50€'],
+      ['we are at 10%', 'we are at 10'],
+      ['I code in C++', 'I code in C#'],
+      ['-1 hp for him', '+1 hp for him'],
+    ] as const) {
+      expect(cacheKey(a, 'fr'), `${a} / ${b}`).not.toBe(cacheKey(b, 'fr'));
+    }
+  });
+
+  it('still folds the end punctuation that changes nothing', () => {
+    for (const [a, b] of [
+      ['¿hola!', 'hola.'],
+      ['"hello"', 'hello'],
+      ['ok...', 'ok…'],
+      ['thanks~', 'thanks'],
+      ['好的。', '好的！'],
+      ['شكرا،', 'شكرا'],
+    ] as const) {
+      expect(normalizeForKey(a), `${a} / ${b}`).toBe(normalizeForKey(b));
+    }
+  });
+
   it('still folds elongation, emoji runs and punctuation runs', () => {
     expect(normalizeForKey('goooood')).toBe(normalizeForKey('goood'));
     expect(normalizeForKey('LOOOOOL')).toBe(normalizeForKey('lool'));
