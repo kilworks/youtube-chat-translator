@@ -1,4 +1,5 @@
 import { LINK_RE, linkMark, trimLink, withoutMarks } from '~/shared/links';
+import { SHOUTED_END } from '~/shared/normalize';
 import type { TextToken } from '~/shared/types';
 import { HANDLE_SOURCE } from './handle';
 
@@ -23,7 +24,7 @@ const REAL_NAMES = [
   // Games
   'CSGO', 'PokemonGO', 'GTAV', 'GTAVI', 'DayZ', 'WarZone', 'FortNite', 'MineCraft', 'OverWatch', 'BattleField', 'StarCraft', 'WarCraft',
   'HearthStone', 'RimWorld', 'FaceIt', 'SpeedRun', 'SpeedRunner', 'RuneScape', 'EldenRing', 'GeoGuessr', 'BeamNG', 'TrackMania',
-  // Products that end with an acronym. Whole names, not "anything ending in PC": donkPC is an emote.
+  // Products that end with an acronym. Whole names, not "anything ending in PC": wavePC is an emote.
   'macOS', 'iPadOS', 'watchOS', 'tvOS', 'visionOS', 'webOS', 'wearOS', 'steamOS', 'chromeOS', 'hyperOS', 'harmonyOS',
   'openAI', 'metaAI', 'characterAI', 'googleAI', 'geminiAI', 'mistralAI', 'chatGPT', 'autoGPT',
   'appleTV', 'googleTV', 'androidTV', 'fireTV', 'smartTV', 'youTubeTV', 'plutoTV', 'twitchTV', 'kickTV', 'lastFM',
@@ -50,7 +51,7 @@ function notAnEmote(): string {
  * Read by the composer only, which keeps these out of what the engine reads.
  */
 export const EMOTE_NAME_RE = new RegExp(
-  String.raw`\b(?:(?=[a-z]{2,}[A-Z])(?!${notAnEmote()})[a-zA-Z][a-zA-Z0-9]*|(?:Pepe|Peepo|Pepo|Pepega|Pog|Pause|Feels|Weird|Okay|Monka|Widepeepo)[A-Z][a-zA-Z0-9]*|BibleThump|ResidentSleeper|NotLikeThis|WutFace|DansGame|SeemsGood|HeyGuys|KomodoHype|CoolCat|TriHard|BabyRage)\b`,
+  String.raw`\b(?:(?=[a-z]{2,}[A-Z])(?!${notAnEmote()}|${SHOUTED_END})[a-zA-Z][a-zA-Z0-9]*|(?:Pepe|Peepo|Pepo|Pepega|Pog|Pause|Feels|Weird|Okay|Monka|Widepeepo)[A-Z][a-zA-Z0-9]*|BibleThump|ResidentSleeper|NotLikeThis|WutFace|DansGame|SeemsGood|HeyGuys|KomodoHype|CoolCat|TriHard|BabyRage)\b`,
   'g',
 );
 

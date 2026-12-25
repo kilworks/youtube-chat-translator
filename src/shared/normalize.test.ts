@@ -8,6 +8,12 @@ describe('lowerShouted', () => {
     for (const t of ['CINEMA', 'I LOVE Paris', 'hello THERE', '\u3053\u3093\u306b\u3061\u306f \u4e16\u754c']) expect(lowerShouted(t)).toBe(t);
   });
 
+  it('lowers a word shouted at its end in any other line', () => {
+    expect(lowerShouted('letsGOOOO')).toBe('letsgoooo');
+    expect(lowerShouted('noOOOO way he missed')).toBe('nooooo way he missed');
+    for (const t of ['iPhone or macOS', 'letsGO', 'see x.com/abGGGG @joeOOOO', 'monkaSSS', 'AAAH no']) expect(lowerShouted(t)).toBe(t);
+  });
+
   it('keeps the Turkish letters when the line is known to be Turkish', () => {
     expect(lowerShouted('\u0130Y\u0130 AK\u015eAMLAR KIZLAR', 'tr')).toBe('iyi ak\u015famlar k\u0131zlar');
     // Unknown: no stray combining dot after the plain i.

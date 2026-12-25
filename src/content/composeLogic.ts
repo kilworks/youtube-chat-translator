@@ -8,6 +8,7 @@
 import { COMMAND, isBareCommand } from './botCommand';
 import { isNoise, isSameLanguageAsTarget } from './filters';
 import { isSlangOnly } from '~/shared/glossary';
+import { lowerShoutedEnds } from '~/shared/normalize';
 import { EMOTE_NAME_RE } from './emoteParser';
 import { HANDLE_PREFIX_SOURCE, HANDLE_SOURCE } from './handle';
 
@@ -65,8 +66,7 @@ const ANY_EMOTE_RE = new RegExp(
  * the words translate exactly as they did before emotes were kept at all.
  */
 export function motsPourMoteur(text: string): string {
-  return text
-    .replace(ANY_EMOTE_RE, ' ')
+  return lowerShoutedEnds(text.replace(ANY_EMOTE_RE, ' '))
     .split('\n')
     .map((l) => l.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
