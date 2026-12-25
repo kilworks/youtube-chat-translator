@@ -10,7 +10,7 @@ import { asRead, lowerShouted } from '~/shared/normalize';
 import { hasBrackets, linkFree, placeholders, placeLinks, trimAroundMarks, wordsAlone } from '~/shared/links';
 import { phraseLanguage, rowLanguage } from '~/shared/transliterationGuard';
 import { createMetrics } from '~/shared/metrics';
-import { mentionsOf, parseChatContent } from './emoteParser';
+import { parseChatContent } from './emoteParser';
 import { countUsage } from './usage';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
 import { saySlangLine, saySlangWords } from './chatSlang';
@@ -997,10 +997,9 @@ export class TranslationPipeline {
       }
       this.remember(msg, real, result, opts.origin);
     }
-    const mentions = mentionsOf(msg.text);
     const full: TranslationResult = {
       messageId: msg.id,
-      translatedText: mentions.length > 0 ? `${mentions.join(' ')} ${tt}` : tt,
+      translatedText: tt,
       detectedLang: result.detectedLang,
       provider: result.provider,
       cached: false,
@@ -1081,7 +1080,8 @@ export class TranslationPipeline {
 
   /** The answer as the reader sees it, and its words alone. The one place where names and links come back. */
   private shown(msg: IncomingDomMessage, real: string, result: RawResult): { text: string; words: string } {
-    return placeLinks(restoreNames(result.translatedText, real), msg.text, parseChatContent(msg.text).links, (t) => applyUserGlossary(t, this.settings.glossary));
+    const { links, mentions } = parseChatContent(msg.text);
+    return placeLinks(restoreNames(result.translatedText, real), msg.text, links, (t) => applyUserGlossary(t, this.settings.glossary), mentions);
   }
 
   /** The line was deleted while its answer was on the way: what is kept of it still takes the translation. */
@@ -1090,7 +1090,7 @@ export class TranslationPipeline {
     const { text: tt, words: said } = this.shown(msg, real, result);
     const typed = linkFree(real);
     if (!tt || readsTheSame(said, this.slangIn.get(msg)?.typed ?? restoreNames(typed, typed)) || isSameLanguageAsTarget(result.detectedLang, this.effTarget) || this.leftByVerdict(result, typed, this.langAwaited.has(msg), first)) return;
-    translateKept(msg.rowElement, msg.text, [...mentionsOf(msg.text), tt].join(' '));
+    translateKept(msg.rowElement, msg.text, tt);
   }
 
   /** The error and its retry, unless the row went to another message while the answer was on its way. */

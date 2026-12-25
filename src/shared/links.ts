@@ -115,7 +115,9 @@ export function linkMark(i: number): string {
 const DIGITS = 'CFGHMNPQ';
 const markLetters = (i: number): string => i.toString(8).replace(/\d/g, (d) => DIGITS[Number(d)]!);
 
-const MARK = /\uE000KTURL([CFGHMNPQ]+)\uE001/gi;
+/** A mark, for a rule that reads up to the end of a line: "he is salty @bob" ends where the name starts. */
+export const MARK_SOURCE = String.raw`\uE000KTURL[CFGHMNPQ]+\uE001`;
+const MARK = new RegExp(String.raw`\uE000KTURL([CFGHMNPQ]+)\uE001`, 'gi');
 
 /** The words around the marks, for what counts words in capitals: a mark is letters too. */
 export const withoutMarks = (text: string): string => text.replace(MARK, ' ');
@@ -141,15 +143,15 @@ export const linkFree = (text: string): string =>
 export const hasBrackets = (line: string): boolean => BRACKET.test(line);
 
 /**
- * The translation of `line` as shown, its links as typed: in their place, or at the end
+ * The translation of `line` as shown, its links and @names as typed: in their place, or at the end
  * when the engine dropped the place. `change`, the reader's glossary, runs while they are
  * marks, which no entry can match: "drop -> butin" made `example.com/butin` of a link.
- * `words` is what it says without them. Both are empty when `change` leaves no word.
+ * `front` is who the line is for, always first. `words` is what it says without them. Both are empty when `change` leaves no word.
  */
-export function placeLinks(translated: string, line: string, links: readonly string[], change: (text: string) => string): { text: string; words: string } {
+export function placeLinks(translated: string, line: string, links: readonly string[], change: (text: string) => string, front: readonly string[] = []): { text: string; words: string } {
   if (links.length === 0) {
     const text = change(translated);
-    return { text, words: text };
+    return { text: text && [...front, text].join(' '), words: text };
   }
   const placed = new Set<number>();
   const marked = hasBrackets(line)
@@ -167,7 +169,9 @@ export function placeLinks(translated: string, line: string, links: readonly str
   const words = withoutMarks(said).replace(/\s+/g, ' ').trim();
   if (!SAYS.test(words) && SAYS.test(withoutMarks(marked))) return { text: '', words: '' };
   const missing = links.filter((l, i) => links.indexOf(l) === i && !placed.has(i));
-  return { text: [swapMarks(said, (i) => links[i] ?? ''), ...missing].join(' '), words };
+  // A name that lost its place goes in front, where a reply has it.
+  const names = [...front, ...missing.filter((l) => l.startsWith('@'))].filter((n, i, all) => all.findIndex((o) => o.toLowerCase() === n.toLowerCase()) === i);
+  return { text: [...names, swapMarks(said, (i) => links[i] ?? ''), ...missing.filter((l) => !l.startsWith('@'))].join(' '), words };
 }
 const SAYS = /[\p{L}\p{N}\p{S}]/u;
 
@@ -254,13 +258,14 @@ export function unmaskLinks(translated: string, links: readonly MaskedLink[]): s
 /** The words around every placeholder of a masked text. */
 export const wordsAlone = (masked: string): string => masked.replace(PLACEHOLDER, ' ').replace(/\s+/g, ' ').trim();
 
-const AROUND = /^((?:\s*⟦\s*\d+\s*⟧)*\s*)(.*?)(\s*(?:⟦\s*\d+\s*⟧\s*)*)$/su;
+const AROUND = /^((?:\s*⟦\s*\d+\s*⟧)*\s*)(.*?)(\s*(?:⟦\s*\d+\s*⟧\s*)*|\s*(?:⟦\s*\d+\s*⟧\s*)+[!.…]+)$/su;
 
-/** What `lookup` answers to the words of `line` alone, its links and names where they were. Nothing when one is among the words, or before a sign: its place there is for an engine to find. */
+/** What `lookup` answers to the words of `line` alone, its links and names where they were. Nothing when one is among the words, or before a sign other than an end of sentence: its place there is for an engine to find. */
 export function answerAround(line: string, lookup: (words: string) => string | undefined): string | undefined {
   const { text, links } = maskLinks(line);
   const [, lead = '', words = '', tail = ''] = AROUND.exec(text) ?? [];
   if (new RegExp(PLACEHOLDER.source).test(words)) return undefined;
+  if (links.length > 0 && /[!.…]$/.test(tail)) return undefined;
   const answer = lookup(words);
   return answer === undefined ? undefined : unmaskLinks(`${lead}${answer}${tail}`, links);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { saySlangLine, saySlangWords } from './chatSlang';
+import { linkMark } from '~/shared/links';
 
 describe('a line made of one slang expression', () => {
   // Google, before: "oh the cow", "no" (from Maori), "what a wave", "Noisu", "lies", "I'm here" (from Slovak).
@@ -71,6 +72,12 @@ describe('slang words inside a sentence of a known language', () => {
     ['it', 'nn ci credo', 'non ci credo'],
     ['pl', 'to wgl nie działa', 'to w ogóle nie działa'],
   ])('%s: %s', (language, line, plain) => expect(saySlangWords(line, language)).toBe(plain));
+
+  it('takes "tkt pas" before a name or a link, which travel as marks', () => {
+    for (const tail of [` ${linkMark(0)}`, ` ${linkMark(0)} !`, linkMark(0)]) {
+      expect(saySlangWords(`c'est pas grave tkt pas${tail}`, 'fr'), tail).toBe(`c'est pas grave ne t'inquiète pas${tail}`);
+    }
+  });
 
   it('sends a wall of slang as typed rather than past the size limit', () => {
     const wall = 'tkt '.repeat(190).trim();

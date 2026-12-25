@@ -1,4 +1,5 @@
 import { MAX_TEXT_LENGTH } from '~/shared/constants';
+import { MARK_SOURCE } from '~/shared/links';
 import { foldCase } from '~/shared/normalize';
 
 /**
@@ -122,8 +123,8 @@ export function saySlangLine(text: string, known: (string | undefined)[]): { tex
 
 /** "ne te tkt pas", "j'en jpp": a pronoun makes it a verb, where the whole clause would not fit. */
 const VERB_BEFORE = String.raw`(?<!\p{L})(?:ne|te|me|se|je|tu|en|on)\s+`;
-/** "tkt pas" is one expression at the end of what is said, or before a new clause or someone: elsewhere "pas" belongs to what follows ("tkt pas grave"). */
-const TKT_PAS = String.raw`tkt\s+pas(?=\s*(?:$|[\p{P}\p{S}])|\s+(?:[jtc]['’]|(?:je|tu|il|ils|on|ça va|ca va|mec|frr|frère|reuf|bro|poto|gros|mdr|lol)(?![\p{L}\p{N}])))`;
+/** "tkt pas" is one expression at the end of what is said, or before a new clause or someone (a name or a link is a mark): elsewhere "pas" belongs to what follows ("tkt pas grave"). */
+const TKT_PAS = String.raw`tkt\s+pas(?=\s*(?:$|[\p{P}\p{S}]|${MARK_SOURCE})|\s+(?:[jtc]['’]|(?:je|tu|il|ils|on|ça va|ca va|mec|frr|frère|reuf|bro|poto|gros|mdr|lol)(?![\p{L}\p{N}])))`;
 const WORD_RULES = new Map(
   Object.entries(WORDS).map(([lang, words]) => {
     const said = Object.keys(words).sort((a, b) => b.length - a.length);

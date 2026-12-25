@@ -1,4 +1,5 @@
 import { MAX_TEXT_LENGTH } from '~/shared/constants';
+import { MARK_SOURCE } from '~/shared/links';
 
 /**
  * English chat abbreviations, spelled out before an English line goes to the
@@ -104,8 +105,8 @@ const VERY = String.raw`(?:\s+(?:so|absolutely|totally|completely|actually|reall
 /** The sentence stops here, or goes on with a chat tail: "he is cooked fr", never "he got cooked food". */
 const END = String.raw`(?=\s*(?:$|[^\p{L}\p{N}\s]|(?:fr|frfr|bro|bruh|man|dude|chat|guys|lol|lmao|ngl|tbh|rn|now|today|tonight|again|already|and|but|because|cuz|if|when|after|though|tho)(?![\p{L}\p{N}])))`;
 
-/** The line stops here, at most after a "bro". */
-const STOP = String.raw`(?=(?:\s*(?<![\p{L}\p{N}])(?:fr|frfr|bro|bruh|man|dude|chat|guys|lol|lmao|ngl|pls|please)(?![\p{L}\p{N}]))*[^\p{L}\p{N}]*$)`;
+/** The line stops here, at most after a "bro", a name or a link: their marks hold letters. */
+const STOP = String.raw`(?=(?:\s*(?<![\p{L}\p{N}])(?:fr|frfr|bro|bruh|man|dude|chat|guys|lol|lmao|ngl|pls|please)(?![\p{L}\p{N}])|[^\p{L}\p{N}\uE000]*${MARK_SOURCE})*[^\p{L}\p{N}]*$)`;
 /** Words that make "mid" an opinion: "it's mid" alone is as often the lane. */
 const INTENSE = '(?:so|really|absolutely|totally|completely|pretty|kinda|straight|pure|super)';
 /** Before "no cap", what makes it a missing cap or limit: "there is literally no cap", "it came with no cap". */

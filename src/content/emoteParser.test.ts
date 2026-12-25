@@ -131,12 +131,20 @@ describe('names and brands survive', () => {
 });
 
 describe('mentionsOf', () => {
-  it('returns each @mention once, as typed', () => {
-    expect(mentionsOf('@Bob merci @alice et @bob')).toEqual(['@Bob', '@alice']);
+  it('returns each @mention that leads the line once, as typed', () => {
+    expect(mentionsOf('@Bob @alice, merci @carl et @bob')).toEqual(['@Bob', '@alice']);
+    expect(parseChatContent('@Bob @alice, merci @carl et @bob').links).toEqual(['@carl', '@bob']);
     expect(mentionsOf('mail me at a@b.com')).toEqual([]);
     expect(mentionsOf('hi @mysite.com/drop come')).toEqual([]);
-    expect(mentionsOf('hi @mysite come')).toEqual(['@mysite']);
+    expect(mentionsOf('hi @mysite come')).toEqual([]);
     expect(mentionsOf('no mention here')).toEqual([]);
+  });
+
+  it('finds a name behind any sign, or a word of a script without spaces', () => {
+    for (const [line, said] of [['yo @a1/@b1 come', 'yo / come'], ['thanks (@bob) for the raid', 'thanks ( ) for the raid'], ['"@bob" said hi', '" " said hi'], ['みんな@bobをフォローして', 'みんな をフォローして']] as const) {
+      expect(parseChatContent(line).realText).toBe(said);
+    }
+    expect(parseChatContent('write to página@bob now').realText).toBe('write to página@bob now');
   });
 });
 
@@ -157,9 +165,9 @@ describe('handles beyond a-z', () => {
   });
 
   it('leaves the full stop that ends a sentence out of the handle', () => {
-    expect(mentionsOf('merci @viewer-one.')).toEqual(['@viewer-one']);
-    expect(mentionsOf('merci @el.toro. à demain')).toEqual(['@el.toro']);
-    expect(mentionsOf('merci @viewer-one- ok')).toEqual(['@viewer-one']);
+    expect(parseChatContent('merci @viewer-one.').links).toEqual(['@viewer-one']);
+    expect(parseChatContent('merci @el.toro. à demain').links).toEqual(['@el.toro']);
+    expect(parseChatContent('merci @viewer-one- ok').links).toEqual(['@viewer-one']);
   });
 
   // The review of the first version: text glued to the handle, runs of separators, one character.

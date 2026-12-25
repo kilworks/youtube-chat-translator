@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
+import { linkMark } from '~/shared/links';
 
 describe('spellOutForLanguage', () => {
   it('spells out whole words of the table of that language, in any case', () => {
@@ -42,53 +43,61 @@ describe('W and L', () => {
   });
 });
 
+const SAID_PLAINLY = [
+    ['he is cooked', 'he is doomed'],
+    ["we're so cooked", "we're so doomed"],
+    ['hes cooked fr', 'hes doomed for real'],
+    ['he got cooked', 'he got destroyed'],
+    ['let him cook', 'let him do it'],
+    ['no cap this is good', 'seriously this is good'],
+    ["that's cap", "that's a lie"],
+    ['he is cracked at this game', 'he is insanely good at this game'],
+    ['touch grass bro', 'go outside bro'],
+    ['this song slaps', 'this song is amazing'],
+    ['he is throwing the game', 'he is losing the game on purpose'],
+    ['he got clapped', 'he got destroyed'],
+    ['this game is mid', 'this game is mediocre'],
+    ['he is so washed', 'he is not as good as before'],
+    ['bro thinks he is him', 'bro thinks he is the best'],
+    ['lowkey scared', 'kind of scared'],
+    ['he is tilted', 'he is angry'],
+    ['stop glazing him', 'stop flattering him'],
+    ['lock in bro', 'focus bro'],
+    ['he is good no cap', 'he is good seriously'],
+    ['no cap', 'seriously'],
+    ["that's all cap", "that's a lie"],
+    ['you should touch grass', 'you should go outside'],
+    ['bro is built different', 'bro is on another level'],
+    ["it's so mid", "it's so mediocre"],
+    ['stop throwing games', 'stop losing games on purpose'],
+    ['he is washed', 'he is not as good as before'],
+    ['that is an L take', 'that is a bad opinion'],
+    ['he is so goated', 'he is so good'],
+    ['a goated player', 'an amazing player'],
+    ['another goated game', 'another amazing game'],
+    ['he is goated', 'he is the best'],
+    ["that's no cap", "that's the truth"],
+    ['what a banger song', 'what a great song'],
+    ['what a banger', 'what a great one'],
+    ["that's a W take", "that's a good opinion"],
+    ['hot take', 'controversial opinion'],
+    ['lowkey this map is cursed', 'honestly this map is cursed'],
+    ['this is so fire', 'this is so amazing'],
+    ['this song is fire', 'this song is amazing'],
+    ['stop throwing bro', 'stop losing on purpose bro'],
+    ['he one tapped him', 'he killed him in one shot'],
+] as const;
+
 describe('slang the engine takes word for word', () => {
   it('is said plainly', () => {
-    for (const [slang, plain] of [
-      ['he is cooked', 'he is doomed'],
-      ["we're so cooked", "we're so doomed"],
-      ['hes cooked fr', 'hes doomed for real'],
-      ['he got cooked', 'he got destroyed'],
-      ['let him cook', 'let him do it'],
-      ['no cap this is good', 'seriously this is good'],
-      ["that's cap", "that's a lie"],
-      ['he is cracked at this game', 'he is insanely good at this game'],
-      ['touch grass bro', 'go outside bro'],
-      ['this song slaps', 'this song is amazing'],
-      ['he is throwing the game', 'he is losing the game on purpose'],
-      ['he got clapped', 'he got destroyed'],
-      ['this game is mid', 'this game is mediocre'],
-      ['he is so washed', 'he is not as good as before'],
-      ['bro thinks he is him', 'bro thinks he is the best'],
-      ['lowkey scared', 'kind of scared'],
-      ['he is tilted', 'he is angry'],
-      ['stop glazing him', 'stop flattering him'],
-      ['lock in bro', 'focus bro'],
-      ['he is good no cap', 'he is good seriously'],
-      ['no cap', 'seriously'],
-      ["that's all cap", "that's a lie"],
-      ['you should touch grass', 'you should go outside'],
-      ['bro is built different', 'bro is on another level'],
-      ["it's so mid", "it's so mediocre"],
-      ['stop throwing games', 'stop losing games on purpose'],
-      ['he is washed', 'he is not as good as before'],
-      ['that is an L take', 'that is a bad opinion'],
-      ['he is so goated', 'he is so good'],
-      ['a goated player', 'an amazing player'],
-      ['another goated game', 'another amazing game'],
-      ['he is goated', 'he is the best'],
-      ["that's no cap", "that's the truth"],
-      ['what a banger song', 'what a great song'],
-      ['what a banger', 'what a great one'],
-      ["that's a W take", "that's a good opinion"],
-      ['hot take', 'controversial opinion'],
-      ['lowkey this map is cursed', 'honestly this map is cursed'],
-      ['this is so fire', 'this is so amazing'],
-      ['this song is fire', 'this song is amazing'],
-      ['stop throwing bro', 'stop losing on purpose bro'],
-      ['he one tapped him', 'he killed him in one shot'],
-    ] as const) {
-      expect(spellOutAbbreviations(slang)).toBe(plain);
+    for (const [slang, plain] of SAID_PLAINLY) expect(spellOutAbbreviations(slang)).toBe(plain);
+  });
+
+  it('is said plainly with a name or a link after it, which travel as marks', () => {
+    for (const tail of [` ${linkMark(0)}`, ` ${linkMark(0)}!`, `, ${linkMark(0)}`, ` ${linkMark(0)} ${linkMark(1)}`]) {
+      for (const [slang, plain] of [...SAID_PLAINLY, ['this is good no cap', 'this is good seriously'], ['we clutch or kick', 'we win it or get kicked']] as const) {
+        expect(spellOutAbbreviations(slang + tail), slang + tail).toBe(plain + tail);
+      }
     }
   });
 

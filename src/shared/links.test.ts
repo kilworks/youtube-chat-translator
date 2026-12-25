@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LINK_RE, linkFree, linkMark, maskLinks, placeholders, placeLinks, trimLink, unmaskLinks } from './links';
+import { answerAround, LINK_RE, linkFree, linkMark, maskLinks, placeholders, placeLinks, trimLink, unmaskLinks } from './links';
 
 const found = (t: string): string[] => (t.match(LINK_RE) ?? []).map(trimLink);
 
@@ -153,6 +153,19 @@ describe('a chat line, from marks to placeholders to links', () => {
 
   it('leaves the brackets the reader typed alone, and puts the links after', () => {
     expect(placeLinks('\u27e62\u27e7 vois', '\u27e62\u27e7 see x.com/a', ['x.com/a'], same).text).toBe('\u27e62\u27e7 vois x.com/a');
+  });
+});
+
+describe('a table answer beside a name or a link', () => {
+  const table = (words: string) => (words === 'merci' ? 'thanks' : undefined);
+  it('keeps each place where it was, the signs at the end too', () => {
+    expect(answerAround('merci \u27e62\u27e7', table)).toBe('thanks \u27e62\u27e7');
+    expect(answerAround('merci \u27e62\u27e7!!', table)).toBe('thanks \u27e62\u27e7!!');
+    expect(answerAround('\u27e62\u27e7 merci', table)).toBe('\u27e62\u27e7 thanks');
+  });
+  it('gives none when a place is among the words, or before a question', () => {
+    expect(answerAround('good \u27e62\u27e7 luck', () => 'x')).toBeUndefined();
+    expect(answerAround('merci \u27e62\u27e7?', () => 'x')).toBeUndefined();
   });
 });
 

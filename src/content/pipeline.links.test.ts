@@ -223,6 +223,33 @@ describe('TranslationPipeline, what the reader is shown around a link', () => {
     expect(sentText()).toBe('go to \u27e62\u27e7 now');
   });
 
+  // Measured (2026-12-24): "merci à @a et @b pour le raid" came back as "@a @b thanks to and for the raid".
+  it('keeps a name in its place in the sentence', async () => {
+    const back = (t: string) => t.replace('thanks to', 'merci à').replace(' and ', ' et ').replace('for the raid', 'pour le raid');
+    expect(await shownFor('thanks to @Alice and @bob_2 for the raid', back)).toBe('merci à @Alice et @bob_2 pour le raid');
+    expect(sentText()).toBe('thanks to \u27e62\u27e7 and \u27e63\u27e7 for the raid');
+  });
+
+  it('never sends the name itself, and answers who the line is for in front', async () => {
+    expect(await shownFor('@Bob @carl i think @Alice is right about this', (t) => t.replace('i think', 'je pense que').replace('is right about this', 'a raison'))).toBe('@Bob @carl je pense que @Alice a raison');
+    expect(sentText()).toBe('i think \u27e62\u27e7 is right about this');
+  });
+
+  it('puts a name in front when its place is lost or cannot travel', async () => {
+    expect(await shownFor('i think @Alice is right about x.com/abc', () => 'elle a raison')).toBe('@Alice elle a raison x.com/abc');
+    expect(await shownFor('i think @Alice is right about \u27e6this\u27e7', () => 'elle a raison')).toBe('@Alice elle a raison');
+  });
+
+  it('puts a name in front once, however often and in whatever case it was typed', async () => {
+    expect(await shownFor('@Bob i think @bob is right and @Carl knows @carl is', () => 'il a raison')).toBe('@Bob @Carl il a raison');
+  });
+
+  it('says slang plainly beside a name, which then goes in front', async () => {
+    expect(await shownFor('oh la vache @Alice', () => 'oh my God', { targetLang: 'en' }))
+      .toBe('@Alice oh my God');
+    expect(sentText()).toBe('oh mon Dieu');
+  });
+
   it('takes no name out of an address typed after an at sign', async () => {
     expect(await shownFor('hi @mysite.com/drop come', (t) => t.replace('hi', 'salut').replace('come', 'viens'))).toBe('salut @mysite.com/drop viens');
   });
