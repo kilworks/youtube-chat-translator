@@ -240,7 +240,7 @@ export const ru: Record<string, string> = {
   '{lang}, downloaded': '{lang}, скачано',
   '{lang}, not available': '{lang}, недоступно',
   'Spaces and commas also separate names.': 'Пробелы и запятые тоже разделяют имена.',
-  'Each line is one word or phrase.': 'В каждой строке одно слово или фраза.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "По одному слову или фразе в строке либо через запятую. Название смайла скрывает сообщения, в которых он есть.",
   'Update available': 'Доступно обновление',
   'Version {current} installed, {latest} available': 'Установлена версия {current}, доступна {latest}',
   'Cache cleared': 'Кэш очищен',

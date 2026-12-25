@@ -240,7 +240,7 @@ export const he: Record<string, string> = {
   '{lang}, downloaded': '{lang}, ההורדה הושלמה',
   '{lang}, not available': '{lang}, לא זמינה',
   'Spaces and commas also separate names.': 'גם רווחים ופסיקים מפרידים בין שמות.',
-  'Each line is one word or phrase.': 'כל שורה היא מילה או ביטוי.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "מילה או ביטוי אחד בכל שורה, או מופרדים בפסיקים. שם של אימוט מסתיר את ההודעות שמכילות אותו.",
   'Update available': 'יש עדכון',
   'Version {current} installed, {latest} available': 'גרסה {current} מותקנת, {latest} זמינה',
   'Cache cleared': 'המטמון נוקה',

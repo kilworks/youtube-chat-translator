@@ -240,7 +240,7 @@ export const th: Record<string, string> = {
   '{lang}, downloaded': 'ภาษา{lang} ดาวน์โหลดแล้ว',
   '{lang}, not available': 'ภาษา{lang} ใช้ไม่ได้',
   'Spaces and commas also separate names.': 'คั่นชื่อด้วยเว้นวรรคหรือจุลภาคก็ได้',
-  'Each line is one word or phrase.': 'หนึ่งคำหรือวลีต่อบรรทัด',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "หนึ่งคำหรือวลีต่อบรรทัด หรือคั่นด้วยจุลภาค ชื่ออีโมตจะซ่อนข้อความที่มีอีโมตนั้น",
   'Update available': 'มีอัปเดตใหม่',
   'Version {current} installed, {latest} available': 'ติดตั้งเวอร์ชัน {current} อยู่ มีเวอร์ชัน {latest} แล้ว',
   'Cache cleared': 'ล้างแคชแล้ว',

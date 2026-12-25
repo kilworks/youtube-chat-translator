@@ -240,7 +240,7 @@ export const uk: Record<string, string> = {
   '{lang}, downloaded': '{lang}, завантажено',
   '{lang}, not available': '{lang}, недоступно',
   'Spaces and commas also separate names.': 'Пробіли й коми теж розділяють імена.',
-  'Each line is one word or phrase.': 'У кожному рядку одне слово або фраза.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "По одному слову або фразі в рядку чи через кому. Назва смайла приховує повідомлення, у яких він є.",
   'Update available': 'Доступне оновлення',
   'Version {current} installed, {latest} available': 'Встановлено версію {current}, доступна {latest}',
   'Cache cleared': 'Кеш очищено',

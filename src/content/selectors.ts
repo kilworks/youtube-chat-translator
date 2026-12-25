@@ -10,6 +10,8 @@ import {
   CHAT_PANEL_SELECTOR as PANEL,
   COMPOSE_SELECTORS as COMPOSERS,
   DELETED_SELECTOR,
+  EMOTE_SELECTOR,
+  EMOTE_TYPED_ATTR,
   INJECTION_TARGETS,
   isReplayPage,
   LIST_SELECTORS,
@@ -160,6 +162,19 @@ export function extractMessageText(row: Element): string {
   });
   const text = asRead(parts.map(textWithImageGaps).join(' '));
   return NOTICE_TEXT.test(text) ? '' : text;
+}
+
+/**
+ * The emoji of the message, by name: "stayhome" and, as it is typed, ":stayhome:". A standard one
+ * is its character and nothing else, or the word "fire" would hide every 🔥.
+ */
+export function extractEmoteNames(row: Element): string[] {
+  return Array.from(row.querySelectorAll(EMOTE_SELECTOR))
+    .flatMap((img) => {
+      const name = img.getAttribute('alt')?.trim() ?? '';
+      return /\p{L}/u.test(name) ? [name, img.getAttribute(EMOTE_TYPED_ATTR)?.trim() ?? ''] : [name];
+    })
+    .filter(Boolean);
 }
 
 /**

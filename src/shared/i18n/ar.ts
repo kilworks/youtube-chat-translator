@@ -240,7 +240,7 @@ export const ar: Record<string, string> = {
   '{lang}, downloaded': '{lang}، تم التنزيل',
   '{lang}, not available': '{lang}، غير متاحة',
   'Spaces and commas also separate names.': 'المسافات والفواصل تفصل بين الأسماء أيضًا.',
-  'Each line is one word or phrase.': 'كل سطر كلمة أو عبارة واحدة.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "كلمة أو عبارة واحدة في كل سطر، أو افصل بينها بفواصل. اسم الرمز التعبيري يخفي الرسائل التي تحتوي عليه.",
   'Update available': 'يتوفر تحديث',
   'Version {current} installed, {latest} available': 'الإصدار المثبّت {current}، والمتاح {latest}',
   'Cache cleared': 'تم مسح الذاكرة المؤقتة',

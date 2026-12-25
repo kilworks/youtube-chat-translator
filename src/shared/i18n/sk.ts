@@ -273,7 +273,7 @@ export const sk: Record<string, string> = {
   '{lang}, downloaded': '{lang}, stiahnuté',
   '{lang}, not available': '{lang}, nedostupné',
   'Spaces and commas also separate names.': 'Názvy oddeľujú aj medzery a čiarky.',
-  'Each line is one word or phrase.': 'Každý riadok je jedno slovo alebo fráza.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Jedno slovo alebo fráza na riadok, alebo oddelené čiarkami. Názov emotikonu skryje správy, ktoré ho obsahujú.",
   'Update available': 'Dostupná aktualizácia',
   'Version {current} installed, {latest} available': 'Nainštalovaná verzia {current}, dostupná {latest}',
   'Cache cleared': 'Pamäť vymazaná',

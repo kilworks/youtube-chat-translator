@@ -240,7 +240,7 @@ export const bn: Record<string, string> = {
   '{lang}, downloaded': '{lang}, ডাউনলোড হয়েছে',
   '{lang}, not available': '{lang}, অনুপলব্ধ',
   'Spaces and commas also separate names.': 'স্পেস বা কমা দিয়েও নাম আলাদা করা যায়।',
-  'Each line is one word or phrase.': 'প্রতি লাইনে একটি শব্দ বা বাক্যাংশ।',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "প্রতি লাইনে একটি শব্দ বা বাক্যাংশ, অথবা কমা দিয়ে আলাদা করুন। কোনো ইমোটের নাম লিখলে সেটি থাকা বার্তাগুলো লুকানো হয়।",
   'Update available': 'আপডেট পাওয়া যাচ্ছে',
   'Version {current} installed, {latest} available': 'ভার্সন {current} ইনস্টল করা আছে, {latest} পাওয়া যাচ্ছে',
   'Cache cleared': 'ক্যাশ মোছা হয়েছে',

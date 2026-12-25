@@ -240,7 +240,7 @@ export const bg: Record<string, string> = {
   '{lang}, downloaded': '{lang}, изтеглен',
   '{lang}, not available': '{lang}, не е наличен',
   'Spaces and commas also separate names.': 'Интервалите и запетаите също разделят имената.',
-  'Each line is one word or phrase.': 'Всеки ред е една дума или фраза.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "По една дума или фраза на ред, или разделени със запетаи. Името на емотикон скрива съобщенията, които го съдържат.",
   'Update available': 'Налична актуализация',
   'Version {current} installed, {latest} available': 'Инсталирана версия {current}, налична {latest}',
   'Cache cleared': 'Кешът е изчистен',

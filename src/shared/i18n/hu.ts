@@ -240,7 +240,7 @@ export const hu: Record<string, string> = {
   '{lang}, downloaded': '{lang}, letöltve',
   '{lang}, not available': '{lang}, nem érhető el',
   'Spaces and commas also separate names.': 'A neveket szóköz és vessző is elválasztja.',
-  'Each line is one word or phrase.': 'Minden sor egy szó vagy kifejezés.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Soronként egy szó vagy kifejezés, vagy vesszővel elválasztva. Egy emote neve elrejti az azt tartalmazó üzeneteket.",
   'Update available': 'Frissítés érhető el',
   'Version {current} installed, {latest} available': '{current} verzió telepítve, {latest} elérhető',
   'Cache cleared': 'Gyorsítótár törölve',

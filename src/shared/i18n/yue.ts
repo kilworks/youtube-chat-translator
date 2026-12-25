@@ -267,7 +267,7 @@ export const yue: Record<string, string> = {
   '{lang}, downloaded': '{lang}：已下載',
   '{lang}, not available': '{lang}：唔支援',
   'Spaces and commas also separate names.': '空格同逗號都可以分隔名稱。',
-  'Each line is one word or phrase.': '每行一個字詞或者片語。',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "每行一個字詞或者片語，或者用逗號分隔。輸入表情名就會隱藏用咗佢嘅訊息。",
   'Update available': '有可用更新',
   'Version {current} installed, {latest} available': '已安裝版本 {current}，有 {latest} 可以更新',
   'Cache cleared': '快取已清除',

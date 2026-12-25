@@ -267,7 +267,7 @@ export const zh_tw: Record<string, string> = {
   '{lang}, downloaded': '{lang}：已下載',
   '{lang}, not available': '{lang}：不支援',
   'Spaces and commas also separate names.': '空格和逗號也能分隔名稱。',
-  'Each line is one word or phrase.': '每行一個字詞或片語。',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "每行一個字詞或片語，或用逗號分隔。填寫表情符號名稱會隱藏含有它的訊息。",
   'Update available': '有可用的更新',
   'Version {current} installed, {latest} available': '已安裝版本 {current}，可更新至 {latest}',
   'Cache cleared': '快取已清除',

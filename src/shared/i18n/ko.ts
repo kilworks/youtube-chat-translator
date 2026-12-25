@@ -240,7 +240,7 @@ export const ko: Record<string, string> = {
   '{lang}, downloaded': '{lang}: 다운로드됨',
   '{lang}, not available': '{lang}: 지원 안 됨',
   'Spaces and commas also separate names.': '공백이나 쉼표로도 이름을 구분할 수 있습니다.',
-  'Each line is one word or phrase.': '한 줄에 단어나 문구를 하나씩 입력합니다.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "한 줄에 단어나 문구를 하나씩 입력하거나 쉼표로 구분합니다. 이모트 이름을 입력하면 그 이모트가 있는 메시지가 숨겨집니다.",
   'Update available': '업데이트 있음',
   'Version {current} installed, {latest} available': '버전 {current} 설치됨, {latest} 사용 가능',
   'Cache cleared': '캐시 삭제됨',

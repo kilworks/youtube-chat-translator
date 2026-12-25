@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildSyntheticId,
+  extractEmoteNames,
   extractMessageText,
   extractUsername,
   findAllRows,
@@ -230,5 +231,25 @@ describe('characters nobody sees', () => {
 
   it('stay where they make an emoji or a Persian word', () => {
     for (const text of ['🏳️‍🌈', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'می‌خوام']) expect(read(text)).toBe(text);
+  });
+});
+
+describe('extractEmoteNames', () => {
+  it('names the emoji of the message as YouTube does, not the badge beside the author', () => {
+    const row = mount(youtubeChat(messageRow('hola', '@viewer-one', emoji('stayhome') + emoji('hand-pink-waving'))));
+    row.querySelector('#chat-badges')!.innerHTML = '<img alt="Moderator">';
+    expect(extractEmoteNames(row)).toEqual(['stayhome', ':stayhome:', 'hand-pink-waving', ':hand-pink-waving:']);
+    expect(extractEmoteNames(mount(youtubeChat(messageRow('hola'))))).toEqual([]);
+  });
+
+  it('gives a standard emoji as its character alone, not as the words YouTube shows on it', () => {
+    const row = mount(youtubeChat(messageRow('hola', '@viewer-one', emoji('🔥').replace(':🔥:', ':fire:'))));
+    expect(extractEmoteNames(row)).toEqual(['🔥']);
+  });
+
+  it('names those of a Super Chat', () => {
+    const row = mount(youtubeChat(paidRow('gracias')));
+    row.querySelector('#message')!.insertAdjacentHTML('beforeend', emoji('stayhome'));
+    expect(extractEmoteNames(row)).toContain('stayhome');
   });
 });

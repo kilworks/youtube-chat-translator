@@ -240,7 +240,7 @@ export const tl: Record<string, string> = {
   '{lang}, downloaded': '{lang}, na-download na',
   '{lang}, not available': '{lang}, hindi magagamit',
   'Spaces and commas also separate names.': 'Puwede ring paghiwalayin ang mga pangalan gamit ang espasyo o kuwit.',
-  'Each line is one word or phrase.': 'Isang salita o parirala kada linya.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Isang salita o parirala kada linya, o pinaghihiwalay ng kuwit. Itinatago ng pangalan ng emote ang mga mensaheng gumagamit nito.",
   'Update available': 'May bagong update',
   'Version {current} installed, {latest} available': 'Naka-install ang bersyon {current}, may {latest} na',
   'Cache cleared': 'Na-clear ang cache',

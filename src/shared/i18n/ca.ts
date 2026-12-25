@@ -240,7 +240,7 @@ export const ca: Record<string, string> = {
   '{lang}, downloaded': '{lang}, descarregat',
   '{lang}, not available': '{lang}, no disponible',
   'Spaces and commas also separate names.': 'Els espais i les comes també separen els noms.',
-  'Each line is one word or phrase.': 'Cada línia és una paraula o una frase.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Una paraula o frase per línia, o separades per comes. El nom d'un emote amaga els missatges que el contenen.",
   'Update available': 'Actualització disponible',
   'Version {current} installed, {latest} available': 'Versió {current} instal·lada, {latest} disponible',
   'Cache cleared': 'Memòria cau esborrada',

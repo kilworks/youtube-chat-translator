@@ -240,7 +240,7 @@ export const tr: Record<string, string> = {
   '{lang}, downloaded': '{lang}, indirildi',
   '{lang}, not available': '{lang}, mevcut değil',
   'Spaces and commas also separate names.': 'Boşluk ve virgül de adları ayırır.',
-  'Each line is one word or phrase.': 'Her satır bir kelime veya ifadedir.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Her satıra bir kelime veya ifade ya da virgülle ayrılmış olarak. Bir emote adı, onu içeren mesajları gizler.",
   'Update available': 'Güncelleme var',
   'Version {current} installed, {latest} available': 'Sürüm {current} yüklü, {latest} mevcut',
   'Cache cleared': 'Önbellek temizlendi',

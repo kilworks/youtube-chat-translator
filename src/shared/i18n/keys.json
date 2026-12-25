@@ -239,7 +239,7 @@
   "{lang}, downloaded",
   "{lang}, not available",
   "Spaces and commas also separate names.",
-  "Each line is one word or phrase.",
+  "One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.",
   "Update available",
   "Version {current} installed, {latest} available",
   "Cache cleared",

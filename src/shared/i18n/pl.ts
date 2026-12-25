@@ -273,7 +273,7 @@ export const pl: Record<string, string> = {
   '{lang}, downloaded': '{lang}, pobrany',
   '{lang}, not available': '{lang}, niedostępny',
   'Spaces and commas also separate names.': 'Nazwy rozdzielają też spacje i przecinki.',
-  'Each line is one word or phrase.': 'Każdy wiersz to jedno słowo lub fraza.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Jedno słowo lub fraza w wierszu albo rozdzielone przecinkami. Nazwa emotki ukrywa wiadomości, które ją zawierają.",
   'Update available': 'Dostępna aktualizacja',
   'Version {current} installed, {latest} available': 'Zainstalowana wersja {current}, dostępna {latest}',
   'Cache cleared': 'Wyczyszczono pamięć',

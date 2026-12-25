@@ -240,7 +240,7 @@ export const fi: Record<string, string> = {
   '{lang}, downloaded': '{lang}, ladattu',
   '{lang}, not available': '{lang}, ei saatavilla',
   'Spaces and commas also separate names.': 'Myös välilyönnit ja pilkut erottavat nimet.',
-  'Each line is one word or phrase.': 'Jokainen rivi on yksi sana tai ilmaus.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Yksi sana tai ilmaus riviä kohden tai pilkuilla erotettuna. Emoten nimi piilottaa viestit, joissa sitä käytetään.",
   'Update available': 'Päivitys saatavilla',
   'Version {current} installed, {latest} available': 'Asennettu versio {current}, saatavilla {latest}',
   'Cache cleared': 'Välimuisti tyhjennetty',

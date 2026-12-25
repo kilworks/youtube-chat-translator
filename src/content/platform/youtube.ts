@@ -12,12 +12,13 @@ export const PLATFORM_NAME = 'YouTube';
 
 /**
  * What the tests shared with the sister extensions draw, so that they read a row here too: a row,
- * its author, its words and the chat around it. YouTube never draws any of the four.
+ * its author, its words, their emotes and the chat around it. YouTube never draws any of them.
  */
 const SHARED_TESTS = {
   row: '.chat-line__message',
   author: 'data-a-user',
   text: '[data-a-target="chat-message-text"]',
+  emote: '[data-a-target="chat-line-message-body"] img[alt]',
   panel: '.chat-room__content',
 } as const;
 
@@ -41,6 +42,11 @@ export function isReplayPage(): boolean {
 
 /** The body: text nodes beside emoji images (`img.emoji`), which have no text and stay out. */
 export const TEXT_SELECTOR = `#message, ${SHARED_TESTS.text}`;
+
+/** The emoji, images inside the message: the badges beside the author are images too. */
+export const EMOTE_SELECTOR = `#message img[alt], ${SHARED_TESTS.emote}`;
+/** What YouTube shows when the pointer rests on an emoji: how it is typed, `:stayhome:`. Its `alt` is the bare name, or the character of a standard one. */
+export const EMOTE_TYPED_ATTR = 'shared-tooltip-text';
 
 /**
  * Lines YouTube writes itself into a viewer's row: the "say hi" greeting is drawn exactly like a

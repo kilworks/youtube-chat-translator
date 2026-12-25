@@ -240,7 +240,7 @@ export const sl: Record<string, string> = {
   '{lang}, downloaded': '{lang}, preneseno',
   '{lang}, not available': '{lang}, ni na voljo',
   'Spaces and commas also separate names.': 'Imena ločujejo tudi presledki in vejice.',
-  'Each line is one word or phrase.': 'Vsaka vrstica je ena beseda ali besedna zveza.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Ena beseda ali besedna zveza na vrstico ali ločene z vejicami. Ime emotikona skrije sporočila, ki ga vsebujejo.",
   'Update available': 'Na voljo je posodobitev',
   'Version {current} installed, {latest} available': 'Nameščena je različica {current}, na voljo je {latest}',
   'Cache cleared': 'Predpomnilnik počiščen',

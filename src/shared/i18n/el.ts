@@ -240,7 +240,7 @@ export const el: Record<string, string> = {
   '{lang}, downloaded': '{lang}, έγινε λήψη',
   '{lang}, not available': '{lang}, μη διαθέσιμα',
   'Spaces and commas also separate names.': 'Τα κενά και τα κόμματα χωρίζουν επίσης τα ονόματα.',
-  'Each line is one word or phrase.': 'Κάθε γραμμή είναι μία λέξη ή φράση.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Μία λέξη ή φράση ανά γραμμή, ή χωρισμένες με κόμματα. Το όνομα ενός emote κρύβει τα μηνύματα που το περιέχουν.",
   'Update available': 'Διαθέσιμη ενημέρωση',
   'Version {current} installed, {latest} available': 'Έκδοση {current} εγκατεστημένη, διαθέσιμη η {latest}',
   'Cache cleared': 'Η προσωρινή μνήμη εκκαθαρίστηκε',

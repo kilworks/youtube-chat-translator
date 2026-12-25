@@ -240,7 +240,7 @@ export const vi: Record<string, string> = {
   '{lang}, downloaded': '{lang}, đã tải',
   '{lang}, not available': '{lang}, không khả dụng',
   'Spaces and commas also separate names.': 'Dấu cách và dấu phẩy cũng dùng để tách tên.',
-  'Each line is one word or phrase.': 'Mỗi dòng là một từ hoặc cụm từ.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Mỗi dòng một từ hoặc cụm từ, hoặc cách nhau bằng dấu phẩy. Tên của một emote sẽ ẩn các tin nhắn có emote đó.",
   'Update available': 'Có bản cập nhật',
   'Version {current} installed, {latest} available': 'Đã cài phiên bản {current}, có bản {latest}',
   'Cache cleared': 'Đã xóa bộ nhớ đệm',

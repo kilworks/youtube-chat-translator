@@ -240,7 +240,7 @@ export const it: Record<string, string> = {
   '{lang}, downloaded': '{lang}, scaricato',
   '{lang}, not available': '{lang}, non disponibile',
   'Spaces and commas also separate names.': 'Anche spazi e virgole separano i nomi.',
-  'Each line is one word or phrase.': 'Ogni riga è una parola o una frase.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Una parola o frase per riga, o separate da virgole. Il nome di una emote nasconde i messaggi che la contengono.",
   'Update available': 'Aggiornamento disponibile',
   'Version {current} installed, {latest} available': 'Versione {current} installata, {latest} disponibile',
   'Cache cleared': 'Cache svuotata',

@@ -166,7 +166,7 @@ describe('channel and user lists', () => {
       expect(described(field(el, id))).toContain('Spaces and commas also separate names.');
     }
     expect(el.textContent!.split('Spaces and commas also separate names.').length - 1).toBe(1);
-    expect(described(field(el, 'kt-blocked-keywords'))).toContain('Each line is one word or phrase.');
+    expect(described(field(el, 'kt-blocked-keywords'))).toContain('One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.');
   });
 
   it('counts what will be saved while typing, not raw lines', async () => {
@@ -179,6 +179,17 @@ describe('channel and user lists', () => {
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
     expect(described(field(el, 'kt-blacklist-channels'))).toContain('Entries: 3');
+  });
+
+  it('saves the words a comma separates as two, spaces and capitals kept', () => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    let saved: string[] | undefined;
+    render(<FilterSection settings={defaultSettings()} onPatch={(p) => (saved = p.blockedKeywords)} />, host);
+    const ta = field(host, 'kt-blocked-keywords');
+    ta.value = 'Good game, spam\n!fish\n10,000 viewers';
+    ta.dispatchEvent(new Event('blur'));
+    expect(saved).toEqual(['Good game', 'spam', '!fish', '10,000 viewers']);
   });
 
   // The stored format does not move: the parsed array, saved on blur.

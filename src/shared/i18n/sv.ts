@@ -422,7 +422,7 @@ export const sv: Record<string, string> = {
   '{lang}, downloaded': '{lang}, nedladdad',
   '{lang}, not available': '{lang}, ej tillgänglig',
   'Spaces and commas also separate names.': 'Mellanslag och kommatecken skiljer också namn åt.',
-  'Each line is one word or phrase.': 'Varje rad är ett ord eller en fras.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Ett ord eller en fras per rad, eller åtskilda med kommatecken. Namnet på en emote döljer meddelandena som använder den.",
   'Update available': 'Uppdatering tillgänglig',
   'Version {current} installed, {latest} available': 'Version {current} installerad, {latest} tillgänglig',
   'Cache cleared': 'Cachen rensad',

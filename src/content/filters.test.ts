@@ -569,6 +569,29 @@ describe('language lists and variants', () => {
   });
 });
 
+describe('hasBlockedKeyword, several words on one line', () => {
+  const hides = (entry: string, text: string) => hasBlockedKeyword(text, { ...defaultSettings(), blockedKeywords: [entry] });
+
+  it('takes each side of a comma as a word of its own', () => {
+    for (const entry of ['fish, spam', 'fish,spam', ' fish , , spam,', 'fish، spam', 'fish，spam', 'fish、spam']) {
+      expect(hides(entry, 'go fish now'), entry).toBe(true);
+      expect(hides(entry, 'this is spam'), entry).toBe(true);
+      expect(hides(entry, 'hello, you'), entry).toBe(false);
+    }
+    expect(hides('good game, viewbot*', 'viewbots here')).toBe(true);
+    expect(hides('good game, viewbot*', 'good luck')).toBe(false);
+  });
+
+  it('keeps the comma of a number', () => {
+    expect(hides('10,000 viewers', 'get 10,000 viewers')).toBe(true);
+    expect(hides('10,000 viewers', 'top 10')).toBe(false);
+  });
+
+  it('hides nothing for a line of commas alone', () => {
+    expect(hides(' , ,', 'hello, you')).toBe(false);
+  });
+});
+
 describe('hasBlockedKeyword, the same letters written otherwise', () => {
   const hides = (word: string, text: string) => hasBlockedKeyword(text, { ...defaultSettings(), blockedKeywords: [word] });
 
@@ -592,6 +615,18 @@ describe('hasBlockedKeyword, the same letters written otherwise', () => {
     expect(hides('scheiße', 'so eine scheisse')).toBe(false);
     expect(hides('sık', 'sik')).toBe(false);
     expect(hides('sikici', 'BU ÇOK SIKICI')).toBe(true);
+  });
+
+  it('does not cut an emoticon at its comma, whose signs are in half the chat', () => {
+    expect(hides(':,)', 'see you there :)')).toBe(false);
+    expect(hides(':,)', 'what a game :,)')).toBe(true);
+    expect(hides(':,(', 'really?: (yes)')).toBe(false);
+    expect(hides('fish, spam,', 'no spam here')).toBe(true);
+  });
+
+  it('keeps Korean letters typed one by one apart', () => {
+    expect(hides('ㅋㅋ*', 'ㅋㅋㅠㅠ')).toBe(true);
+    expect(hides('아ㅋㅋ*', '아ㅋㅋㅏ')).toBe(true);
   });
 
   it('finds a word in the bold or wide letters spammers paste', () => {

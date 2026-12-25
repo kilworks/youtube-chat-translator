@@ -240,7 +240,7 @@ export const fa: Record<string, string> = {
   '{lang}, downloaded': '{lang}، دانلود شده',
   '{lang}, not available': '{lang}، در دسترس نیست',
   'Spaces and commas also separate names.': 'فاصله و ویرگول هم نام‌ها را از هم جدا می‌کنند.',
-  'Each line is one word or phrase.': 'هر خط یک کلمه یا عبارت است.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "در هر خط یک کلمه یا عبارت، یا جداشده با ویرگول. نام یک شکلک پیام‌هایی را که آن را دارند پنهان می‌کند.",
   'Update available': 'به‌روزرسانی موجود است',
   'Version {current} installed, {latest} available': 'نسخه {current} نصب شده، {latest} موجود است',
   'Cache cleared': 'حافظه پنهان پاک شد',

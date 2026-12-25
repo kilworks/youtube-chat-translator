@@ -240,7 +240,7 @@ export const hi: Record<string, string> = {
   '{lang}, downloaded': '{lang}, डाउनलोड हो गई',
   '{lang}, not available': '{lang}, उपलब्ध नहीं',
   'Spaces and commas also separate names.': 'स्पेस या कॉमा से भी नाम अलग कर सकते हैं।',
-  'Each line is one word or phrase.': 'हर लाइन में एक शब्द या वाक्यांश।',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "हर लाइन में एक शब्द या वाक्यांश, या कॉमा से अलग करें। किसी इमोट का नाम उन संदेशों को छिपाता है जिनमें वह है।",
   'Update available': 'अपडेट उपलब्ध है',
   'Version {current} installed, {latest} available': 'वर्ज़न {current} इंस्टॉल है, {latest} उपलब्ध है',
   'Cache cleared': 'कैश साफ़ हो गया',

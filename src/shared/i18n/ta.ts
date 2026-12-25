@@ -240,7 +240,7 @@ export const ta: Record<string, string> = {
   '{lang}, downloaded': '{lang}, பதிவிறக்கப்பட்டது',
   '{lang}, not available': '{lang}, கிடைக்கவில்லை',
   'Spaces and commas also separate names.': 'இடைவெளி அல்லது காற்புள்ளியாலும் பெயர்களைப் பிரிக்கலாம்.',
-  'Each line is one word or phrase.': 'ஒரு வரிக்கு ஒரு சொல் அல்லது சொற்றொடர்.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "ஒரு வரிக்கு ஒரு சொல் அல்லது சொற்றொடர், அல்லது காற்புள்ளியால் பிரிக்கவும். ஒரு எமோட்டின் பெயர் அது உள்ள செய்திகளை மறைக்கும்.",
   'Update available': 'புதுப்பிப்பு உள்ளது',
   'Version {current} installed, {latest} available': 'பதிப்பு {current} நிறுவப்பட்டுள்ளது, {latest} கிடைக்கிறது',
   'Cache cleared': 'கேஷ் அழிக்கப்பட்டது',

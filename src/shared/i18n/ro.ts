@@ -240,7 +240,7 @@ export const ro: Record<string, string> = {
   '{lang}, downloaded': '{lang}, descărcată',
   '{lang}, not available': '{lang}, indisponibilă',
   'Spaces and commas also separate names.': 'Numele se pot separa și cu spații sau virgule.',
-  'Each line is one word or phrase.': 'Fiecare rând este un cuvânt sau o expresie.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Un cuvânt sau o expresie pe rând, sau separate prin virgule. Numele unui emote ascunde mesajele care îl conțin.",
   'Update available': 'Actualizare disponibilă',
   'Version {current} installed, {latest} available': 'Versiunea {current} instalată, {latest} disponibilă',
   'Cache cleared': 'Cache golit',
