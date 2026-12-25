@@ -161,9 +161,11 @@ export class TranslationPipeline {
     if (this.decisions.length > DECISION_LOG_MAX) this.decisions.shift();
   }
 
-  /** One line reached the allowlist on `channel`; `dropped` when it was left. */
-  private langMark(channel: string, dropped: boolean): void {
+  /** One line reached the allowlist on its channel; `dropped` when it was left. A line read again is not another one. */
+  private langMark(msg: IncomingDomMessage, dropped: boolean): void {
+    const { channel } = msg;
     if (channel !== this.langChannel) this.resetLangBlocked(channel);
+    if (!this.firstCount(msg, this.langCounted)) return;
     this.langWindow.push(dropped);
     if (this.langWindow.length > LANG_BLOCKED_WINDOW) this.langWindow.shift();
     const drops = this.langWindow.filter(Boolean).length;
@@ -179,6 +181,7 @@ export class TranslationPipeline {
   resetLangBlocked(channel = this.langChannel): void {
     this.langChannel = channel;
     this.langWindow = [];
+    this.langCounted = new WeakMap();
     this.langOn = false;
     this.pushLangBlocked();
   }
@@ -200,13 +203,24 @@ export class TranslationPipeline {
     showLangBlocked(n);
   }
 
-  /** The message each row was last counted for: a changed setting reads the lines on screen again, and they are not new ones. */
-  private readonly counted = new WeakMap<Element, string>();
+  /**
+   * The message each row was last counted for: a changed setting reads the lines on screen again,
+   * and they are not new ones. Apart for each count: a line left alone, then translated once a
+   * setting changed, is still one more on the bar. A translated line a setting then leaves alone
+   * is not a skipped one in the statistics.
+   */
+  private readonly skipCounted = new WeakMap<Element, string>();
+  private readonly shownCounted = new WeakMap<Element, string>();
+  /** The same for the allowlist's window, started over with it. */
+  private langCounted = new WeakMap<Element, string>();
 
-  private firstCount(msg: IncomingDomMessage): boolean {
-    const line = `${msg.username}\n${msg.text}`;
-    if (this.counted.get(msg.rowElement) === line) return false;
-    this.counted.set(msg.rowElement, line);
+  private wasCounted(msg: IncomingDomMessage, counted: WeakMap<Element, string>): boolean {
+    return counted.get(msg.rowElement) === `${msg.username}\n${msg.text}`;
+  }
+
+  private firstCount(msg: IncomingDomMessage, counted: WeakMap<Element, string>): boolean {
+    if (this.wasCounted(msg, counted)) return false;
+    counted.set(msg.rowElement, `${msg.username}\n${msg.text}`);
     return true;
   }
 
@@ -219,7 +233,7 @@ export class TranslationPipeline {
     markSkipped(msg.injectionTarget, reason);
     // Only a line left alone counts. The empty reason that clears a recycled row runs for every
     // line about to be translated, and counting it made the report say 83 % of chat was skipped.
-    if (group && this.firstCount(msg)) {
+    if (group && !this.wasCounted(msg, this.shownCounted) && this.firstCount(msg, this.skipCounted)) {
       countUsage('skipped');
       countUsage(group);
     }
@@ -277,16 +291,20 @@ export class TranslationPipeline {
    * A row that does not reach onDomMessage: it carries no words to translate (a lone emote, a deleted
    * line), or the words it had, and an emote may have been drawn since. Its author is still hidden when asked, and a row recycled for someone else shows
    * again. A deleted line of the author it was hidden for stays hidden: a word that hid it is no
-   * longer there to be read.
+   * longer there to be read. True when the row is to be read as a new message: hidden for an emote,
+   * it came back with the same words and without it, and was never translated.
    */
-  onWordlessRow(row: Element, deleted: boolean): void {
+  onWordlessRow(row: Element, deleted: boolean): boolean {
     const { blockedKeywords, hideBlockedUsers } = this.settings;
     // Asked at every change inside a row, our own included: nothing to hide, nothing to read.
-    if (blockedKeywords.length === 0 && !hideBlockedUsers && (row as HTMLElement).style.display !== 'none') return;
+    if (blockedKeywords.length === 0 && !hideBlockedUsers && (row as HTMLElement).style.display !== 'none') return false;
     const user = extractUsername(row) ?? '';
-    const hidden = this.isHidden(extractMessageText(row), user, row);
+    const text = extractMessageText(row);
+    const hidden = this.isHidden(text, user, row);
+    const wasHidden = this.hiddenFor.has(row);
     if (hidden || !deleted || (user !== '' && this.hiddenFor.get(row) !== user)) this.setHidden(row, hidden, user);
     if (hidden) moveKept(row, matchesMessageRow, pickInjectionTarget);
+    return wasHidden && !hidden && !deleted && text !== '' && row.querySelector(HANDLED_SELECTOR) === null;
   }
 
   /** Whose line each hidden row was hidden for. */
@@ -490,7 +508,7 @@ export class TranslationPipeline {
     // Looked up only for a line that was dropped: a translated line, the common one, builds nothing.
     const byLang = 'reason' in prepared && prepared.reason === dropReasons().lang_not_allowed;
     if (byLang || (!('reason' in prepared) && prepared.detected && this.settings.sourceLangAllowlist.length > 0)) {
-      this.langMark(msg.channel, byLang);
+      this.langMark(msg, byLang);
     }
     if ('reason' in prepared) {
       if (sameRow) this.skip(msg, prepared.reason, prepared.group);
@@ -1006,7 +1024,7 @@ export class TranslationPipeline {
     };
     inject(msg.injectionTarget, full, this.settings, () => void this.forceRetranslate(msg, real), msg.text);
     this.note(msg.text, 'translated');
-    if (this.firstCount(msg)) incrementFloatingCount();
+    if (this.firstCount(msg, this.shownCounted)) incrementFloatingCount();
     updateActiveProvider(result.provider);
     // Provider switch notification.
     if (this.lastProvider && this.lastProvider !== result.provider) {
@@ -1061,7 +1079,7 @@ export class TranslationPipeline {
 
   /** The service answered: the allowlist's count takes a line that waited for it. */
   private markAnswered(msg: IncomingDomMessage, dropped: boolean): void {
-    if (this.langAwaited.delete(msg) && msg.channel === this.langChannel) this.langMark(msg.channel, dropped);
+    if (this.langAwaited.delete(msg) && msg.channel === this.langChannel) this.langMark(msg, dropped);
   }
 
   /** #7, Rate-limited toast: max 1 every 30s. */

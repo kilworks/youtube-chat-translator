@@ -153,3 +153,15 @@ it('does not count again the lines a filter runs again', async () => {
   await change({ readLangs: ['es'] });
   expect(count()).toBe(before);
 });
+
+it('translates a line hidden for its emote once the row shows the same words without it', async () => {
+  await change({ blockedKeywords: ['kekw'] });
+  rowsOf()[1]!.insertAdjacentHTML('afterend', messageRow('que tal estan todos hoy', '@bea', emoji('KEKW')));
+  await wait(60);
+  const third = rowsOf()[2] as HTMLElement;
+  expect(third.style.display).toBe('none');
+  third.querySelector('img.emoji')!.remove();
+  await wait(60);
+  expect(third.style.display).toBe('');
+  expect(drawn()[2]).toBe(true);
+});

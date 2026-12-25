@@ -494,7 +494,7 @@ describe('a row with nothing to translate', () => {
     const [, lone, gone] = document.querySelectorAll('yt-live-chat-text-message-renderer');
     gone!.setAttribute('is-deleted', '');
     const told: [Element, boolean][] = [];
-    const obs = new ChatObserver(() => {}, () => false, undefined, (row, deleted) => told.push([row, deleted]));
+    const obs = new ChatObserver(() => {}, () => false, undefined, (row, deleted) => void told.push([row, deleted]));
     obs.start();
     expect(told).toEqual([[lone, false], [gone, true]]);
     obs.stop();

@@ -30,6 +30,13 @@ describe('chat words around a mention', () => {
     expect(names(drawn('mail me: someone@example.com @ 5pm'))).toEqual([]);
   });
 
+  it('leaves the at sign inside a link to the link', () => {
+    const text = 'شاهد https://www.tiktok.com/@user/video/12 الآن';
+    expect(names(drawn(text))).toEqual([]);
+    expect(drawn(text).textContent).toBe(text);
+    expect(names(drawn('ראה youtube.com/@chan/videos ו-@viewer_23'))).toEqual(['@viewer_23']);
+  });
+
   it('draws again over what was there', () => {
     const el = drawn('@viewer_23 שלום');
     setChatWords(el, 'hello');
