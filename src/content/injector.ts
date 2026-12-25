@@ -60,12 +60,14 @@ export function showToast(message: string): void {
 
 /** #8, Copy translation text to clipboard on click. */
 function attachCopyHandler(el: HTMLElement, text: string): void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     void navigator.clipboard.writeText(text).then(() => {
-      const orig = el.style.opacity;
+      clearTimeout(timer);
       el.style.opacity = '0.4';
-      setTimeout(() => (el.style.opacity = orig), 300);
+      // Nothing else sets it inline. Read before dimming, a second click found it already dimmed, for good.
+      timer = setTimeout(() => (el.style.opacity = ''), 300);
     });
   });
 }

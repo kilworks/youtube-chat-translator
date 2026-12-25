@@ -43,6 +43,26 @@ describe('injector artifacts', () => {
     expect(target.querySelector('.kt-src-flag')).not.toBeNull();
   });
 
+  // A double click copies twice: the second one took the dimmed look for the normal one.
+  it('gets its full opacity back after a double click', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', { ...globalThis.navigator, clipboard: { writeText: () => Promise.resolve() } });
+    try {
+      const target = document.createElement('div');
+      inject(target, result('hola'), settingsWith('below'));
+      const line = target.querySelector<HTMLElement>('.kt-translation')!;
+      line.click();
+      await vi.advanceTimersByTimeAsync(150);
+      expect(line.style.opacity).toBe('0.4');
+      line.click();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(line.style.opacity).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('shows the translated text', () => {
     const target = document.createElement('div');
     inject(target, result('hola'), settingsWith('below'));
