@@ -198,3 +198,24 @@ describe('StatsTracker.recordRequest, keys that name a prototype member', () => 
     await t.flush();
   });
 });
+
+describe('StatsTracker.current', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  // A worker kept awake by an open tab, on a chat with nothing to translate: the popup's
+  // "Today" showed yesterday's numbers until the first line of the new day.
+  it('starts the new day even when no line has come since midnight', async () => {
+    vi.useFakeTimers({ now: new Date('2026-08-11T23:50:00Z') });
+    stubStorage({ [STORAGE_KEY_STATS]: day('2026-08-11', 10, 4) });
+    const tracker = new StatsTracker();
+    await tracker.load();
+    expect(tracker.current().totalRequests).toBe(10);
+
+    vi.setSystemTime(new Date('2026-08-12T00:10:00Z'));
+    expect(tracker.current().totalRequests).toBe(0);
+    expect(tracker.current().history).toEqual([{ day: '2026-08-11', requests: 10, cacheHits: 4 }]);
+  });
+});
