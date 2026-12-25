@@ -284,6 +284,33 @@ describe('a slow cache warm-up', () => {
   });
 });
 
+// The worker kept DeepL on its five-minute rest after the key that earned it was replaced.
+describe('correcting a refused DeepL key', () => {
+  it('puts DeepL back in the chain once the new key is typed', async () => {
+    const { ask } = await loadWorker(
+      { [STORAGE_KEY_SETTINGS]: { providerOrder: ['deepl', 'google'], engineModeMoved: true, targetLang: 'fr' } },
+      { [STORAGE_KEY_DEEPL_KEY]: 'wrong:fx' },
+    );
+    await settle();
+    vi.stubGlobal('fetch', async (url: string) =>
+      new URL(url).hostname.endsWith('.deepl.com')
+        ? new Response('', { status: 403 })
+        : new Response(JSON.stringify([[['bonjour', 'hello', null, null, 10]], null, 'en']), { status: 200 }),
+    );
+    const cooldown = async (): Promise<number | undefined> => {
+      const res = await ask({ type: 'providers.status' }, OPTIONS_PAGE);
+      return res.type === 'providers' ? res.payload.find((p) => p.id === 'deepl')?.cooldownLeftSec : undefined;
+    };
+    await ask({ type: 'translate', payload: { messageId: '1', text: 'hello there friend', targetLang: 'fr', noCache: true } }, OPTIONS_PAGE);
+    expect(await cooldown()).toBeGreaterThan(0);
+    await ask({ type: 'settings.set', payload: { debug: false } }, OPTIONS_PAGE);
+    expect(await cooldown(), 'another setting changes nothing').toBeGreaterThan(0);
+    await ask({ type: 'settings.set', payload: { deeplApiKey: 'right:fx' } }, OPTIONS_PAGE);
+    expect(await cooldown(), 'still typing').toBeGreaterThan(0);
+    await vi.waitFor(async () => expect(await cooldown()).toBe(0), { timeout: 3_000 });
+  });
+});
+
 describe('cache housekeeping', () => {
   it('schedules the daily prune at start', async () => {
     const { alarms } = await loadWorker({}, {});

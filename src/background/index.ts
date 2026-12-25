@@ -7,7 +7,7 @@ import { isSupportedLang, resolveTargetLang } from '~/shared/languages';
 import { TokenBucket } from './queue';
 import { StatsTracker } from './stats';
 import { TranslationCoalescer } from './coalescer';
-import { anyProviderReady, getProviderStatus } from './translator';
+import { anyProviderReady, getProviderStatus, resetProviderHealth } from './translator';
 import { armKeepalive, installKeepalive, listenKeepalive, onLastTabGone } from './keepalive';
 import { getUpdateStatus, installUpdateCheck } from './updateChecker';
 import { DEEPL_USAGE_FREE, DEEPL_USAGE_PRO, MAX_TEXT_LENGTH, YOUTUBE_TABS } from '~/shared/constants';
@@ -65,9 +65,18 @@ function announceSettings(): void {
   }, 50);
 }
 
+let deeplKeySettled: ReturnType<typeof setTimeout> | undefined;
+
 function applySettings(next: Settings, announce = true): void {
   // Consent withdrawn: the day counted so far goes with it.
   if (settings.usageStats && !next.usageStats) void dropUsage();
+  // A corrected key or address starts clean: a refused key rests DeepL for five minutes.
+  // Once the typing stops: the field saves at every character, and each half-typed key would be tried.
+  if (settings.deeplApiKey !== next.deeplApiKey || settings.deeplPlan !== next.deeplPlan) {
+    clearTimeout(deeplKeySettled);
+    deeplKeySettled = setTimeout(() => resetProviderHealth('deepl'), 1_000);
+  }
+  if (settings.lingvaInstance !== next.lingvaInstance) resetProviderHealth('lingva');
   settings = next;
   void syncUsageAlarm().catch(() => undefined);
   cache.setConfig(next.cacheMaxEntries, next.cacheTtlHours * 3_600_000);
