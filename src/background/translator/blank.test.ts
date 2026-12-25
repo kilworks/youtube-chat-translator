@@ -70,3 +70,38 @@ it('rests Google when it refuses lines asked one by one, and keeps the ones it a
   await translateGroup([lines[0]!, lines[2]!], settings, 2);
   expect(google, 'Google was asked again at once').toBe(before);
 });
+
+// A line Google has nothing to say about comes back blank with a 200. Beside answered lines that is
+// about the line; it used to rest Google for every chat.
+it.each([
+  ['a blank answer', false],
+  ['a refusal, then a blank from the other client', true],
+])('asked one by one, %s among answered lines rests Google: %s', async (_, refusedFirst) => {
+  vi.resetModules();
+  const { translateGroup: fresh } = await import('./index');
+  let refused = false;
+  let google = 0;
+  globalThis.fetch = vi.fn(async (url: string) => {
+    const u = new URL(url);
+    if (u.host.includes('mymemory')) {
+      return new Response(JSON.stringify({ responseData: { translatedText: 'deux' }, responseStatus: 200 }), { status: 200 });
+    }
+    google += 1;
+    if (!u.pathname.endsWith('/single')) return new Response(JSON.stringify([['one answer for three lines', 'en']]), { status: 200 });
+    const q = u.searchParams.get('q');
+    if (refusedFirst && q === 'line two' && !refused) {
+      refused = true;
+      return new Response('', { status: 429 });
+    }
+    return new Response(JSON.stringify([[[q === 'line two' ? '' : `T:${q}`, q, null, null, 1]], null, 'en']), { status: 200 });
+  }) as unknown as typeof fetch;
+
+  const lines = ['line one', 'line two', 'line three'].map((text, i) => ({ messageId: `${i}`, text, targetLang: 'fr' }));
+  const settings = { ...defaultSettings(), providerOrder: ['google', 'mymemory'] as ('google' | 'mymemory')[] };
+  const out = await fresh(lines, settings, 2);
+  expect(out.map((o) => (o.ok ? o.result.provider : o.error.code))).toEqual(['google', 'mymemory', 'google']);
+
+  const before = google;
+  await fresh([lines[0]!, lines[2]!], settings, 2);
+  expect(google === before).toBe(refusedFirst);
+});
