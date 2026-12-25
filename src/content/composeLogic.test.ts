@@ -346,3 +346,24 @@ it('reads a long unbroken run of letters without holding the page', () => {
   expect(sansEmotes(run)).toBe(run);
   expect(performance.now() - t0).toBeLessThan(150);
 });
+
+describe('a real name shaped like an emote name', () => {
+  it('stays in the sentence the engine translates', () => {
+    for (const text of ['I use macOS every day', 'my youTube channel is live', 'we play gtaRP tonight']) {
+      expect(motsPourMoteur(text)).toBe(text);
+    }
+    expect(motsPourMoteur('so funny pepeLaugh on youTube')).toBe('so funny on youTube');
+  });
+
+  it('stays whatever name it is, in the case people type it', () => {
+    const names = ['macOS', 'watchOS', 'youTube', 'tikTok', 'whatsApp', 'openAI', 'chatGPT', 'appleTV', 'csGO', 'gtaV', 'gtaRP', 'dayZ', 'leBron', 'javaScript', 'zuschauerInnen', 'moderatorInnen', 'gamingPCs', 'youTubers', 'liverpoolFC', 'characterAI'];
+    expect(names.filter((w) => motsPourMoteur(`I saw ${w} today`) !== `I saw ${w} today`)).toEqual([]);
+    expect(motsPourMoteur("macOS's update, youTube!")).toBe("macOS's update, youTube!");
+  });
+
+  it('does not save an emote name that ends like a product or holds one', () => {
+    for (const w of ['peepoTV', 'catTV', 'monkaOS', 'youTubeJam', 'dayZed', 'donkPC', 'kekTV', 'omegaPC', 'pogOS']) {
+      expect(motsPourMoteur(`so funny ${w} really`)).toBe('so funny really');
+    }
+  });
+});
