@@ -1,5 +1,6 @@
 import type { UsageStats } from '~/shared/types';
 import { useT } from '~/shared/i18nContext';
+import { resolveUiLocale } from '~/shared/i18n';
 import { localLangName } from '~/shared/languages';
 
 /**
@@ -15,8 +16,9 @@ import { localLangName } from '~/shared/languages';
  * langues portent leur nom plutot que leur code ISO, que cette page sait
  * traduire depuis toujours.
  */
-export function UsageTrend({ stats }: { stats: UsageStats }) {
+export function UsageTrend({ stats, uiLang }: { stats: UsageStats; uiLang?: string }) {
   const t = useT();
+  const locale = resolveUiLocale(uiLang);
 
   // Un jour sans trafic n'est jamais archive : le sauter vaut mieux que de le
   // dessiner comme une journee a 0 % de reussite.
@@ -85,7 +87,7 @@ export function UsageTrend({ stats }: { stats: UsageStats }) {
             {topLangs.map(([lang, count]) => (
               <li key={lang} class="flex items-baseline gap-2 text-[12px]">
                 <span class="w-28 shrink-0 truncate text-kick-text">
-                  {localLangName(lang, lang.toUpperCase())}
+                  {localLangName(lang, lang.toUpperCase(), locale)}
                 </span>
                 <span class="tabular-nums text-kick-muted">{count.toLocaleString()}</span>
               </li>

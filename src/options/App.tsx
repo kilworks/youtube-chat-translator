@@ -216,7 +216,7 @@ export function App() {
           {tab === 'advanced' && <AdvancedSection settings={settings} onPatch={patch} stats={stats} onStats={setStats} />}
           {tab === 'activity' && (
             <>
-              {stats && <UsageTrend stats={stats} />}
+              {stats && <UsageTrend stats={stats} uiLang={settings.uiLang} />}
               <DebugSection />
             </>
           )}

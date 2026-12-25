@@ -149,3 +149,12 @@ describe('UsageTrend', () => {
     expect(el.textContent).toContain('12');
   });
 });
+
+describe('the languages seen in chat', () => {
+  it('are named in the interface language the reader chose, not the browser one', () => {
+    const root = document.createElement('div');
+    render(<UsageTrend stats={makeStats({ totalRequests: 2, byLang: { ja: 2 } })} uiLang="fr" />, root);
+    expect(root.textContent).toContain('japonais');
+    render(null, root);
+  });
+});
