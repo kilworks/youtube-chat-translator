@@ -29,6 +29,9 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'about', label: 'About' },
 ];
 
+/** What decides which engines are in the chain and whether each one can answer. */
+const ENGINE_SETTINGS = ['providerOrder', 'deeplApiKey', 'lingvaInstance'] as const satisfies readonly (keyof Settings)[];
+
 export function App() {
   const [settings, setSettings] = useState<Settings>(defaultSettings());
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
@@ -72,9 +75,14 @@ export function App() {
     // Together, not in series: three round trips to a worker that may have to wake up first.
     await Promise.all([
       send({ type: 'settings.get' }).then((res) => res.type === 'settings' && setSettings(res.payload)),
-      send({ type: 'providers.status' }).then((res) => res.type === 'providers' && setProviders(res.payload)),
+      loadProviders(),
       send({ type: 'stats.get' }).then((res) => res.type === 'stats' && setStats(res.payload)),
     ]);
+  }
+
+  async function loadProviders() {
+    const res = await send({ type: 'providers.status' });
+    if (res.type === 'providers') setProviders(res.payload);
   }
 
   /**
@@ -108,6 +116,9 @@ export function App() {
     if (res.type === 'settings') {
       setSaveError(undefined);
       setSettings(res.payload);
+      // The states were read once, at opening: a key just typed left DeepL on "Paused", and an
+      // engine just added had no state at all.
+      if (ENGINE_SETTINGS.some((k) => k in patchValue)) void loadProviders().catch(() => undefined);
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(undefined), 1500);
     } else if (res.type === 'error') {
