@@ -16,6 +16,14 @@ export type PairState = 'unknown' | 'unavailable' | 'downloadable' | 'downloadin
 
 interface TranslatorInstance {
   translate(text: string): Promise<string>;
+  destroy?(): void;
+}
+
+/** What one line went through: the load it waited for, the translator it asked, and when. */
+interface Used {
+  creating?: Promise<TranslatorInstance>;
+  inst?: TranslatorInstance;
+  askedAt?: number;
 }
 interface TranslatorCtor {
   availability(opts: { sourceLanguage: string; targetLanguage: string }): Promise<PairState>;
@@ -51,10 +59,18 @@ type StateListener = () => void;
 
 /** How long a line waits for the model before it is given up on and falls back. */
 const LOCAL_DEADLINE_MS = 20_000;
+/** Translators in a row that never answered a line before the pair is left alone, and for how long. */
+const LOCAL_FAILURES_MAX = 3;
+const LOCAL_REST_MS = 60_000;
 
 class LocalEngine {
   private state = new Map<string, PairState>();
   private instances = new Map<string, TranslatorInstance>();
+  /** When each translator last answered: one that still answers other lines is not dead. */
+  private answeredAt = new WeakMap<TranslatorInstance, number>();
+  /** Per pair: translators let go since the last answer, and until when no new one is made. */
+  private failures = new Map<string, number>();
+  private restUntil = new Map<string, number>();
   private creating = new Map<string, Promise<TranslatorInstance>>();
   private progress = new Map<string, number>();
   // Keyed by the API's tags, valued with the codes the caller used, so a pair
@@ -184,37 +200,91 @@ class LocalEngine {
    * model does not answer in LOCAL_DEADLINE_MS: a stalled model left one pending promise per
    * line, each holding its row, for the life of the page. The cloud path has had this bound
    * from the start.
+   *
+   * A translator that failed or stalled is let go, and the next line makes a new one. Chrome
+   * runs the model in its own process: once that process is gone the translator never answers
+   * again, and kept, it failed every line of the pair until the page was reloaded.
    */
   async translate(src: string, tgt: string, text: string): Promise<string> {
+    const key = pairKey(norm(src), norm(tgt));
+    const used: Used = {};
+    const startedAt = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error('local_timeout')), LOCAL_DEADLINE_MS);
     });
-    return Promise.race([this.run(src, tgt, text), late]).finally(() => clearTimeout(timer));
+    let out: string;
+    try {
+      out = await Promise.race([this.run(norm(src), norm(tgt), text, used), late]);
+    } catch (err: unknown) {
+      // Only the one this line used, and only if it answered nobody meanwhile: a slow model with
+      // a queue of lines is not a dead one, and neither is one that just finished loading.
+      const inst = used.inst;
+      const stalled = !(err instanceof Error && err.message === 'local_timeout') || Date.now() - (used.askedAt ?? 0) >= LOCAL_DEADLINE_MS / 2;
+      if (inst && stalled && (this.answeredAt.get(inst) ?? 0) < startedAt && this.instances.get(key) === inst) {
+        this.instances.delete(key);
+        // A model that never works here must not be loaded again for every line.
+        const failures = (this.failures.get(key) ?? 0) + 1;
+        this.failures.set(key, failures);
+        if (failures >= LOCAL_FAILURES_MAX) this.restUntil.set(key, Date.now() + LOCAL_REST_MS);
+        this.retire(inst);
+      }
+      if (used.creating && this.creating.get(key) === used.creating) this.creating.delete(key);
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+    // Blank is an answer about this line, not a broken translator.
+    if (!out.trim()) throw new Error('empty');
+    return out;
   }
 
-  private async run(src: string, tgt: string, text: string): Promise<string> {
+  private async run(
+    s: string,
+    t: string,
+    text: string,
+    used: Used,
+  ): Promise<string> {
     const c = ctor();
     if (!c) throw new Error('local_absent');
-    const s = norm(src);
-    const t = norm(tgt);
     const key = pairKey(s, t);
-    let inst = this.instances.get(key);
-    if (!inst) {
-      if (this.state.get(key) !== 'available') throw new Error('not_ready');
+    used.inst = this.instances.get(key);
+    if (!used.inst) {
+      if (this.state.get(key) !== 'available' || Date.now() < (this.restUntil.get(key) ?? 0)) throw new Error('not_ready');
       // 'available' means create() works without a gesture. One create per pair: the lines of
       // a burst that arrive while it is pending wait for it instead of each loading the model.
       let creating = this.creating.get(key);
       if (!creating) {
-        creating = c.create({ sourceLanguage: s, targetLanguage: t }).finally(() => this.creating.delete(key));
+        creating = c.create({ sourceLanguage: s, targetLanguage: t });
         this.creating.set(key, creating);
       }
-      inst = await creating;
-      this.instances.set(key, inst);
+      used.creating = creating;
+      const inst = await creating;
+      if (this.creating.get(key) === creating) this.creating.delete(key);
+      // A slow load that lands after its lines gave up still serves the next ones, unless it was replaced.
+      const kept = this.instances.get(key);
+      if (!kept) this.instances.set(key, inst);
+      else if (kept !== inst) this.retire(inst);
+      used.inst = inst;
     }
-    const out = await inst.translate(text);
-    if (!out.trim()) throw new Error('empty');
+    used.askedAt = Date.now();
+    const out = await used.inst.translate(text);
+    this.answeredAt.set(used.inst, Date.now());
+    // It works after all, even if it was slow enough for another line to give up on it.
+    this.failures.delete(key);
+    this.restUntil.delete(key);
     return out;
+  }
+
+  /** Free a model nobody will ask again, once the last line that may still wait on it has given up. */
+  private retire(inst: TranslatorInstance): void {
+    setTimeout(() => {
+      try {
+        inst.destroy?.();
+      } catch {
+        // Already gone with its process.
+      }
+    }, LOCAL_DEADLINE_MS);
   }
 }
 

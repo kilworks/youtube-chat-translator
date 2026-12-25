@@ -159,4 +159,163 @@ describe('localEngine under a burst and a stall', () => {
     await vi.advanceTimersByTimeAsync(25_000);
     expect(await out).toBe('local_timeout');
   });
+
+  it('makes a new translator after the one it kept breaks', async () => {
+    let created = 0;
+    vi.stubGlobal('Translator', {
+      availability: () => Promise.resolve('available'),
+      create: () => {
+        const n = ++created;
+        return Promise.resolve({
+          translate: (t: string) => (n === 1 ? Promise.reject(new Error('InvalidStateError')) : Promise.resolve(`[${t}]`)),
+        });
+      },
+    });
+    await localEngine.probe('pl', 'en');
+    await expect(localEngine.translate('pl', 'en', 'dzień dobry')).rejects.toThrow('InvalidStateError');
+    expect(await localEngine.translate('pl', 'en', 'dobry wieczór')).toBe('[dobry wieczór]');
+    expect(await localEngine.translate('pl', 'en', 'dobranoc')).toBe('[dobranoc]');
+    expect(created).toBe(2);
+  });
+
+  it('does not wait twice for a model that stalls, while it loads or while it translates', async () => {
+    vi.useFakeTimers();
+    let created = 0;
+    const never = new Promise<never>(() => undefined);
+    vi.stubGlobal('Translator', {
+      availability: () => Promise.resolve('available'),
+      create: () => {
+        const n = ++created;
+        if (n === 1) return never;
+        return Promise.resolve({ translate: (t: string) => (n === 2 ? never : Promise.resolve(`[${t}]`)) });
+      },
+    });
+    await localEngine.probe('sv', 'en');
+    for (const line of ['hej alla', 'hur mår ni']) {
+      const out = localEngine.translate('sv', 'en', line).catch((e: Error) => e.message);
+      await vi.advanceTimersByTimeAsync(25_000);
+      expect(await out).toBe('local_timeout');
+    }
+    expect(await localEngine.translate('sv', 'en', 'god natt')).toBe('[god natt]');
+  });
+
+  it('keeps its translator when one line comes back blank', async () => {
+    let created = 0;
+    vi.stubGlobal('Translator', {
+      availability: () => Promise.resolve('available'),
+      create: () => {
+        created += 1;
+        return Promise.resolve({ translate: (t: string) => Promise.resolve(t === 'ok' ? 'fine' : '  ') });
+      },
+    });
+    await localEngine.probe('da', 'en');
+    await expect(localEngine.translate('da', 'en', 'tom')).rejects.toThrow('empty');
+    expect(await localEngine.translate('da', 'en', 'ok')).toBe('fine');
+    expect(created).toBe(1);
+  });
+
+  it('keeps a model that finishes loading after its first line gave up', async () => {
+    vi.useFakeTimers();
+    let created = 0;
+    let finish: (v: { translate: (t: string) => Promise<string> }) => void = () => undefined;
+    vi.stubGlobal('Translator', {
+      availability: () => Promise.resolve('available'),
+      create: () => {
+        created += 1;
+        return new Promise((r) => (finish = r));
+      },
+    });
+    await localEngine.probe('fi', 'en');
+    const out = localEngine.translate('fi', 'en', 'hei').catch((e: Error) => e.message);
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(await out).toBe('local_timeout');
+    finish({ translate: (t) => Promise.resolve(`[${t}]`) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await localEngine.translate('fi', 'en', 'moi')).toBe('[moi]');
+    expect(created).toBe(1);
+  });
+
+  it('keeps a slow model that still answers, or that has just loaded', async () => {
+    vi.useFakeTimers();
+    let created = 0;
+    const later = (ms: number, v: string) => new Promise<string>((r) => setTimeout(() => r(v), ms));
+    vi.stubGlobal('Translator', {
+      availability: () => Promise.resolve('available'),
+      create: async () => {
+        created += 1;
+        await later(18_000, '');
+        return { translate: (t: string) => later(t === 'slow' ? 30_000 : 1_000, `[${t}]`) };
+      },
+    });
+    await localEngine.probe('cs', 'en');
+    const ask = (t: string) => localEngine.translate('cs', 'en', t).catch((e: Error) => e.message);
+    const first = ask('slow');
+    await vi.advanceTimersByTimeAsync(21_000);
+    expect(await first).toBe('local_timeout');
+    const slow = ask('slow');
+    const quick = ask('quick');
+    await vi.advanceTimersByTimeAsync(21_000);
+    expect(await quick).toBe('[quick]');
+    expect(await slow).toBe('local_timeout');
+    expect(created).toBe(1);
+  });
+
+  it('frees a translator it lets go', async () => {
+    vi.useFakeTimers();
+    const destroy = vi.fn();
+    vi.stubGlobal('Translator', {
+      availability: () => Promise.resolve('available'),
+      create: () => Promise.resolve({ translate: () => Promise.reject(new Error('gone')), destroy }),
+    });
+    await localEngine.probe('hu', 'en');
+    await expect(localEngine.translate('hu', 'en', 'szia')).rejects.toThrow('gone');
+    expect(destroy, 'other lines may still wait on it').not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not load a model again for every line when it never works', async () => {
+    vi.useFakeTimers();
+    let created = 0;
+    vi.stubGlobal('Translator', {
+      availability: () => Promise.resolve('available'),
+      create: () => {
+        created += 1;
+        return Promise.resolve({ translate: () => Promise.reject(new Error('broken')) });
+      },
+    });
+    await localEngine.probe('ro', 'en');
+    for (let i = 0; i < 20; i++) await localEngine.translate('ro', 'en', `linia ${i}`).catch(() => undefined);
+    expect(created).toBe(3);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await localEngine.translate('ro', 'en', 'mai târziu').catch(() => undefined);
+    expect(created).toBe(4);
+  });
+
+  it('does not leave alone a slow model that answers in the end', async () => {
+    vi.useFakeTimers();
+    let created = 0;
+    vi.stubGlobal('Translator', {
+      availability: () => Promise.resolve('available'),
+      create: () => {
+        const wait = [Infinity, Infinity, 22_000, 10][created++]!;
+        return Promise.resolve({
+          translate: (t: string) => new Promise<string>((r) => { if (wait < Infinity) setTimeout(() => r(`[${t}]`), wait); }),
+        });
+      },
+    });
+    await localEngine.probe('sk', 'en');
+    const ask = (t: string) => localEngine.translate('sk', 'en', t).catch((e: Error) => e.message);
+    for (let i = 0; i < 3; i++) {
+      const out = ask(`riadok ${i}`);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(await out).toBe('local_timeout');
+    }
+    expect(await ask('teraz nie')).toBe('not_ready');
+    await vi.advanceTimersByTimeAsync(2_500); // the third one answers, late
+    const out = ask('ahoj');
+    await vi.advanceTimersByTimeAsync(50);
+    expect(await out).toBe('[ahoj]');
+    expect(created).toBe(4);
+  });
 });
