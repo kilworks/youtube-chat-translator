@@ -25,7 +25,7 @@ import { flagEl } from '~/shared/flags';
 import { msg } from './msg';
 // One search and one row shape for the two pickers of the same 42 languages:
 // the bar's panel found "Deutsch" in a Japanese interface and this one did not.
-import { endonymFor, isolated, matchesQuery } from './langMenu';
+import { endonymFor, imeHasKey, isolated, matchesQuery } from './langMenu';
 
 const CHIP_ID = 'kt-lang-chip';
 const MENU_ID = 'kt-lang-menu';
@@ -410,6 +410,7 @@ function fillMenu(menu: HTMLElement, state: ChipState, h: ChipHandlers, close: (
   };
   search.addEventListener('input', applyFilter);
   search.addEventListener('keydown', (e) => {
+    if (imeHasKey(e)) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       menu.querySelector<HTMLElement>('.kt-chip-row:not([hidden])')?.focus();
@@ -601,6 +602,7 @@ export function mountLangChip(composer: HTMLElement, state: ChipState, h: ChipHa
   let wantCol = 0;
   let movedTo: HTMLElement | undefined;
   const onMenuKey = (e: KeyboardEvent): void => {
+    if (imeHasKey(e)) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       // Read off the DOM in grid order, rows and the visible separator alike,
       // so the lines match what CSS draws: see gridLines.
