@@ -5,6 +5,7 @@ import {
   RateLimiter,
   Sequencer,
   computePanelGeom,
+  overlayCoversPanel,
   decideComposeAction,
   isLinkOrMentionOnly,
   maskProtected,
@@ -379,5 +380,29 @@ describe('a real name shaped like an emote name', () => {
     for (const w of ['peepoTV', 'catTV', 'monkaOS', 'youTubeJam', 'dayZed', 'donkPC', 'kekTV', 'omegaPC', 'pogOS']) {
       expect(motsPourMoteur(`so funny ${w} really`)).toBe('so funny really');
     }
+  });
+});
+
+describe('overlayCoversPanel', () => {
+  // The chat in its own window, 402 px wide: the box to write in is near its foot.
+  const composer = { left: 56, top: 512, width: 280 };
+  const covers = (left: number, top: number, width: number, height: number) =>
+    overlayCoversPanel({ left, top, right: left + width, bottom: top + height }, composer, 470);
+
+  it('is true for a popup standing on the composer', () => {
+    expect(covers(20, 200, 360, 306)).toBe(true);
+  });
+
+  it('is false for our language menu at the top of the chat', () => {
+    expect(covers(4, 60, 394, 340)).toBe(false);
+  });
+
+  it('is false for a dialog beside the composer, however low it ends', () => {
+    expect(covers(340, 76, 60, 430)).toBe(false);
+  });
+
+  it('is false for what opens below the composer or over it', () => {
+    expect(covers(56, 530, 280, 60)).toBe(false);
+    expect(covers(0, 48, 402, 540)).toBe(false);
   });
 });

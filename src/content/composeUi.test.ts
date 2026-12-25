@@ -99,6 +99,24 @@ describe('readComposerText', () => {
   });
 });
 
+describe('the preview while a menu is open at the top of the chat', () => {
+  it('stays on the composer', () => {
+    vi.stubGlobal('innerHeight', 600);
+    vi.stubGlobal('innerWidth', 402);
+    document.body.innerHTML = '<div id="kt-float-lang-menu-list" role="listbox"></div><div id="input" contenteditable></div>';
+    const composer = document.getElementById('input')!;
+    document.getElementById('kt-float-lang-menu-list')!.getBoundingClientRect = () => new DOMRect(4, 60, 394, 340);
+    composer.getBoundingClientRect = () => new DOMRect(56, 512, 280, 24);
+
+    mountComposePreview(composer, 'en', { onInsert: () => undefined });
+    updateComposePreview({ kind: 'ready', text: 'hello everyone', provider: 'google' });
+    window.dispatchEvent(new Event('scroll'));
+
+    expect(document.getElementById('kt-compose-bar')!.style.bottom).toBe('94px'); // 600 - 512 + 6
+    unmountComposePreview();
+  });
+});
+
 describe('insertIntoComposer', () => {
   it('copies without touching the composer in copy mode', async () => {
     const el = document.createElement('textarea');

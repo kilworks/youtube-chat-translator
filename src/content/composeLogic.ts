@@ -274,6 +274,28 @@ export function computePanelGeom(
   return { left, width, bottom };
 }
 
+/**
+ * Whether an open popup takes the place the preview would use: standing on the
+ * composer, over its width. Anything else leaves the preview where it is. Only
+ * the vertical side was asked before, so our own language menu at the top of
+ * the chat, or a dialog beside it, pulled the preview up there.
+ *
+ * @param panelTop viewport Y the preview's top edge has with no popup open
+ */
+export function overlayCoversPanel(
+  box: { left: number; right: number; top: number; bottom: number },
+  composer: { left: number; top: number; width: number },
+  panelTop: number,
+): boolean {
+  return (
+    box.top < composer.top &&
+    box.bottom <= composer.top + 8 &&
+    box.bottom > panelTop &&
+    box.left < composer.left + composer.width &&
+    box.right > composer.left
+  );
+}
+
 /** Sliding-window rate limiter. */
 export class RateLimiter {
   private hits: number[] = [];
