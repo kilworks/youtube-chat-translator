@@ -178,7 +178,6 @@ export const ro: Record<string, string> = {
   'Only here': 'Doar aici',
   'Never here': 'Niciodată aici',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Încă fără cheie, deci DeepL este sărit și se trece la următorul din lanț.',
-  'used this month': 'folosit luna aceasta',
   'messages translated': 'mesaje traduse',
   'served from cache': 'servite din cache',
   'sent to a provider': 'trimise la un serviciu',
@@ -281,4 +280,5 @@ export const ro: Record<string, string> = {
   "Languages I already read": "Limbi pe care le citesc deja",
   "Messages in these languages stay as they are. Everything else is translated.": "Mesajele în aceste limbi rămân așa cum sunt. Tot restul se traduce.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Prinde și f1sh și fiiish. Un asterisc la final prinde toate cuvintele care încep la fel: viewbot*",
+  "characters used": "caractere folosite",
 };

@@ -178,7 +178,6 @@ export const da: Record<string, string> = {
   'Only here': 'Kun her',
   'Never here': 'Aldrig her',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Ingen nøgle endnu, så DeepL springes over, og næste udbyder tager over.',
-  'used this month': 'brugt denne måned',
   'messages translated': 'oversatte beskeder',
   'served from cache': 'hentet fra cachen',
   'sent to a provider': 'sendt til en udbyder',
@@ -281,4 +280,5 @@ export const da: Record<string, string> = {
   "Languages I already read": "Sprog, jeg allerede læser",
   "Messages in these languages stay as they are. Everything else is translated.": "Beskeder på disse sprog bliver, som de er. Alt andet oversættes.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Fanger også f1sh og fiiish. En stjerne til sidst fanger alle ord, der begynder ens: viewbot*",
+  "characters used": "brugte tegn",
 };

@@ -178,7 +178,6 @@ export const hu: Record<string, string> = {
   'Only here': 'Csak itt',
   'Never here': 'Itt soha',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Még nincs kulcs, ezért a DeepL kimarad, és a lánc a következő szolgáltatóval folytatódik.',
-  'used this month': 'felhasználva ebben a hónapban',
   'messages translated': 'lefordított üzenet',
   'served from cache': 'a gyorsítótárból',
   'sent to a provider': 'szolgáltatóhoz küldve',
@@ -281,4 +280,5 @@ export const hu: Record<string, string> = {
   "Languages I already read": "Nyelvek, amelyeket már értek",
   "Messages in these languages stay as they are. Everything else is translated.": "Az ezeken a nyelveken írt üzenetek változatlanok maradnak. Minden mást lefordít.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Az f1sh és a fiiish alakot is megtalálja. A végére tett csillag minden ugyanígy kezdődő szót megtalál: viewbot*",
+  "characters used": "felhasznált karakterek",
 };

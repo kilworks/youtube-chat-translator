@@ -203,7 +203,6 @@ export const yue: Record<string, string> = {
   'Never here': '呢個直播間唔翻譯',
   'No key yet, so DeepL is skipped and the chain moves on.':
     '仲未有金鑰，所以會略過 DeepL，繼續用次序入面下一個。',
-  'used this month': '本月已用',
   'messages translated': '已翻譯嘅訊息',
   'served from cache': '來自快取',
   'sent to a provider': '送咗畀翻譯服務',
@@ -307,4 +306,5 @@ export const yue: Record<string, string> = {
   "Languages I already read": "我本身識睇嘅語言",
   "Messages in these languages stay as they are. Everything else is translated.": "呢啲語言嘅訊息會保持原樣，其餘全部翻譯。",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh 同 fiiish 都會計埋。喺尾加星號，開頭一樣嘅字全部都計：viewbot*",
+  "characters used": "已用字元",
 };

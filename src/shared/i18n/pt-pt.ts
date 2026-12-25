@@ -178,7 +178,6 @@ export const pt_pt: Record<string, string> = {
   'Only here': 'Só aqui',
   'Never here': 'Nunca aqui',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Ainda sem chave: o DeepL é saltado e a sequência continua.',
-  'used this month': 'usado este mês',
   'messages translated': 'mensagens traduzidas',
   'served from cache': 'vindas da cache',
   'sent to a provider': 'enviadas a um fornecedor',
@@ -281,4 +280,5 @@ export const pt_pt: Record<string, string> = {
   "Languages I already read": "Idiomas que já leio",
   "Messages in these languages stay as they are. Everything else is translated.": "As mensagens nestes idiomas ficam como estão. Tudo o resto é traduzido.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Também apanha f1sh e fiiish. Um asterisco no fim apanha todas as palavras que começam da mesma forma: viewbot*",
+  "characters used": "caracteres usados",
 };

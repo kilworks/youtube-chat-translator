@@ -178,7 +178,6 @@ export const tl: Record<string, string> = {
   'Only here': 'Dito lang',
   'Never here': 'Huwag dito',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Wala pang key, kaya lalaktawan ang DeepL at didiretso sa susunod na serbisyo.',
-  'used this month': 'nagamit ngayong buwan',
   'messages translated': 'mensaheng naisalin',
   'served from cache': 'galing sa cache',
   'sent to a provider': 'ipinadala sa serbisyo',
@@ -281,4 +280,5 @@ export const tl: Record<string, string> = {
   "Languages I already read": "Mga wikang nababasa ko na",
   "Messages in these languages stay as they are. Everything else is translated.": "Mananatili ang mga mensahe sa mga wikang ito. Isasalin ang lahat ng iba pa.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Nahuhuli rin ang f1sh at fiiish. Sa bituin sa dulo, nahuhuli ang lahat ng salitang pareho ang simula: viewbot*",
+  "characters used": "nagamit na character",
 };

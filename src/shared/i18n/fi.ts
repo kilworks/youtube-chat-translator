@@ -178,7 +178,6 @@ export const fi: Record<string, string> = {
   'Only here': 'Vain täällä',
   'Never here': 'Ei koskaan täällä',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Ei vielä avainta, joten DeepL ohitetaan ja ketju jatkaa eteenpäin.',
-  'used this month': 'käytetty tässä kuussa',
   'messages translated': 'käännettyä viestiä',
   'served from cache': 'haettu välimuistista',
   'sent to a provider': 'lähetetty palvelulle',
@@ -281,4 +280,5 @@ export const fi: Record<string, string> = {
   "Languages I already read": "Kielet, joita jo luen",
   "Messages in these languages stay as they are. Everything else is translated.": "Näillä kielillä kirjoitetut viestit jätetään ennalleen. Kaikki muu käännetään.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Löytää myös sanat f1sh ja fiiish. Tähti lopussa löytää kaikki samoin alkavat sanat: viewbot*",
+  "characters used": "käytetyt merkit",
 };

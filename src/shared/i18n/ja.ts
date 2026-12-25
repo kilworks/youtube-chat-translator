@@ -178,7 +178,6 @@ export const ja: Record<string, string> = {
   'Only here': 'ここだけ',
   'Never here': 'ここでは翻訳しない',
   'No key yet, so DeepL is skipped and the chain moves on.': 'キーがまだないため、DeepL は使わずに次の翻訳サービスへ進みます。',
-  'used this month': '今月の使用量',
   'messages translated': '翻訳したメッセージ',
   'served from cache': 'キャッシュから取得',
   'sent to a provider': '翻訳サービスに送信',
@@ -281,4 +280,5 @@ export const ja: Record<string, string> = {
   "Languages I already read": "すでに読める言語",
   "Messages in these languages stay as they are. Everything else is translated.": "この言語のメッセージはそのまま表示します。それ以外はすべて翻訳します。",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh や fiiish も対象です。末尾に * を付けると、同じ始まりの単語がすべて対象になります：viewbot*",
+  "characters used": "使用済み文字数",
 };

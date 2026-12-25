@@ -208,7 +208,6 @@ export const cs: Record<string, string> = {
   'Never here': 'Nikdy tady',
   'No key yet, so DeepL is skipped and the chain moves on.':
     'Zatím bez klíče, takže se DeepL přeskočí a pokračuje další poskytovatel.',
-  'used this month': 'využito tento měsíc',
   'messages translated': 'přeložených zpráv',
   'served from cache': 'z mezipaměti',
   'sent to a provider': 'odeslaných poskytovateli',
@@ -313,4 +312,5 @@ export const cs: Record<string, string> = {
   "Languages I already read": "Jazyky, kterým už rozumím",
   "Messages in these languages stay as they are. Everything else is translated.": "Zprávy v těchto jazycích zůstanou, jak jsou. Vše ostatní se přeloží.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Zachytí i f1sh a fiiish. Hvězdička na konci zachytí každé slovo se stejným začátkem: viewbot*",
+  "characters used": "využité znaky",
 };

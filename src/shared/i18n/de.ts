@@ -178,7 +178,6 @@ export const de: Record<string, string> = {
   'Only here': 'Nur hier',
   'Never here': 'Nie hier',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Noch kein Schlüssel, daher wird DeepL übersprungen und der nächste Anbieter ist dran.',
-  'used this month': 'diesen Monat genutzt',
   'messages translated': 'übersetzte Nachrichten',
   'served from cache': 'aus dem Cache',
   'sent to a provider': 'an Anbieter gesendet',
@@ -281,4 +280,5 @@ export const de: Record<string, string> = {
   "Languages I already read": "Sprachen, die ich schon lese",
   "Messages in these languages stay as they are. Everything else is translated.": "Nachrichten in diesen Sprachen bleiben, wie sie sind. Alles andere wird übersetzt.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Erfasst auch f1sh und fiiish. Ein Sternchen am Ende erfasst alle Wörter mit demselben Anfang: viewbot*",
+  "characters used": "genutzte Zeichen",
 };

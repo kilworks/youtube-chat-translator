@@ -177,7 +177,6 @@
   "Only here",
   "Never here",
   "No key yet, so DeepL is skipped and the chain moves on.",
-  "used this month",
   "messages translated",
   "served from cache",
   "sent to a provider",
@@ -279,5 +278,6 @@
   "Hide messages from blocked users",
   "Languages I already read",
   "Messages in these languages stay as they are. Everything else is translated.",
-  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*"
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*",
+  "characters used"
 ]

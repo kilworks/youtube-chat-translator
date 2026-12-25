@@ -178,7 +178,6 @@ export const ko: Record<string, string> = {
   'Only here': '여기만',
   'Never here': '여기는 제외',
   'No key yet, so DeepL is skipped and the chain moves on.': '아직 키가 없어서 DeepL은 건너뛰고 다음 번역 서비스로 넘어갑니다.',
-  'used this month': '이번 달 사용량',
   'messages translated': '번역한 메시지',
   'served from cache': '캐시에서 가져옴',
   'sent to a provider': '번역 서비스로 전송',
@@ -281,4 +280,5 @@ export const ko: Record<string, string> = {
   "Languages I already read": "이미 읽을 수 있는 언어",
   "Messages in these languages stay as they are. Everything else is translated.": "이 언어로 된 메시지는 그대로 둡니다. 나머지는 모두 번역합니다.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh와 fiiish도 찾습니다. 끝에 별표를 붙이면 똑같이 시작하는 단어를 모두 찾습니다: viewbot*",
+  "characters used": "사용한 글자 수",
 };

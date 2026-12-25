@@ -32,7 +32,7 @@ interface Props {
 }
 
 /**
- * Ce qu'il reste du quota DeepL ce mois-ci.
+ * Ce que DeepL dit du quota de la cle : sa periode a lui, un mois pour les offres payantes, une seule fois pour l'offre gratuite.
  *
  * Demande une fois a l'ouverture : c'est un appel reseau vers l'API de DeepL,
  * pas une valeur locale, et le rafraichir en continu depenserait du quota pour
@@ -71,7 +71,7 @@ function DeeplQuota({ apiKey, plan }: { apiKey: string; plan: Settings['deeplPla
   return (
     <div role="status">
       <div class="mb-1 flex items-baseline justify-between text-[12px]">
-        <span class="text-kick-muted">{t('used this month')}</span>
+        <span class="text-kick-muted">{t('characters used')}</span>
         <span class="tabular-nums text-kick-text">
           {usage.count.toLocaleString()} / {usage.limit.toLocaleString()} ({pct}%)
         </span>

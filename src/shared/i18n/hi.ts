@@ -178,7 +178,6 @@ export const hi: Record<string, string> = {
   'Only here': 'सिर्फ़ यहाँ',
   'Never here': 'यहाँ कभी नहीं',
   'No key yet, so DeepL is skipped and the chain moves on.': 'अभी कोई कुंजी नहीं है, इसलिए DeepL छोड़ दिया जाता है और चेन आगे बढ़ती है।',
-  'used this month': 'इस महीने इस्तेमाल हुआ',
   'messages translated': 'मैसेज का अनुवाद हुआ',
   'served from cache': 'कैश से मिले',
   'sent to a provider': 'सेवा को भेजे गए',
@@ -281,4 +280,5 @@ export const hi: Record<string, string> = {
   "Languages I already read": "भाषाएँ जो मुझे पहले से आती हैं",
   "Messages in these languages stay as they are. Everything else is translated.": "इन भाषाओं के मैसेज जैसे हैं वैसे ही रहते हैं। बाकी सब का अनुवाद होता है।",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh और fiiish भी पकड़ता है। अंत में तारा लगाने पर वैसे ही शुरू होने वाला हर शब्द पकड़ा जाता है: viewbot*",
+  "characters used": "इस्तेमाल हुए अक्षर",
 };

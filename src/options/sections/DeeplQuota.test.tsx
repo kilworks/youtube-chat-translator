@@ -36,13 +36,21 @@ afterEach(() => {
 
 describe('the DeepL allowance in the options', () => {
   it('shows nothing rather than "0 / 0" when DeepL did not say', async () => {
-    expect(await show({ deeplApiKey: 'wrong' })).not.toContain('used this month');
+    expect(await show({ deeplApiKey: 'wrong' })).not.toContain('characters used');
   });
 
   it('follows the key', async () => {
     expect(await show({ deeplApiKey: 'first:fx' })).toContain((1000).toLocaleString());
     expect(await show({ deeplApiKey: 'second:fx' })).toContain((2000).toLocaleString());
-    expect(await show({ deeplApiKey: 'wrong' })).not.toContain('used this month');
+    expect(await show({ deeplApiKey: 'wrong' })).not.toContain('characters used');
+  });
+
+  // DeepL's free plan gives its characters once, not each month, and the numbers
+  // are DeepL's own count for the key: the extension counts no month.
+  it('names no month next to the numbers', async () => {
+    const text = await show({ deeplApiKey: 'first:fx' });
+    expect(text).toContain('characters used');
+    expect(text).not.toMatch(/month/i);
   });
 
   it('asks once for a key typed letter by letter', async () => {
@@ -53,6 +61,6 @@ describe('the DeepL allowance in the options', () => {
     }
     await vi.advanceTimersByTimeAsync(2000);
     expect(send.mock.calls.filter(([m]) => m.type === 'deepl.usage')).toHaveLength(1);
-    expect(host.textContent).toContain('used this month');
+    expect(host.textContent).toContain('characters used');
   });
 });

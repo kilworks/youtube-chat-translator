@@ -178,7 +178,6 @@ export const ar: Record<string, string> = {
   'Only here': 'هنا فقط',
   'Never here': 'ليس هنا أبدًا',
   'No key yet, so DeepL is skipped and the chain moves on.': 'لا يوجد مفتاح بعد، لذا يُتخطى DeepL وتنتقل السلسلة إلى الخدمة التالية.',
-  'used this month': 'المستخدم هذا الشهر',
   'messages translated': 'رسائل مترجمة',
   'served from cache': 'من الذاكرة المؤقتة',
   'sent to a provider': 'أُرسلت إلى خدمة',
@@ -281,4 +280,5 @@ export const ar: Record<string, string> = {
   "Languages I already read": "لغات أقرؤها بالفعل",
   "Messages in these languages stay as they are. Everything else is translated.": "تبقى الرسائل بهذه اللغات كما هي، ويُترجم كل ما عداها.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "يشمل أيضًا f1sh وfiiish. والنجمة في النهاية تشمل كل كلمة تبدأ بالطريقة نفسها: viewbot*",
+  "characters used": "الأحرف المستخدمة",
 };

@@ -64,7 +64,7 @@ function endpointFor(ctx: ProviderContext): string {
 
 function checkStatus(status: number): void {
   if (status === 403) throw new ProviderError('deepl', 'auth', 'DeepL: invalid key');
-  if (status === 456) throw new ProviderError('deepl', 'quota', 'DeepL: monthly quota exceeded');
+  if (status === 456) throw new ProviderError('deepl', 'quota', 'DeepL: quota exceeded');
   if (status === 429) throw new ProviderError('deepl', 'rate_limit', 'DeepL: rate-limited');
   if (status < 200 || status >= 300) {
     throw new ProviderError('deepl', `http_${status}`, `DeepL HTTP ${status}`);

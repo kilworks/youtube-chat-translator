@@ -178,7 +178,6 @@ export const ca: Record<string, string> = {
   'Only here': 'Només aquí',
   'Never here': 'Mai aquí',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Encara no hi ha clau: se salta DeepL i es passa al servei següent.',
-  'used this month': 'usat aquest mes',
   'messages translated': 'missatges traduïts',
   'served from cache': 'servits des de la memòria cau',
   'sent to a provider': 'enviats a un servei',
@@ -281,4 +280,5 @@ export const ca: Record<string, string> = {
   "Languages I already read": "Idiomes que ja llegeixo",
   "Messages in these languages stay as they are. Everything else is translated.": "Els missatges en aquests idiomes es queden com estan. Tota la resta es tradueix.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "També atrapa f1sh i fiiish. Un asterisc al final atrapa totes les paraules que comencen igual: viewbot*",
+  "characters used": "caràcters usats",
 };

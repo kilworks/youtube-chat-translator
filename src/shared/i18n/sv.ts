@@ -348,8 +348,6 @@ export const sv: Record<string, string> = {
     'Aldrig här',
   'No key yet, so DeepL is skipped and the chain moves on.':
     'Ingen nyckel än, så DeepL hoppas över och kedjan går vidare.',
-  'used this month':
-    'använt den här månaden',
   'messages translated':
     'översatta meddelanden',
   'served from cache':
@@ -462,4 +460,5 @@ export const sv: Record<string, string> = {
   "Languages I already read": "Språk jag redan läser",
   "Messages in these languages stay as they are. Everything else is translated.": "Meddelanden på de här språken lämnas som de är. Allt annat översätts.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Hittar även f1sh och fiiish. En stjärna i slutet hittar alla ord som börjar likadant: viewbot*",
+  "characters used": "använda tecken",
 };

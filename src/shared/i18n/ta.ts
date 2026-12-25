@@ -178,7 +178,6 @@ export const ta: Record<string, string> = {
   'Only here': 'இங்கு மட்டும்',
   'Never here': 'இங்கு ஒருபோதும் வேண்டாம்',
   'No key yet, so DeepL is skipped and the chain moves on.': 'இன்னும் கீ இல்லை, அதனால் DeepL தவிர்க்கப்பட்டு அடுத்த சேவைக்குச் செல்லும்.',
-  'used this month': 'இந்த மாதம் பயன்படுத்தியது',
   'messages translated': 'மொழிபெயர்க்கப்பட்ட செய்திகள்',
   'served from cache': 'கேஷிலிருந்து வந்தவை',
   'sent to a provider': 'சேவைக்கு அனுப்பப்பட்டவை',
@@ -281,4 +280,5 @@ export const ta: Record<string, string> = {
   "Languages I already read": "நான் ஏற்கெனவே படிக்கும் மொழிகள்",
   "Messages in these languages stay as they are. Everything else is translated.": "இந்த மொழிகளில் உள்ள செய்திகள் அப்படியே இருக்கும். மற்ற அனைத்தும் மொழிபெயர்க்கப்படும்.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh, fiiish ஆகியவற்றையும் கண்டறியும். இறுதியில் நட்சத்திரக் குறி இட்டால் அதேபோல் தொடங்கும் எல்லாச் சொற்களையும் கண்டறியும்: viewbot*",
+  "characters used": "பயன்படுத்திய எழுத்துகள்",
 };

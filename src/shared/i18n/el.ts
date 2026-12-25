@@ -178,7 +178,6 @@ export const el: Record<string, string> = {
   'Only here': 'Μόνο εδώ',
   'Never here': 'Ποτέ εδώ',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Δεν υπάρχει ακόμα κλειδί, οπότε το DeepL παραλείπεται και η αλυσίδα συνεχίζει.',
-  'used this month': 'χρήση αυτόν τον μήνα',
   'messages translated': 'μηνύματα μεταφράστηκαν',
   'served from cache': 'από την προσωρινή μνήμη',
   'sent to a provider': 'εστάλησαν σε πάροχο',
@@ -281,4 +280,5 @@ export const el: Record<string, string> = {
   "Languages I already read": "Γλώσσες που ήδη διαβάζω",
   "Messages in these languages stay as they are. Everything else is translated.": "Τα μηνύματα σε αυτές τις γλώσσες μένουν ως έχουν. Όλα τα άλλα μεταφράζονται.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Πιάνει και τα f1sh και fiiish. Ένας αστερίσκος στο τέλος πιάνει κάθε λέξη που αρχίζει το ίδιο: viewbot*",
+  "characters used": "χαρακτήρες που χρησιμοποιήθηκαν",
 };

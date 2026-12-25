@@ -178,7 +178,6 @@ export const ms: Record<string, string> = {
   'Only here': 'Di sini sahaja',
   'Never here': 'Tidak di sini',
   'No key yet, so DeepL is skipped and the chain moves on.': 'Belum ada kunci, jadi DeepL dilangkau dan rantaian diteruskan.',
-  'used this month': 'digunakan bulan ini',
   'messages translated': 'mesej diterjemah',
   'served from cache': 'daripada cache',
   'sent to a provider': 'dihantar kepada penyedia',
@@ -281,4 +280,5 @@ export const ms: Record<string, string> = {
   "Languages I already read": "Bahasa yang sudah saya fahami",
   "Messages in these languages stay as they are. Everything else is translated.": "Mesej dalam bahasa ini dibiarkan seperti sedia ada. Yang lain diterjemahkan.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Turut mengesan f1sh dan fiiish. Tanda bintang di hujung mengesan semua perkataan yang bermula sama: viewbot*",
+  "characters used": "aksara digunakan",
 };
