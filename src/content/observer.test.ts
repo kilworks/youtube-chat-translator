@@ -169,27 +169,40 @@ describe('ChatObserver lifecycle', () => {
   });
 });
 
-describe('a reader scrolled up in the list', () => {
-  it('is not taken back to the end when the rows are read again', () => {
-    let resized: () => void = () => {};
+describe('where the reader is in the list', () => {
+  let resized: () => void;
+  let height: number;
+  let followers: number;
+
+  /** The bound list, 500 px of it on screen, scrolled to `top`; a resize is what the browser would report. */
+  function scrolledTo(top: number): HTMLElement {
+    height = 1000;
+    followers = 0;
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(cb: () => void) {
+          followers += 1;
           resized = cb;
         }
         observe(): void {}
-        disconnect(): void {}
+        disconnect(): void {
+          followers -= 1;
+          resized = () => {};
+        }
       },
     );
     const list = boundList() as HTMLElement;
-    let height = 1000;
-    let top = 200;
     Object.defineProperties(list, {
       scrollHeight: { get: () => height },
       clientHeight: { get: () => 500 },
       scrollTop: { get: () => Math.min(top, height - 500), set: (v: number) => (top = Math.min(v, height - 500)) },
     });
+    return list;
+  }
+
+  it('is not the end again when the rows are read again higher up', () => {
+    const list = scrolledTo(200);
     const obs = new ChatObserver(() => {});
     obs.start();
 
@@ -201,6 +214,22 @@ describe('a reader scrolled up in the list', () => {
     obs.stop();
 
     expect(list.scrollTop).toBe(200);
+  });
+
+  it('stays the end when a translation lands while the tab is hidden', () => {
+    const list = scrolledTo(500);
+    const obs = new ChatObserver(() => {});
+    obs.start();
+
+    obs.pause();
+    height = 1340;
+    obs.start();
+    resized();
+
+    expect(list.scrollTop).toBe(840);
+    expect(followers).toBe(1);
+    obs.stop();
+    expect(followers).toBe(0);
   });
 });
 

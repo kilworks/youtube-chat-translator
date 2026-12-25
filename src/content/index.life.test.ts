@@ -113,6 +113,41 @@ describe('a tab that is hidden and paused', () => {
     await attendre(60);
     expect(recues.some((r) => r.includes('une ligne pendant que l onglet dort'))).toBe(true);
   });
+
+  it('is still at the newest message when it is shown again, a translation having landed meanwhile', async () => {
+    page('/live_chat?is_popout=1&v=kt_cache002');
+    const scroller = document.querySelector<HTMLElement>('yt-live-chat-item-list-renderer #item-scroller')!;
+    // Who follows the list, among those who watch a size.
+    const following = new Set<{ cb: () => void }>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(readonly cb: () => void) {}
+        observe(el: Element): void {
+          if (el === scroller) following.add(this);
+        }
+        unobserve(): void {}
+        disconnect(): void {
+          following.delete(this);
+        }
+      },
+    );
+    let height = 1000;
+    let top = 500;
+    Object.defineProperties(scroller, {
+      scrollHeight: { get: () => height },
+      clientHeight: { get: () => 500 },
+      scrollTop: { get: () => top, set: (v: number) => (top = Math.min(v, height - 500)) },
+    });
+    await injecter('a');
+    const masque = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    height = 1340;
+    masque.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    for (const f of following) f.cb();
+    expect(scroller.scrollTop).toBe(840);
+  });
 });
 
 const chat = (v: string): string => `/live_chat?is_popout=1&v=${v}`;

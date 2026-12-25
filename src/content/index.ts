@@ -522,7 +522,7 @@ async function main(): Promise<void> {
       if (estOrphelin()) return;
       if (document.hidden) {
         if (vueLocale().enabled && settings.pauseWhenHidden) {
-          observer.stop();
+          observer.pause();
           stoppedWhileHidden = true;
         }
         return;

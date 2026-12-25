@@ -58,7 +58,7 @@ export class ChatObserver {
   private listObserver: MutationObserver | undefined;
   private containerWatcher: MutationObserver | undefined;
   private container: Element | undefined;
-  /** Outlives a reset on the same list: read again then, "at the end" is wrong while the translations are out. */
+  /** Outlives a reset or a hidden tab on the same list: read again then, "at the end" is wrong while the translations are out, or once one landed. */
   private followed: { list: Element; stop: () => void } | undefined;
   private pollHandle: ReturnType<typeof setTimeout> | undefined;
   private misses = 0;
@@ -92,9 +92,14 @@ export class ChatObserver {
     this.tryAttach();
   }
 
-  stop(): void {
+  /** The tab is hidden: the list is still followed, a translation asked before can land under its last line. */
+  pause(): void {
     this.running = false;
     this.detach();
+  }
+
+  stop(): void {
+    this.pause();
     this.followed?.stop();
     this.followed = undefined;
   }
