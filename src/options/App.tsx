@@ -212,7 +212,7 @@ export function App() {
           {tab === 'filters' && (
             <FilterSection settings={settings} onPatch={patch} stats={stats} />
           )}
-          {tab === 'advanced' && <AdvancedSection settings={settings} onPatch={patch} stats={stats} />}
+          {tab === 'advanced' && <AdvancedSection settings={settings} onPatch={patch} stats={stats} onStats={setStats} />}
           {tab === 'activity' && (
             <>
               {stats && <UsageTrend stats={stats} />}
