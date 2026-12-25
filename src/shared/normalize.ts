@@ -43,6 +43,13 @@ export function normalizeForKey(text: string): string {
     .replace(/^[\s\p{P}\p{S}]+|[\s\p{P}\p{S}]+$/gu, '');
 }
 
+/** A question mark among the punctuation normalizeForKey strips at the ends (an opening one counts too). */
+const ASKED = /^[\s\p{P}\p{S}]*[¿?？؟]|[?？؟][\s\p{P}\p{S}]*$/u;
+
+/**
+ * A question and the same words said as a statement translate differently, so they
+ * never share an answer. The other end punctuation changes nothing worth a request.
+ */
 export function cacheKey(text: string, targetLang: string): string {
-  return `${targetLang}::${normalizeForKey(text)}`;
+  return `${targetLang}::${normalizeForKey(text)}${ASKED.test(text) ? '?' : ''}`;
 }
