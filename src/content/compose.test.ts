@@ -10,7 +10,7 @@ const ui = vi.hoisted(() => ({
   inserted: [] as string[],
   onInsert: undefined as (() => void) | undefined,
 }));
-const net = vi.hoisted(() => ({ asked: [] as string[], hold: undefined as Promise<void> | undefined, echo: false }));
+const net = vi.hoisted(() => ({ asked: [] as string[], last: undefined as unknown, hold: undefined as Promise<void> | undefined, echo: false }));
 
 // The panel and the network are faked; what is under test is when the
 // controller decides to insert, and what.
@@ -41,6 +41,7 @@ vi.mock('./selectors', async (orig) => ({
 vi.mock('~/shared/messages', () => ({
   send: async (m: { payload: { text: string; targetLang: string } }) => {
     net.asked.push(m.payload.text);
+    net.last = m.payload;
     const lang = m.payload.targetLang.toUpperCase();
     await net.hold;
     return {
@@ -323,5 +324,49 @@ describe('an input method composing', () => {
     el.dispatchEvent(tab);
     expect(ui.inserted).toEqual([]);
     expect(tab.defaultPrevented).toBe(false);
+  });
+});
+
+describe('the ends of what was typed', () => {
+  // The caches of the chat read "hola", "hola!" and "hola 😂" as one line. Reading the chat that costs
+  // nothing, but here the answer replaces the words in the box: the emoji added last was lost on Tab.
+  it.each(['hola amigo como estas 😂', 'hola amigo como estas...', 'HOLA AMIGO COMO ESTAS'])('inserts the translation of "%s", not of the text before it', async (text) => {
+    const el = composer();
+    await previewFor(el, 'hola amigo como estas');
+    await previewFor(el, text);
+    pressTab(el);
+    expect(ui.inserted).toEqual([`EN[${text}]`]);
+  });
+
+  it('asks the worker for these very words, and keeps the draft out of its cache', async () => {
+    await previewFor(composer(), 'que tal la gente');
+    expect(net.last).toMatchObject({ noCache: true, skipCacheWrite: true });
+  });
+
+  it('does not ask twice for a text typed again', async () => {
+    const el = composer();
+    await previewFor(el, 'nos vemos luego');
+    await previewFor(el, 'nos vemos luego ya');
+    await previewFor(el, 'nos vemos luego');
+    expect(net.asked).toEqual(['nos vemos luego', 'nos vemos luego ya']);
+  });
+
+  // An emoji added, then taken off while its own translation was on the way: the text read as unchanged,
+  // that answer was dropped, and the panel stayed on "…" with Tab and Ctrl+Enter back to the site.
+  it('gives back the preview of a text come back to before the answer for the next one', async () => {
+    const el = composer();
+    await previewFor(el, 'hola amigo como estas');
+    let answer = (): void => undefined;
+    net.hold = new Promise<void>((ok) => (answer = ok));
+    typeInto(el, 'hola amigo como estas 😂');
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    expect(ui.state).toBe('loading');
+    await previewFor(el, 'hola amigo como estas');
+    answer();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.state).toBe('ready');
+    pressTab(el);
+    expect(ui.inserted).toEqual(['EN[hola amigo como estas]']);
+    expect(net.asked).toHaveLength(2);
   });
 });
