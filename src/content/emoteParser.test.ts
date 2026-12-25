@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { linkMark } from '~/shared/links';
 import { mentionsOf, parseChatContent } from './emoteParser';
 
 describe('realText (what we actually translate)', () => {
@@ -107,6 +108,15 @@ describe('ordinary words reach the engine whole', () => {
   it.each(['vivoX200好用吗', '用oppoFind拍的', '这个catJam好可爱'])('keeps the product named in %s', (text) => {
     expect(parseChatContent(text).realText).toBe(text);
   });
+
+  // Typed for an extension that draws it: beside words of another script it is no word of the sentence.
+  it('takes out an emote name in capitals only beside words of another script', () => {
+    expect(parseChatContent('OMEGALUL привет всем').realText).toBe('привет всем');
+    expect(parseChatContent('안녕하세요 CATJAM example.com/a').linked).toBe(`안녕하세요 ${linkMark(0)}`);
+    for (const line of ['I put it in the MICROWAVE', 'WHO PUT IT IN THE MICROWAVE', 'OMEGALUL', 'OMEGALUL 42', '用MICROWAVE加热']) {
+      expect(parseChatContent(line).realText).toBe(line);
+    }
+  });
 });
 
 // Toute la phrase tenait parfois dans le nom propre : "LeBron is the best player
@@ -124,6 +134,8 @@ describe('mentionsOf', () => {
   it('returns each @mention once, as typed', () => {
     expect(mentionsOf('@Bob merci @alice et @bob')).toEqual(['@Bob', '@alice']);
     expect(mentionsOf('mail me at a@b.com')).toEqual([]);
+    expect(mentionsOf('hi @mysite.com/drop come')).toEqual([]);
+    expect(mentionsOf('hi @mysite come')).toEqual(['@mysite']);
     expect(mentionsOf('no mention here')).toEqual([]);
   });
 });

@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { LINK_RE, linkFree, linkMark, maskLinks, placeholders, placeLinks, trimLink, unmaskLinks } from './links';
+
+const found = (t: string): string[] => (t.match(LINK_RE) ?? []).map(trimLink);
+
+describe('LINK_RE', () => {
+  // Each one came back rewritten from the free Google endpoint, or passed by the old list.
+  it('finds the links chat writes without https', () => {
+    for (const [line, link] of [
+      ['follow me on x.com/someone please', 'x.com/someone'],
+      ['read the article on lemonde.fr it is good', 'lemonde.fr'],
+      ['join us on t.me/mygroup now', 't.me/mygroup'],
+      ['the rules are on example.co.uk/rules', 'example.co.uk/rules'],
+      ['buy it at amazon.es/ofertas today', 'amazon.es/ofertas'],
+      ['the shop is at boutique.de/angebote', 'boutique.de/angebote'],
+      ['go to www.example.com/path for it', 'www.example.com/path'],
+      ['my discord is discord.gg/abcd come', 'discord.gg/abcd'],
+      ['on x.com', 'x.com'],
+    ] as const) {
+      expect(found(line), line).toEqual([link]);
+    }
+  });
+
+  // The path ran to the next space, so a sentence with no spaces went with the link and was never translated.
+  it('ends a link where a script written without spaces begins', () => {
+    for (const [line, link] of [
+      ['x.com/aを見てください', 'x.com/a'],
+      ['discord.gg/abc来て', 'discord.gg/abc'],
+      ['clips.twitch.tv/abcดูนี่', 'clips.twitch.tv/abc'],
+      ['x.com/a、見て', 'x.com/a'],
+      ['youtube.comを見て', 'youtube.com'],
+      ['https://example.comを見て', 'https://example.com'],
+      // A name in such a script is still a link, and never reaches an engine.
+      ['see https://日本語.jp/a now', 'https://日本語.jp/a'],
+      ['see www.한국어.kr now', 'www.한국어.kr'],
+      ['see https://例え.中国/a now', 'https://例え.中国/a'],
+      ['www.example.comを見て.GG', 'www.example.com'],
+      ['watch x.com/a！nice stream', 'x.com/a'],
+      ['https://ko.wikipedia.org/wiki/한국어', 'https://ko.wikipedia.org/wiki/한국어'],
+      ['https://ja.wikipedia.org/wiki/日本_(曖昧) 見て', 'https://ja.wikipedia.org/wiki/日本_(曖昧)'],
+    ] as const) {
+      expect(found(line), line).toEqual([link]);
+    }
+  });
+
+  // Cut after "C", the end of the address went to an engine as words. A full address ends at the space.
+  it('takes a full address to the space once it is in its path', () => {
+    for (const [line, link] of [
+      ['https://ja.wikipedia.org/wiki/C言語 is good', 'https://ja.wikipedia.org/wiki/C言語'],
+      ['https://ko.wikipedia.org/wiki/K-팝 봐요', 'https://ko.wikipedia.org/wiki/K-팝'],
+      ['https://th.wikipedia.org/wiki/2ภาษา ok', 'https://th.wikipedia.org/wiki/2ภาษา'],
+      ['www.example.com/pathカタカナ ok', 'www.example.com/pathカタカナ'],
+      ['https://example.com/p?v=Ab1에서 봐요', 'https://example.com/p?v=Ab1에서'],
+      ['https://example.com?q=C言語 ok', 'https://example.com?q=C言語'],
+      ['（https://example.com/a）。', 'https://example.com/a'],
+      ['https://ja.wikipedia.org/wiki/C言語。', 'https://ja.wikipedia.org/wiki/C言語'],
+      ['https://ja.wikipedia.org/wiki/C（言語） ok', 'https://ja.wikipedia.org/wiki/C（言語）'],
+    ] as const) {
+      expect(found(line), line).toEqual([link]);
+    }
+  });
+
+  it('leaves the punctuation of the sentence out, and keeps the brackets of an address', () => {
+    for (const [line, link] of [
+      ['have you seen x.com/a?', 'x.com/a'],
+      ['(see x.com/a) ok', 'x.com/a'],
+      ['look: https://example.com/a...', 'https://example.com/a'],
+      ['"www.example.com/a!!"', 'www.example.com/a'],
+      ['x.com/wiki/A_(b)', 'x.com/wiki/A_(b)'],
+      ['x.com/watch?v=1', 'x.com/watch?v=1'],
+    ] as const) {
+      expect(found(line), line).toEqual([link]);
+    }
+  });
+
+  // The name before the @ stayed a word and the rest a link: the address came back in two pieces.
+  it('takes a mail address whole, never its domain alone', () => {
+    expect(found('mail me at jean.paul@mail.orange.fr please')).toEqual(['jean.paul@mail.orange.fr']);
+    expect(found('hi @mail.orange.fr')).toEqual([]);
+  });
+
+  it('takes the port, the query and the accents of an address, and the path behind a name after an at sign', () => {
+    for (const [line, link] of [
+      ['example.com?x=1 hi', 'example.com?x=1'],
+      ['example.com:8080/path is up', 'example.com:8080/path'],
+      ['ver minha página.com.br/x ok', 'página.com.br/x'],
+      ['promoção.com/x', 'promoção.com/x'],
+      ['hi @mysite.com/drop come', 'mysite.com/drop'],
+      ['lemonde.fr: read it', 'lemonde.fr'],
+    ] as const) {
+      expect(found(line), line).toEqual([link]);
+    }
+  });
+
+  // Any two to six letters before a slash passed for the ending of an address.
+  it('leaves words joined by a dot and a slash alone', () => {
+    for (const line of ['gracias.amigos/as los quiero', 'es genial.chicos/as', 'what.is/this', 'and.or/maybe']) {
+      expect(found(line), line).toEqual([]);
+    }
+  });
+
+  it('leaves words joined by a dot alone', () => {
+    for (const line of ['ok.so what now', 'e.g. this one', 'look.at this', 'kkk.eu também quero', 'isso.ca sim', 'nice.thanks', '1.5/10 game', 'es.es verdad']) {
+      expect(found(line), line).toEqual([]);
+    }
+  });
+});
+
+describe('maskLinks and unmaskLinks', () => {
+  it('numbers links after the placeholders a line already has, and puts them back as typed', () => {
+    const sent = maskLinks('⟦1⟧ on x.com/someone and t.me/group');
+    expect(sent.text).toBe('⟦1⟧ on ⟦2⟧ and ⟦3⟧');
+    expect(unmaskLinks('⟦1⟧ sur ⟦ 2 ⟧ et ⟦3⟧', sent.links)).toBe('⟦1⟧ sur x.com/someone et t.me/group');
+  });
+
+  it('adds a link the engine dropped at the end, never loses it', () => {
+    const sent = maskLinks('see lemonde.fr');
+    expect(unmaskLinks('voir', sent.links)).toBe('voir lemonde.fr');
+  });
+
+  // Links never reach an engine (PRIVACY.md): with no placeholder to trust, they stay home.
+  it('sends a line with brackets of its own without its links, and adds them to the answer', () => {
+    const sent = maskLinks('⟦ see x.com/a now');
+    expect(sent.text).toBe('⟦ see now');
+    expect(unmaskLinks('⟦ voir maintenant', sent.links)).toBe('⟦ voir maintenant x.com/a');
+  });
+
+  it('takes away the pieces of a placeholder the engine pulled apart, and keeps whole ones', () => {
+    const sent = maskLinks('⟦1⟧ go to x.com/a now');
+    expect(unmaskLinks('⟦1⟧ allez à ⟦ 2 maintenant ⟧', sent.links)).toBe('⟦1⟧ allez à maintenant x.com/a');
+  });
+});
+
+describe('a chat line, from marks to placeholders to links', () => {
+  const same = (t: string): string => t;
+
+  it('numbers the links after the names, whatever the case of the mark, and gives each back', () => {
+    const many = Array.from({ length: 800 }, (_, i) => `l${i}.com`);
+    const sent = placeholders(many.map((_, i) => linkMark(i)).join(' ').toLowerCase().replace(/kturl/g, 'KTURL'));
+    expect(sent.startsWith('\u27e62\u27e7 \u27e63\u27e7')).toBe(true);
+    expect(placeLinks(sent, many.join(' '), many, same).text).toBe(many.join(' '));
+  });
+
+  // The Turkish small letter of I is not i: the ninth mark was no mark any more.
+  it('survives a line in capitals lowered as Turkish', () => {
+    const marks = Array.from({ length: 30 }, (_, i) => linkMark(i)).join(' ');
+    expect(placeholders(marks.toLocaleLowerCase('tr'))).toBe(placeholders(marks));
+  });
+
+  it('reads a language on the words, a name included', () => {
+    expect(linkFree('\u27e61\u27e7 see \u27e62\u27e7 now')).toBe('\u27e61\u27e7 see now');
+  });
+
+  it('leaves the brackets the reader typed alone, and puts the links after', () => {
+    expect(placeLinks('\u27e62\u27e7 vois', '\u27e62\u27e7 see x.com/a', ['x.com/a'], same).text).toBe('\u27e62\u27e7 vois x.com/a');
+  });
+});

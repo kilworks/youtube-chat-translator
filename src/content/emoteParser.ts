@@ -1,3 +1,4 @@
+import { LINK_RE, linkMark, trimLink, withoutMarks } from '~/shared/links';
 import type { TextToken } from '~/shared/types';
 import { HANDLE_SOURCE } from './handle';
 
@@ -6,11 +7,6 @@ import { HANDLE_SOURCE } from './handle';
 const EMOTE_RE = /\[emote:(\d+):([^\]]+)\]/g;
 // A handle as handle.ts defines it, after the start of the line, a space or a punctuation mark.
 const MENTION_RE = new RegExp(`(^|[\\s,.!?])@(${HANDLE_SOURCE})`, 'gu');
-// Bare domains too (`www.nordtvs.com`, `Eldorado.gg`, `discord.gg/xyz`): measured
-// on live chat they reached the engine, which has nothing to translate in them.
-// A short list of TLDs, not any dot: "ok.so" or "e.g." must stay words.
-const URL_RE =
-  /\bhttps?:\/\/[^\s<>"']+|\bwww\.[^\s<>"']+|\b[a-z0-9-]{2,}\.(?:com|gg|tv|net|org|io|be|ly|me|pl|br|bet|xyz|app|link)\b(?:\/[^\s<>"']*)?/gi;
 
 /**
  * Real names that have the shape of an emote name once typed in chat, a lowercase stem
@@ -61,8 +57,14 @@ export const EMOTE_NAME_RE = new RegExp(
 export interface ParsedContent {
   /** Readable text with placeholders (`:emote:`, `[link]`, `@user`). */
   plain: string;
-  /** ONLY the human words, emotes / mentions / urls removed. What we translate. */
+  /** ONLY the human words, emotes / mentions / urls removed. What detection and the filters read. */
   realText: string;
+  /** realText with each link kept in place as a linkMark: what goes to the engine. */
+  linked: string;
+  /** The links, as typed, in the order of their marks. */
+  links: string[];
+  /** The @mentions, as typed, each once. */
+  mentions: string[];
   tokens: TextToken[];
 }
 
@@ -75,6 +77,7 @@ interface Marker {
 
 export function parseChatContent(content: string): ParsedContent {
   const markers: Marker[] = [];
+  const mentions = new Map<string, string>();
 
   for (const match of content.matchAll(EMOTE_RE)) {
     if (match.index === undefined) continue;
@@ -88,13 +91,14 @@ export function parseChatContent(content: string): ParsedContent {
     });
   }
 
-  for (const match of content.matchAll(URL_RE)) {
+  for (const match of content.matchAll(LINK_RE)) {
     if (match.index === undefined) continue;
-    if (overlaps(markers, match.index, match.index + match[0].length)) continue;
+    const href = trimLink(match[0]);
+    if (overlaps(markers, match.index, match.index + href.length)) continue;
     markers.push({
       start: match.index,
-      end: match.index + match[0].length,
-      token: { kind: 'url', href: match[0] },
+      end: match.index + href.length,
+      token: { kind: 'url', href },
       plain: ' [link] ',
     });
   }
@@ -106,6 +110,7 @@ export function parseChatContent(content: string): ParsedContent {
     const absStart = match.index + lead.length;
     const absEnd = absStart + 1 + user.length; // '@' + user
     if (overlaps(markers, absStart, absEnd)) continue;
+    if (!mentions.has(user.toLowerCase())) mentions.set(user.toLowerCase(), `@${user}`);
     markers.push({
       start: absStart,
       end: absEnd,
@@ -138,13 +143,40 @@ export function parseChatContent(content: string): ParsedContent {
 
   const plain = plainParts.join('').replace(/\s+/g, ' ').trim();
   // Words shaped like an emote name stay: YouTube emoji are images, so these are products or people (vivoX200).
-  const realText = tokens
-    .filter((t): t is { kind: 'text'; value: string } => t.kind === 'text')
-    .map((t) => t.value)
-    .join(' ')
+  const realText = dropForeignEmotes(
+    tokens
+      .filter((t): t is { kind: 'text'; value: string } => t.kind === 'text')
+      .map((t) => t.value)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
+  const links = tokens.flatMap((t) => (t.kind === 'url' ? [t.href] : []));
+  return { plain, realText, linked: links.length > 0 ? dropForeignEmotes(withLinkMarks(tokens, links)) : realText, links, mentions: [...mentions.values()], tokens };
+}
+
+/** The words of the line with each link kept as its mark, the same one for a link typed again. */
+function withLinkMarks(tokens: TextToken[], links: string[]): string {
+  return tokens
+    // Nothing added around a mark: what touches the link touches it in the translation too.
+    .map((t) => (t.kind === 'text' ? t.value : t.kind === 'url' ? linkMark(links.indexOf(t.href)) : ' '))
+    .join('')
     .replace(/\s+/g, ' ')
     .trim();
-  return { plain, realText, tokens };
+}
+
+/**
+ * A name in capitals with an emote's ending (OMEGALUL, CATJAM), typed between spaces, in a line
+ * whose words are all of another script: there it is no word of the sentence. In a Latin line it
+ * may be one ("in the MICROWAVE"), and it stays.
+ */
+const CAPS_EMOTE_RE = /(?<!\S)[A-Z0-9]{2,}(?:LUL|KEK|JAM|HUG|LOVE|WAVE|DAB)\d*(?!\S)/g;
+
+function dropForeignEmotes(text: string): string {
+  const rest = text.replace(CAPS_EMOTE_RE, ' ');
+  const words = withoutMarks(rest);
+  if (rest === text || !/\p{L}/u.test(words) || /\p{Script=Latin}/u.test(words)) return text;
+  return rest.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -154,15 +186,7 @@ export function parseChatContent(content: string): ParsedContent {
  * with them.
  */
 export function mentionsOf(content: string): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const m of content.matchAll(MENTION_RE)) {
-    const user = m[2] ?? '';
-    if (seen.has(user.toLowerCase())) continue;
-    seen.add(user.toLowerCase());
-    out.push(`@${user}`);
-  }
-  return out;
+  return parseChatContent(content).mentions;
 }
 
 function overlaps(markers: Marker[], start: number, end: number): boolean {

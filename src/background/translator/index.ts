@@ -6,6 +6,7 @@ import { decodeHtmlEntities } from '~/shared/decode';
 import { isDeeplPremium, routeForBudget } from '~/shared/langTiers';
 import { normalizeLang } from '~/shared/languages';
 import { isTransliteration } from '~/shared/transliterationGuard';
+import { maskLinks, unmaskLinks, wordsAlone } from '~/shared/links';
 import { CLOUD_ANSWER_DEADLINE_MS, PROVIDER_BATCH_DEADLINE_MS, PROVIDER_ITEM_DEADLINE_MS } from '~/shared/constants';
 import { ConcurrencyQueue } from '../queue';
 import { googleProvider } from './google';
@@ -205,6 +206,36 @@ export async function translateGroup(
   settings: Settings,
   concurrency: number,
 ): Promise<TranslationOutcome[]> {
+  // Every engine gets a link as a placeholder and the reader gets it back as typed
+  // (shared/links.ts): Google rewrote `x.com/someone` as `x.com/alguien`.
+  const sent = reqs.map((r) => maskLinks(r.text));
+  const outcomes = await translateMasked(
+    reqs.map((r, i) => (sent[i]!.links.length > 0 ? { ...r, text: sent[i]!.text } : r)),
+    settings,
+    concurrency,
+  );
+  return outcomes.map((o, i) =>
+    o.ok && sent[i]!.links.length > 0
+      ? { ...o, result: { ...o.result, translatedText: unmaskLinks(o.result.translatedText, sent[i]!.links) } }
+      : o,
+  );
+}
+
+/**
+ * What an engine said to a line. Only the place of a link back ("the ⟦1⟧" into Japanese) is an answer:
+ * nothing there to translate, so the line stays as typed, and the engine did not fail.
+ */
+const saidTo = (req: TranslationRequest, answer: string): string => (answer.trim() && !wordsAlone(answer) ? req.text : answer);
+
+/** isTransliteration on the words alone: a placeholder's digit hid `テスト ⟦1⟧`, the sounds of "test ⟦1⟧". */
+const spellsSounds = (req: TranslationRequest, answer: string): boolean =>
+  isTransliteration(wordsAlone(req.text), wordsAlone(answer), req.targetLang);
+
+async function translateMasked(
+  reqs: TranslationRequest[],
+  settings: Settings,
+  concurrency: number,
+): Promise<TranslationOutcome[]> {
   const ctx = buildContext(settings);
   // The health these settings answer for: see resetProviderHealth.
   const healthThen = { ...health };
@@ -269,8 +300,8 @@ export async function translateGroup(
             lastError = new ProviderError(id, 'empty', 'empty');
             return;
           }
-          const outcome = ok(reqs[idx]!, id, r.translatedText, r.detectedLang);
-          if (isTransliteration(reqs[idx]!.text, r.translatedText, reqs[idx]!.targetLang)) {
+          const outcome = ok(reqs[idx]!, id, saidTo(reqs[idx]!, r.translatedText), r.detectedLang);
+          if (spellsSounds(reqs[idx]!, r.translatedText)) {
             if (!translitFallback.has(idx)) translitFallback.set(idx, outcome);
             return;
           }
@@ -307,8 +338,8 @@ export async function translateGroup(
             // Marked before the guard: the provider did answer, so its health is
             // not in question, only the usefulness of what it said.
             anySuccess = true;
-            const outcome = ok(reqs[idx]!, id, r.translatedText, r.detectedLang);
-            if (isTransliteration(reqs[idx]!.text, r.translatedText, reqs[idx]!.targetLang)) {
+            const outcome = ok(reqs[idx]!, id, saidTo(reqs[idx]!, r.translatedText), r.detectedLang);
+            if (spellsSounds(reqs[idx]!, r.translatedText)) {
               if (!translitFallback.has(idx)) translitFallback.set(idx, outcome);
               return;
             }

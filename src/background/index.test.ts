@@ -160,6 +160,35 @@ describe('worker start with a DeepL key on the device', () => {
   });
 });
 
+describe('an expression the extension answers itself', () => {
+  // The link travels in the line now: it hid the expression from the table, and the line went to an engine.
+  it('is found beside a link, which keeps its place', async () => {
+    const { ask } = await loadWorker({}, {});
+    await settle();
+    for (const [text, shown] of [
+      ['merci', 'ありがとう'],
+      ['merci youtu.be/AbC', 'ありがとう youtu.be/AbC'],
+      ['youtu.be/AbC merci', 'youtu.be/AbC ありがとう'],
+      ['youtu.be/a youtu.be/b merci !', 'youtu.be/a youtu.be/b ありがとう !'],
+    ]) {
+      const res = await ask({ type: 'translate', payload: { messageId: 'm', text: text!, targetLang: 'ja' } }, YOUTUBE_TAB);
+      expect(res, text).toMatchObject({ payload: { ok: true, result: { translatedText: shown, provider: 'local' } } });
+    }
+  });
+});
+
+describe('an expression with a sign or words after its link', () => {
+  // The link was moved behind them: "ありがとう ! youtu.be/AbC".
+  it('is left to the engines, which keep the place of the link', async () => {
+    for (const text of ['merci youtu.be/AbC!', 'good youtu.be/AbC morning']) {
+      const { ask } = await loadWorker({}, {});
+      await settle();
+      const res = await ask({ type: 'translate', payload: { messageId: 'm', text, targetLang: 'ja' } }, YOUTUBE_TAB);
+      expect(res, text).not.toMatchObject({ payload: { ok: true, result: { provider: 'local' } } });
+    }
+  });
+});
+
 describe('storage is closed to content scripts', () => {
   const stored = { [STORAGE_KEY_SETTINGS]: { providerOrder: ['deepl', 'google'] } };
   const key = { [STORAGE_KEY_DEEPL_KEY]: 'secret-key:fx' };
