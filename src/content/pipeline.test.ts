@@ -219,6 +219,26 @@ describe('TranslationPipeline: a user repeating a line', () => {
     expect(asked()).toBe(2);
   });
 
+  // Every line on screen is read again after a change of language, and an old one after a scroll up.
+  it('does not take a line for the repeat of one that came after it', async () => {
+    const pipeline = makePipeline();
+    const lines = [from('ana'), { ...lineMsg('今日はとても寒いですね'), username: 'ana' }, from('ana')];
+    for (const line of lines) await pipeline.onDomMessage(line);
+    await flush();
+    expect(asked()).toBe(3);
+    for (const line of lines) await pipeline.onDomMessage(line);
+    await flush();
+    expect(asked()).toBe(6);
+  });
+
+  it('still skips the repeats when every line is read again', async () => {
+    const pipeline = makePipeline();
+    const lines = [from('ana'), from('ana'), from('ana'), { ...lineMsg('今日はとても寒いですね'), username: 'ana' }];
+    for (const line of [...lines, ...lines]) await pipeline.onDomMessage(line);
+    await flush();
+    expect(asked()).toBe(4);
+  });
+
   it('keeps translating different users sending the same text', async () => {
     const pipeline = makePipeline();
     await pipeline.onDomMessage(from('alice'));

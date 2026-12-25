@@ -292,7 +292,9 @@ export class TranslationPipeline {
     const dedupKey = meta.username.toLowerCase();
     if (dedupKey && !isReplayRow(meta.rowElement)) {
       const last = this.userDedup.get(dedupKey)?.deref();
-      if (last?.isConnected && !isDeletedRow(last) && last !== meta.rowElement && extractMessageText(last) === rawText) {
+      // An older line read again (another language, a scroll up) repeats nothing said after it.
+      const later = last !== undefined && (meta.rowElement.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      if (last?.isConnected && !later && !isDeletedRow(last) && last !== meta.rowElement && extractMessageText(last) === rawText) {
         return leave(localised('skipDuplicate', 'the same user just sent this'), 'skip_filter');
       }
       this.userDedup.set(dedupKey, new WeakRef(meta.rowElement));
