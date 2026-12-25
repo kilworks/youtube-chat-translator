@@ -47,9 +47,10 @@ describe('emotes in your own message', () => {
   });
 
   it('still leaves out emotes and laughter with held capitals', () => {
-    for (const w of ['monkaS', 'monkaSSS', 'catJAM', 'peepoHAPPYYY', 'letsGO', 'kekWWW', 'lulWWW', 'sadgeEEE', 'xdDDDD', 'hahaHAAAA', 'hehEEE', 'hihiHIII', 'rsrsRSSS', 'widePEEPOOOO', 'ratJAMMM', 'abCCCdE']) {
+    for (const w of ['monkaS', 'monkaSSS', 'catJAM', 'peepoHAPPYYY', 'letsGO', 'kekWWW', 'lulWWW', 'sadgeEEE', 'xdDDDD', 'hahaHAAAA', 'hehEEE', 'hihiHIII', 'rsrsRSSS', 'widePEEPOOOO', 'ratJAMMM', 'abCCCdE', 'kekwWWW', 'copiumMMM', 'sadKEKWWW', 'hopiumMMM', 'plonkKKK']) {
       expect(motsPourMoteur(`so funny ${w} really`)).toBe('so funny really');
     }
+    for (const w of ['letsGOOOO', 'nopePPP', 'basedDDD', 'whatTTT']) expect(motsPourMoteur(`so funny ${w} really`)).toBe(`so funny ${w.toLowerCase()} really`);
   });
 
   it('treats an emote name typed as a word like an emote', () => {

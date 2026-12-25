@@ -155,3 +155,40 @@ describe('a chat line, from marks to placeholders to links', () => {
     expect(placeLinks('\u27e62\u27e7 vois', '\u27e62\u27e7 see x.com/a', ['x.com/a'], same).text).toBe('\u27e62\u27e7 vois x.com/a');
   });
 });
+
+describe('the space around a link', () => {
+  const same = (t: string) => t;
+  const links = ['x.com/a', 'x.com/b'];
+  it('is there whatever stood around the link in the typed line', () => {
+    expect(placeLinks('regarde \u27e62\u27e7 \u27e63\u27e7maintenant', 'watch x.com/abc x.com/a now', ['x.com/abc', 'x.com/a'], same).text).toBe('regarde x.com/abc x.com/a maintenant');
+    expect(placeLinks('regarde \u27e62\u27e7maintenant', 'watch x.com/a, now', ['x.com/a'], same).text).toBe('regarde x.com/a maintenant');
+    expect(unmaskLinks('regarde \u27e61\u27e7maintenant', maskLinks('watch x.com/a, now').links)).toBe('regarde x.com/a maintenant');
+    // A kept name (glossary.ts) is a word too, once it is back.
+    expect(unmaskLinks('\u27e61\u27e7\u27e62\u27e7', maskLinks('\u27e61\u27e7 x.com/a').links)).toBe('\u27e61\u27e7 x.com/a');
+    expect(unmaskLinks('\u27e62\u27e7\u27e61\u27e7', maskLinks('\u27e61\u27e7 x.com/a').links)).toBe('x.com/a \u27e61\u27e7');
+  });
+  it('comes back between two links, and beside a word', () => {
+    expect(placeLinks('regarde \u27e62\u27e7\u27e63\u27e7', 'watch x.com/a x.com/b', links, same).text).toBe('regarde x.com/a x.com/b');
+    expect(placeLinks('regarde \u27e62\u27e7maintenant', 'watch x.com/a now', ['x.com/a'], same).text).toBe('regarde x.com/a maintenant');
+    expect(placeLinks('regarde\u27e62\u27e7', 'watch x.com/a', ['x.com/a'], same).text).toBe('regarde x.com/a');
+    const { links: masked } = maskLinks('watch x.com/a x.com/b now');
+    expect(unmaskLinks('regarde\u27e61\u27e7\u27e62\u27e7maintenant', masked)).toBe('regarde x.com/a x.com/b maintenant');
+  });
+  it('is not added in a script without spaces, nor before a sign', () => {
+    expect(placeLinks('\u27e62\u27e7を見て', 'watch x.com/a', ['x.com/a'], same).text).toBe('x.com/aを見て');
+    expect(placeLinks('ดู\u27e62\u27e7นี่', 'watch x.com/a this', ['x.com/a'], same).text).toBe('ดูx.com/aนี่');
+    expect(placeLinks('regarde \u27e62\u27e7!', 'watch x.com/a now!', ['x.com/a'], same).text).toBe('regarde x.com/a!');
+    expect(unmaskLinks('\u27e61\u27e7を見て', maskLinks('x.com/aを見て').links)).toBe('x.com/aを見て');
+  });
+});
+
+describe('a site name typed as an @name', () => {
+  it('is kept whole', () => {
+    expect(maskLinks('hola @stream.tv que tal').text).toBe('hola \u27e61\u27e7 que tal');
+    expect(maskLinks('hola @stream.tv, que tal').links[0]?.link).toBe('@stream.tv');
+  });
+  it('is not found in an address, nor in a name before a sentence', () => {
+    expect(maskLinks('mail jean@stream.tv').links[0]?.link).toBe('jean@stream.tv');
+    expect(maskLinks('thanks @bob.it was great').links).toEqual([]);
+  });
+});

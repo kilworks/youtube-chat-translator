@@ -187,3 +187,11 @@ describe('handles beyond a-z', () => {
     expect(parseChatContent('see https://youtube.com/@José-Luis x').tokens.find((t) => t.kind === 'mention')).toBeUndefined();
   });
 });
+
+describe('a site typed as a name', () => {
+  it('leaves the sentence whole, its ending with it', () => {
+    const line = parseChatContent('hola @stream.tv que tal');
+    expect(line.realText).toBe('hola que tal');
+    expect(line.links).toEqual(['@stream.tv']);
+  });
+});

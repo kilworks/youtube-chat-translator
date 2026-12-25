@@ -60,7 +60,9 @@ export const LINK_RE = new RegExp(
   [
     EMAIL,
     FULL_LINK,
-    // Behind an at sign, only with a path: "@name.tv" alone is someone's name.
+    // A site typed as a name, with its at sign: "@stream.tv" left ".tv" in the sentence. Few endings: "@bob.it was" is a name and a word.
+    String.raw`(?<![\w.@+%-])@${PART}{2,}\.(?:com|gg|tv|net|org)(?![\w/-]|\.\w)`,
+    // Behind an at sign otherwise, only with a path: "@name.tv" alone is someone's name.
     String.raw`(?<=@)(?:${PART}+\.){1,4}(?:${PATH_ONLY})/${IN_LINK}+`,
     String.raw`(?<!@[\w.-]*)${START}(?:${[
       String.raw`(?:${PART}+\.){1,4}${PART}{2,}\.(?:(?:com|tv|net|org|pl|br|xyz|app)\b${TAIL}|(?:gg|io|be|ly|me|link)/${IN_LINK}+)`,
@@ -153,11 +155,11 @@ export function placeLinks(translated: string, line: string, links: readonly str
   const marked = hasBrackets(line)
     ? translated
     : translated
-        .replace(PLACEHOLDER, (_, n: string) => {
+        .replace(PLACEHOLDER, (whole, n: string, at: number, all: string) => {
           const i = Number(n) - NAME_COUNT - 1;
           if (links[i] === undefined) return '';
           placed.add(i);
-          return linkMark(i);
+          return respaced(linkMark(i), all, at, at + whole.length);
         })
         // The pieces of one the engine pulled apart.
         .replace(/⟦\s*\d*\s*|\s*⟧/g, '');
@@ -180,6 +182,19 @@ export function trimAroundMarks(text: string, trim: (words: string) => string): 
   return `${lead}${kept}${trim(words.slice(kept.length))}${tail}`;
 }
 
+/** A letter or a digit of a script that puts spaces between words. Korean glues its particles on a link: left alone. */
+const SPACED = String.raw`(?![${GLUED}])[\p{L}\p{M}\p{N}]`;
+const TOUCHED_BEFORE = new RegExp(`(?:${SPACED}|⟧)$`, 'u');
+const TOUCHES_AFTER = new RegExp(`^${SPACED}`, 'u');
+
+/** An engine may glue a place to another, or to a word ("x.com/amaintenant"): a space goes back between them. */
+function respaced(put: string, all: string, start: number, end: number): string {
+  const next = /^⟦\s*(\d+)/.exec(all.slice(end));
+  // The next link sees this one before it; a kept name is put back later, and looks at nothing.
+  const after = next ? Number(next[1]) <= NAME_COUNT : TOUCHES_AFTER.test(all.slice(end));
+  return (TOUCHED_BEFORE.test(all.slice(0, start)) ? ' ' : '') + put + (after ? ' ' : '');
+}
+
 const PLACEHOLDER = /⟦\s*(\d+)\s*⟧/g;
 const BRACKET = /[⟦⟧]/;
 
@@ -190,11 +205,16 @@ const BRACKET = /[⟦⟧]/;
  * five languages. A line with brackets of its own goes without its links, which
  * unmaskLinks then adds at the end: links never reach an engine (PRIVACY.md).
  */
-export function maskLinks(text: string): { text: string; links: { mark: number; link: string }[] } {
+interface MaskedLink {
+  mark: number;
+  link: string;
+}
+
+export function maskLinks(text: string): { text: string; links: MaskedLink[] } {
   if (BRACKET.test(text.replace(PLACEHOLDER, ''))) {
     // No placeholder can be told from the reader's brackets: the links stay home and
     // follow the translation, as they did when the parser took every link out.
-    const links: { mark: number; link: string }[] = [];
+    const links: MaskedLink[] = [];
     const bare = replaceLinks(text, (link) => {
       links.push({ mark: -1, link });
       return ' ';
@@ -202,7 +222,7 @@ export function maskLinks(text: string): { text: string; links: { mark: number; 
     return { text: bare.replace(/\s+/g, ' ').trim(), links };
   }
   let next = Math.max(0, ...[...text.matchAll(PLACEHOLDER)].map((m) => Number(m[1]))) + 1;
-  const links: { mark: number; link: string }[] = [];
+  const links: MaskedLink[] = [];
   const masked = replaceLinks(text, (link) => {
     links.push({ mark: next, link });
     return `⟦${next++}⟧`;
@@ -214,15 +234,15 @@ export function maskLinks(text: string): { text: string; links: { mark: number; 
  * The links back in the engine's answer, as typed. One whose placeholder the engine
  * dropped goes at the end: the reader still gets the link, never a rewritten one.
  */
-export function unmaskLinks(translated: string, links: readonly { mark: number; link: string }[]): string {
+export function unmaskLinks(translated: string, links: readonly MaskedLink[]): string {
   if (links.length === 0) return translated;
   const placed = new Set<number>();
   const byMark = new Map(links.map((l) => [l.mark, l.link]));
-  const out = translated.replace(PLACEHOLDER, (whole, n: string) => {
+  const out = translated.replace(PLACEHOLDER, (whole, n: string, at: number, all: string) => {
     const link = byMark.get(Number(n));
     if (link === undefined) return whole;
     placed.add(Number(n));
-    return link;
+    return respaced(link, all, at, at + whole.length);
   });
   const missing = links.filter((l) => !placed.has(l.mark)).map((l) => l.link);
   // A bracket the engine pulled away from its number is ours or a name's, never the

@@ -1,3 +1,5 @@
+import { SLANG } from './glossary';
+
 /**
  * Normalize chat text so cosmetic variations collapse to the same cache key.
  * Chat repeats heavily ("WWWW"/"wwww", "loooool"/"lool", trailing punctuation).
@@ -88,11 +90,21 @@ const NO_WORD_STEM =
   'xd|lo+l|lmf?ao|rofl|mdr|uwu|owo|k+|rs(?:rs)*|(?:h[aeiu]|j[aeiu]|ah|eh|hue)+[hj]?';
 
 /**
+ * Chat slang that is an emote's name, held at its end in any case: "kekwWWW", "sadKEKWWW". Not the slang
+ * that is also a word of a sentence ("nopePPP").
+ */
+const SLANG_WORDS = new Set(['based', 'cringe', 'ratio', 'ratioed', 'aware', 'unaware', 'chad', 'sheesh', 'malding', 'mald', 'clap', 'nope', 'icant', 'gyatt', 'gyat', 'rizz', 'tuff', 'aura', 'mewing', 'goon', 'goonin', 'edging', 'frfr', 'glhf', 'gget']);
+const HELD_SLANG = [...SLANG]
+  .filter((w) => /^[a-z]{4,}$/.test(w) && !SLANG_WORDS.has(w))
+  .map((w) => `${w.replace(/[a-z]/g, (c) => `[${c}${c.toUpperCase()}]`)}${w.at(-1)!.toUpperCase()}+`)
+  .join('|');
+
+/**
  * A word whose end is held in capitals ("letsGOOOO", "noOOOO"), as a pattern without captures. It has the
  * shape of an emote name, but one capital held to the end is a shout: taken for an emote, "noOOOO way he
  * missed" reached a French reader as "la façon dont il a raté".
  */
-export const SHOUTED_END = String.raw`(?!(?:${NO_WORD_STEM})[A-Z])[a-z]{2,}[A-Z]*(?:${Array.from('abcdefghijklmnopqrstuvwxyz', (c) => `${c.toUpperCase()}{3,}${c}*`).join('|')})\b`;
+export const SHOUTED_END = String.raw`(?!(?:${NO_WORD_STEM})[A-Z]|[a-z]*(?:${HELD_SLANG})\b)[a-z]{2,}[A-Z]*(?:${Array.from('abcdefghijklmnopqrstuvwxyz', (c) => `${c.toUpperCase()}{3,}${c}*`).join('|')})\b`;
 /** Not inside a link or a name, where the case matters. */
 const SHOUTED_END_RE = new RegExp(String.raw`(?<![/@.]\S*)\b${SHOUTED_END}`, 'g');
 
