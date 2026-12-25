@@ -590,6 +590,18 @@ describe('TranslationPipeline: English chat abbreviations', () => {
     expect(sentText()).toBe("I don't care about the score not gonna lie");
   });
 
+  it('says chat slang plainly', async () => {
+    await reader('fr').onDomMessage(lineMsg('he is so cooked bro he got clapped'));
+    await flush();
+    expect(sentText()).toBe('he is so doomed bro he got destroyed');
+  });
+
+  it('says it plainly beside a phrase that opens the line', async () => {
+    await reader('fr').onDomMessage(lineMsg('no cap this game is mid'));
+    await flush();
+    expect(sentText()).toBe('seriously this game is mediocre');
+  });
+
   it('leaves a Polish line alone', async () => {
     await reader('fr').onDomMessage(lineMsg('był w domu cały dzień'));
     await flush();
