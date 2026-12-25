@@ -52,6 +52,12 @@ describe('applyUserGlossary', () => {
     expect(applyUserGlossary('a+b', ['a+b→sum'])).toBe('sum');
     expect(applyUserGlossary('(o)', ['(o)→circle'])).toBe('circle');
   });
+
+  // `$$`, `$&` and `$'` mean something to String.replace: "cash→$$" showed "$".
+  it('writes the replacement exactly as typed, dollar signs included', () => {
+    expect(applyUserGlossary('big cash', ['cash→$$$'])).toBe('big $$$');
+    expect(applyUserGlossary('big cash now', ["cash→$&$'"])).toBe("big $&$' now");
+  });
 });
 
 // Chat stretches slang as it stretches everything. The fold is for this test

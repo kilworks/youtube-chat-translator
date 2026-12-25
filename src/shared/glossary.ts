@@ -107,7 +107,8 @@ export function applyUserGlossary(text: string, entries: string[]): string {
   if (entries.length === 0) return text;
   let out = text;
   for (const { re, to } of compileGlossary(entries)) {
-    out = out.replace(re, to);
+    // A function: in a plain string, `$$` and `$&` are replacement patterns.
+    out = out.replace(re, () => to);
   }
   return out;
 }
