@@ -193,3 +193,42 @@ describe('googleProvider language codes', () => {
     expect(seen.map((x) => x.sl)).toEqual(['yue']);
   });
 });
+
+/** Seen live: one HTTP 500 among 57 answers, MyMemory over its daily quota, and four lines in a row failed. */
+describe('googleProvider on a server error', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  /** The first request gets `status`, the next ones an answer. Returns the clients asked. */
+  function failsOnce(status: number): (string | null)[] {
+    const clients: (string | null)[] = [];
+    globalThis.fetch = vi.fn(async (url: unknown) => {
+      const u = new URL(String(url));
+      clients.push(u.searchParams.get('client'));
+      if (clients.length === 1) return new Response('', { status });
+      return new Response(JSON.stringify(u.pathname.endsWith('/t') ? [['un', 'de'], ['deux', 'de']] : [[['un']], null, 'de']), { status: 200 });
+    }) as unknown as typeof fetch;
+    return clients;
+  }
+
+  it('asks the other client for the line', async () => {
+    const clients = failsOnce(500);
+    expect((await googleProvider.translate(req('1', 'eins'), ctx)).translatedText).toBe('un');
+    expect(new Set(clients).size).toBe(2);
+  });
+
+  it('asks the other client for the group', async () => {
+    const clients = failsOnce(503);
+    const out = await googleProvider.translateBatch!([req('1', 'eins'), req('2', 'zwei')], ctx);
+    expect(out.map((r) => r.translatedText)).toEqual(['un', 'deux']);
+    expect(new Set(clients).size).toBe(2);
+  });
+
+  it('does not repeat a request Google calls wrong', async () => {
+    const clients = failsOnce(400);
+    await expect(googleProvider.translate(req('1', 'eins'), ctx)).rejects.toMatchObject({ code: 'http_400' });
+    expect(clients).toHaveLength(1);
+  });
+});

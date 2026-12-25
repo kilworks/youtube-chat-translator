@@ -70,6 +70,11 @@ async function tryWithClient(req: TranslationRequest, client: string, signal?: A
   return { translatedText: translated, detectedLang: detected };
 }
 
+/** Worth asking the other client at once: a throttle, or a server error, which is gone on the next request. */
+function otherClientMayAnswer(err: unknown): boolean {
+  return err instanceof ProviderError && (err.code === 'rate_limit' || err.code.startsWith('http_5'));
+}
+
 // Smart client rotation: on rate-limit, immediately retry with the alternate
 // client instead of failing the whole request. Doubles effective free capacity.
 async function call(req: TranslationRequest, ctx: ProviderContext): Promise<ProviderResult> {
@@ -77,7 +82,7 @@ async function call(req: TranslationRequest, ctx: ProviderContext): Promise<Prov
   try {
     return await tryWithClient(req, primary, ctx.signal);
   } catch (err: unknown) {
-    if (err instanceof ProviderError && err.code === 'rate_limit') {
+    if (otherClientMayAnswer(err)) {
       // Try the other client before giving up.
       const fallback = GOOGLE_CLIENTS.find((c) => c !== primary) ?? primary;
       if (fallback !== primary) return tryWithClient(req, fallback, ctx.signal);
@@ -173,7 +178,7 @@ async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Prom
       out = await multiWithClient(reqs, primary, ctx.signal);
     } catch (err: unknown) {
       const fallback = GOOGLE_CLIENTS.find((c) => c !== primary) ?? primary;
-      if (!(err instanceof ProviderError && err.code === 'rate_limit') || fallback === primary) throw err;
+      if (!otherClientMayAnswer(err) || fallback === primary) throw err;
       out = await multiWithClient(reqs, fallback, ctx.signal);
     }
   } catch (err: unknown) {
