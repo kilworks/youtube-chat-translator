@@ -62,7 +62,7 @@ export function ignoredGlossaryLines(entries: string[]): string[] {
 
 // Scripts written without spaces between words keep substring matching at those edges
 // (same rule as filters.ts keywordPatterns).
-const NO_SPACE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+export const NO_SPACE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 const IN_WORD = /[\p{L}\p{N}\p{M}]/u;
 
 interface CompiledGlossaryRule {

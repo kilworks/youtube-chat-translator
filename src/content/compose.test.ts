@@ -10,7 +10,7 @@ const ui = vi.hoisted(() => ({
   inserted: [] as string[],
   onInsert: undefined as (() => void) | undefined,
 }));
-const net = vi.hoisted(() => ({ asked: [] as string[], gate: undefined as Promise<void> | undefined }));
+const net = vi.hoisted(() => ({ asked: [] as string[], hold: undefined as Promise<void> | undefined, echo: false }));
 
 // The panel and the network are faked; what is under test is when the
 // controller decides to insert, and what.
@@ -42,10 +42,10 @@ vi.mock('~/shared/messages', () => ({
   send: async (m: { payload: { text: string; targetLang: string } }) => {
     net.asked.push(m.payload.text);
     const lang = m.payload.targetLang.toUpperCase();
-    await net.gate;
+    await net.hold;
     return {
       type: 'translate.result',
-      payload: { ok: true, result: { translatedText: `${lang}[${m.payload.text}]`, provider: 'google', cached: false } },
+      payload: { ok: true, result: { translatedText: net.echo ? m.payload.text : `${lang}[${m.payload.text}]`, provider: 'google', cached: false } },
     };
   },
 }));
@@ -74,7 +74,8 @@ beforeEach(() => {
   ui.state = 'hidden';
   ui.inserted = [];
   net.asked = [];
-  net.gate = undefined;
+  net.hold = undefined;
+  net.echo = false;
   document.body.innerHTML = '<div id="composer" contenteditable="true"></div>';
   controller = new ComposeController({
     ...defaultSettings(),
@@ -133,7 +134,7 @@ describe('changing the output language while a preview is on its way', () => {
     const el = composer();
     await previewFor(el, 'nos vemos esta noche en el directo');
     let answer = (): void => undefined;
-    net.gate = new Promise<void>((ok) => (answer = ok));
+    net.hold = new Promise<void>((ok) => (answer = ok));
     into('de');
     await vi.advanceTimersByTimeAsync(0);
     expect(net.asked).toHaveLength(2);
@@ -168,6 +169,76 @@ describe('a message box taken away while typing', () => {
     document.body.innerHTML = '<div id="composer" contenteditable="true"></div>';
     await vi.advanceTimersByTimeAsync(600);
     await previewFor(composer(), 'buenas noches');
+  });
+});
+
+describe('a chat command in the box', () => {
+  it.each(['/w some_user hola amigo como estas', '/ban some_user por decir tonterias', '!sr la cancion'])(
+    'is never sent to an engine nor replaced: %s',
+    async (command) => {
+      const el = composer();
+      typeInto(el, command);
+      await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+      expect(ui.state).toBe('hidden');
+      pressTab(el);
+      await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+      expect(net.asked).toEqual([]);
+      expect(ui.inserted).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['/me ', 'saluda a todos los amigos'],
+    ['!tts ', 'hola amigo como estas hoy'],
+  ])('keeps %s as typed and translates the sentence behind it', async (command, sentence) => {
+    const el = composer();
+    await previewFor(el, command + sentence);
+    expect(net.asked).toEqual([sentence]);
+    pressTab(el);
+    expect(ui.inserted).toEqual([`${command}EN[${sentence}]`]);
+    // The sentence alone is what was remembered: no second question, with or without a command.
+    await previewFor(el, sentence);
+    pressTab(el);
+    await previewFor(el, `!say ${sentence}`);
+    pressTab(el);
+    expect(net.asked).toEqual([sentence]);
+    expect(ui.inserted.slice(1)).toEqual([`EN[${sentence}]`, `!say EN[${sentence}]`]);
+  });
+
+  it('shows nothing when the engine hands the sentence back as it was', async () => {
+    net.echo = true;
+    const el = composer();
+    for (let i = 0; i < 2; i++) {
+      // The second time around, the answer comes from the memory.
+      typeInto(el, '/me saluda a los nuevos amigos');
+      await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+      expect(ui.state).toBe('hidden');
+      typeInto(el, '');
+      await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    }
+    expect(net.asked).toEqual(['saluda a los nuevos amigos']);
+  });
+
+  it('gives the preview back once the command is taken off', async () => {
+    const el = composer();
+    await previewFor(el, 'buenos dias amigo mio');
+    typeInto(el, '/w some_user buenos dias amigo mio');
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    expect(ui.state).toBe('hidden');
+    await previewFor(el, 'buenos dias amigo mio');
+  });
+
+  // The preview of the older text is still up while the command is being typed in front of it.
+  it('is not replaced by the preview of the text it was added to', async () => {
+    const el = composer();
+    await previewFor(el, 'buenas tardes amigo mio');
+    net.asked = [];
+    typeInto(el, '/w some_user buenas tardes amigo mio');
+    pressTab(el);
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    expect(ui.inserted).toEqual([]);
+    expect(net.asked).toEqual([]);
+    expect(ui.state).toBe('hidden');
   });
 });
 
@@ -233,7 +304,7 @@ describe('when the preview is off', () => {
   it('drops the answer of a request the pause overtook', async () => {
     controller!.updateSettings(base);
     let answer = (): void => undefined;
-    net.gate = new Promise<void>((r) => (answer = r));
+    net.hold = new Promise<void>((r) => (answer = r));
     typeInto(composer(), 'nos vemos en la proxima partida');
     await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
     expect(ui.state).toBe('loading');
