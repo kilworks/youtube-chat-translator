@@ -863,8 +863,10 @@ export class TranslationPipeline {
   /** Scan visible rows for one that still holds the given text (recycled-row rescue). */
   private findRowWithText(text: string): { row: Element; target: Element } | undefined {
     const rows = [...document.querySelectorAll(CHAT_PANEL_SELECTOR)].flatMap((panel) => findAllRows(panel));
+    // Every row on screen is asked, and reading one properly is what costs: a row without the first word is not it.
+    const word = text.split(' ', 1)[0]!;
     for (const row of rows) {
-      if (extractMessageText(row) === text && !row.querySelector(HANDLED_SELECTOR)) {
+      if (row.textContent?.includes(word) && extractMessageText(row) === text && !row.querySelector(HANDLED_SELECTOR)) {
         const target = pickInjectionTarget(row);
         return { row, target };
       }

@@ -171,7 +171,11 @@ export function skipOnVerdict(verdict: string | undefined, target: string, ignor
   return isSameLanguageAsTarget(verdict, target) && ignoreEnglish;
 }
 
-const EMOJI_OR_SYMBOL = /[\p{Emoji_Presentation}\p{Extended_Pictographic}\p{P}\p{S}\s]/u;
+// An emoji is often several characters: a keycap is a digit under a mark (1️⃣), and a joiner, a variation
+// selector or invisible tags hold a composed one together (🏳️‍🌈, 🕵️‍♀️, the flag of England). Those left
+// over, a line of them read as words: it went through language detection, then to the engine, on the budget.
+const EMOJI_OR_SYMBOL =
+  /[0-9]\uFE0F?\u20E3|[\p{Emoji_Presentation}\p{Extended_Pictographic}\p{P}\p{S}\s]|\u200D|\uFE0F|[\u{E0020}-\u{E007F}]/gu;
 
 /**
  * Chat "noise" that should never be translated: emoji/symbol-only, laughter spam
@@ -295,7 +299,7 @@ export function isNoise(text: string): boolean {
   if (!t) return true;
 
   // strip emoji/symbols/punct/space: if nothing meaningful remains, it's noise
-  const stripped = [...t].filter((ch) => !EMOJI_OR_SYMBOL.test(ch)).join('');
+  const stripped = t.replace(EMOJI_OR_SYMBOL, '');
   if (stripped.length === 0) return true;
 
   const lower = stripped.toLowerCase();

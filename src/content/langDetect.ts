@@ -2592,7 +2592,10 @@ function estHinglish(text: string): boolean {
   return vus.size >= 2;
 }
 
-function detectByLookup(trimmed: string): string | undefined {
+/** Asked three times for one line (`ensureLid`, the raw answer, the sure one): the tables are walked once. */
+const detectByLookup = (trimmed: string): string | undefined => memo(TABLES_MEMO, trimmed, walkTables);
+
+function walkTables(trimmed: string): string | undefined {
   // ASCII short message: probably English chat-speak
   const lower = trimmed.toLowerCase();
   if (trimmed.length < 12 && /^[a-z0-9\s!?.,'-]+$/.test(lower)) {
@@ -2815,6 +2818,7 @@ export function confidentLanguage(text: string): string | undefined {
  * It is bounded so a long stream cannot grow it.
  */
 const MEMO_MAX = 512;
+const TABLES_MEMO = new Map<string, string | undefined>();
 const LOOKUP_MEMO = new Map<string, string | undefined>();
 const DETECT_MEMO = new Map<string, string | undefined>();
 const BROWSER_MEMO = new Map<string, string | undefined>();

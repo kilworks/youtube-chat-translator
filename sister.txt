@@ -55,6 +55,7 @@ src/content/abbreviations.ts
 src/content/botCommand.test.ts
 src/content/botCommand.ts
 src/content/composeHint.test.ts
+src/content/emojiFlood.test.ts
 src/content/engineMode.combos.test.ts
 src/content/filters.test.ts
 src/content/filters.ts
@@ -244,6 +245,7 @@ src/shared/types.ts
 src/shared/uiLocaleMatch.ts
 src/shared/version.test.ts
 src/shared/version.ts
+src/test/emojiFlood.ts
 src/test/lidSetup.ts
 test/audits/audit_content_strings.py
 test/audits/audit_da.py
@@ -270,6 +272,7 @@ test/e2e/compose-kick-live.mjs
 test/e2e/compose-live.mjs
 test/e2e/compose-scenarios.mjs
 test/e2e/da-surfaces.mjs
+test/e2e/emoji-flood.mjs
 test/e2e/emote-survival.mjs
 test/e2e/feuille.mjs
 test/e2e/flag-render.mjs
