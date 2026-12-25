@@ -13,7 +13,7 @@ import { NAME_COUNT } from './glossary';
  */
 
 /** Scripts written without spaces, their punctuation included (scx), and Korean, which glues its particles on. */
-const GLUED = String.raw`\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}`;
+export const GLUED = String.raw`\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}`;
 
 /**
  * What a link is made of after its name. It stops at those scripts and at full-width

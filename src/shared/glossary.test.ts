@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyUserGlossary, ignoredGlossaryLines, isSlangOnly, protectNames, restoreNames } from './glossary';
+import { applyUserGlossary, applyWholeGlossary, ignoredGlossaryLines, isSlangOnly, protectNames, restoreNames } from './glossary';
 
 describe('isSlangOnly', () => {
   it('flags pure streaming slang', () => {
@@ -118,5 +118,13 @@ describe('glossary separators', () => {
 
   it('names the lines it ignores', () => {
     expect(ignoredGlossaryLines(['kusa->lol', 'kusa=lol', '->lol', '草→lol'])).toEqual(['kusa=lol', '->lol']);
+  });
+});
+
+describe('applyWholeGlossary', () => {
+  it('changes a kept word only for an entry naming all of it', () => {
+    expect(applyWholeGlossary('Among Us', ['among us -> AU'])).toBe('AU');
+    expect(applyWholeGlossary('Counter-Strike 2', ['strike -> grève'])).toBe('Counter-Strike 2');
+    expect(applyWholeGlossary('Bob_99', ['bob -> robert'])).toBe('Bob_99');
   });
 });

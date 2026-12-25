@@ -113,6 +113,16 @@ export function applyUserGlossary(text: string, entries: string[]): string {
   return out;
 }
 
+/** A kept name or game, changed only by an entry for the whole of it ("Among Us -> AU"), never by one for a part. */
+export function applyWholeGlossary(word: string, entries: string[]): string {
+  const key = word.toLocaleLowerCase();
+  for (const entry of entries) {
+    const parsed = parseGlossaryEntry(entry);
+    if (parsed && parsed.from.toLocaleLowerCase() === key) return parsed.to;
+  }
+  return word;
+}
+
 /**
  * Names the engines translate when they should not, each entered on a measured
  * miss: on the real bench (2026-11-04) Google gave the match platform `faceit`

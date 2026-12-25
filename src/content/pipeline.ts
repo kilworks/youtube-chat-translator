@@ -5,12 +5,13 @@ import type { SkipCounter } from '~/shared/usage';
 import { CLOUD_ANSWER_DEADLINE_MS, MAX_TEXT_LENGTH } from '~/shared/constants';
 import { rootLogger } from '~/shared/logger';
 import { send } from '~/shared/messages';
-import { applyUserGlossary, isSlangOnly, protectNames, restoreNames } from '~/shared/glossary';
+import { applyUserGlossary, applyWholeGlossary, isSlangOnly, protectNames, restoreNames } from '~/shared/glossary';
 import { asRead, lowerShouted } from '~/shared/normalize';
 import { hasBrackets, linkFree, placeholders, placeLinks, trimAroundMarks, wordsAlone } from '~/shared/links';
 import { phraseLanguage, rowLanguage } from '~/shared/transliterationGuard';
 import { createMetrics } from '~/shared/metrics';
 import { parseChatContent } from './emoteParser';
+import { KeptWords } from './keptWords';
 import { countUsage } from './usage';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
 import { saySlangLine, saySlangWords } from './chatSlang';
@@ -264,6 +265,16 @@ export class TranslationPipeline {
     this.channelLang = lang ? { slug, lang } : undefined;
   }
 
+  /** The game played on `slug`, whose name is kept as typed in its chat. */
+  setChannelGame(slug: string, game: string | undefined): void {
+    this.keptWords.setGame(slug, game);
+  }
+
+  /** Names of this chat and the game, kept as typed. */
+  private readonly keptWords = new KeptWords();
+  /** The links of a line with the words kept beside them, as it went out. */
+  private readonly keptLinks = new WeakMap<IncomingDomMessage, { links: string[]; typed: number }>();
+
   updateSettings(next: Settings): void {
     const before = this.settings;
     const read = this.effTarget;
@@ -366,7 +377,7 @@ export class TranslationPipeline {
    */
   private async prepare(
     rawText: string,
-    meta: { rowElement: Element; username: string; channel: string; isBot: boolean },
+    meta: IncomingDomMessage,
   ): Promise<Prepared | Skip> {
     // An empty reason means "skipped, but there is nothing worth telling this
     // line about": the two gates below are about the whole tab, not the message.
@@ -394,7 +405,15 @@ export class TranslationPipeline {
       this.userDedup.set(dedupKey, new WeakRef(meta.rowElement));
     }
 
-    const content = parseChatContent(rawText);
+    // Someone of this chat named without the @, or the game: kept as typed, like a link (keptWords.ts).
+    let typedLinks: number | undefined;
+    const content = parseChatContent(rawText, hasBrackets(rawText) ? undefined : (text, links) => {
+      const out = this.keptWords.keep(meta.channel, text, links);
+      if (out.links.length > links.length) typedLinks = links.length;
+      return out;
+    });
+    const kept = { text: content.linked, links: content.links };
+    this.keptWords.noteAuthor(meta.channel, meta.username);
     const parsed = content.realText;
     if (isBareCommand(parsed)) return leave(localised('skipCommand', 'it is a command for a chat bot'), 'skip_filter');
     const realText = trimForEngine(parsed);
@@ -485,8 +504,10 @@ export class TranslationPipeline {
           : saySlangWords(spellOutForLanguage(typed, hint), hint),
       );
     };
-    const linked = content.links.length > 0 && !hasBrackets(rawText) ? placeholders(engineText(trimAroundMarks(content.linked, trimForEngine))) : undefined;
+    const linked = kept.links.length > 0 && !hasBrackets(rawText) ? placeholders(engineText(trimAroundMarks(kept.text, trimForEngine))) : undefined;
     const real = linked !== undefined && linked.length <= MAX_TEXT_LENGTH ? linked : engineText(realText);
+    // Read again when the answer is shown: the names seen since must not move the marks.
+    if (real === linked && typedLinks !== undefined) this.keptLinks.set(meta, { links: kept.links, typed: typedLinks });
     return { real, detected, sure: hint, hint: sourceHintForStream(hint, realText, this.prior.family(), this.prior.cantonese()) };
   }
 
@@ -948,6 +969,8 @@ export class TranslationPipeline {
       // A retry carries the moved message on: the allowlist still has to judge its answer.
       if (this.langAwaited.delete(awaited)) this.langAwaited.add(msg);
       if (slang) this.slangIn.set(msg, slang);
+      const keptLinks = this.keptLinks.get(awaited);
+      if (keptLinks) this.keptLinks.set(msg, keptLinks);
       this.noteAsk(msg);
     }
     const { text: tt, words: said } = this.shown(msg, real, result);
@@ -1098,8 +1121,12 @@ export class TranslationPipeline {
 
   /** The answer as the reader sees it, and its words alone. The one place where names and links come back. */
   private shown(msg: IncomingDomMessage, real: string, result: RawResult): { text: string; words: string } {
-    const { links, mentions } = parseChatContent(msg.text);
-    return placeLinks(restoreNames(result.translatedText, real), msg.text, links, (t) => applyUserGlossary(t, this.settings.glossary), mentions);
+    const { links: typed, mentions } = parseChatContent(msg.text);
+    const glossary = (t: string): string => applyUserGlossary(t, this.settings.glossary);
+    const kept = this.keptLinks.get(msg);
+    // The reader's glossary wins over a kept word ("Among Us -> AU"), but only an entry for the whole word: a link stays as typed.
+    const links = kept ? kept.links.map((l, i) => (i < kept.typed ? l : applyWholeGlossary(l, this.settings.glossary))) : typed;
+    return placeLinks(restoreNames(result.translatedText, real), msg.text, links, glossary, mentions);
   }
 
   /** The line was deleted while its answer was on the way: what is kept of it still takes the translation. */
