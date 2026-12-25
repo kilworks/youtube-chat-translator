@@ -9,6 +9,7 @@ const ui = vi.hoisted(() => ({
   chip: '',
   inserted: [] as string[],
   onInsert: undefined as (() => void) | undefined,
+  mounted: true,
 }));
 const net = vi.hoisted(() => ({ asked: [] as string[], last: undefined as unknown, hold: undefined as Promise<void> | undefined, echo: false, detects: undefined as string | undefined, hints: [] as (string | undefined)[], second: undefined as (() => Promise<unknown>) | undefined, provider: 'google' }));
 
@@ -16,10 +17,13 @@ const net = vi.hoisted(() => ({ asked: [] as string[], last: undefined as unknow
 // controller decides to insert, and what.
 vi.mock('./composeUi', () => ({
   insertIntoComposer: (_el: HTMLElement, text: string) => void ui.inserted.push(text),
-  isComposePreviewMounted: () => true,
+  isComposePreviewMounted: () => ui.mounted,
   isComposePreviewVisible: () => ui.state !== 'hidden',
   isSuggestionOpen: () => false,
-  mountComposePreview: (_el: HTMLElement, _lang: string, h: { onInsert: () => void }) => void (ui.onInsert = h.onInsert),
+  mountComposePreview: (_el: HTMLElement, _lang: string, h: { onInsert: () => void }) => {
+    ui.onInsert = h.onInsert;
+    ui.mounted = true;
+  },
   readComposerText: (el: HTMLElement) => (ui.reads++, el.textContent ?? ''),
   setComposeTargetLang: () => undefined,
   setComposeThrottle: () => undefined,
@@ -77,6 +81,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   ui.state = 'hidden';
   ui.inserted = [];
+  ui.mounted = true;
   net.asked = [];
   net.hold = undefined;
   net.echo = false;
@@ -390,6 +395,264 @@ describe('a key an input method has', () => {
     expect(ui.state).toBe('ready');
     // The site blurs the box on Escape, and Ctrl+Enter sends the line as it is, untranslated.
     expect(heard).toBe(0);
+  });
+
+  // macOS binds nothing to Cmd+Enter, so Chrome never sends it a second time.
+  it.each(['오늘 방송 정말 재미있어요', 'hôm nay anh chơi hay'])('inserts once on Cmd+Enter, after the open word closed: %s', async (text) => {
+    const el = composer();
+    await previewFor(el, text);
+    expect(press(el, { key: 'Enter', metaKey: true, keyCode: 229, isComposing: true }).defaultPrevented).toBe(true);
+    expect(ui.inserted).toEqual([]);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ui.inserted).toEqual([`EN[${text}]`]);
+  });
+
+  it('leaves a Japanese word still open to its suggestions, and inserts if that press closed it', async () => {
+    const el = composer();
+    await previewFor(el, '今日は日本');
+    const word = (type: string, data: string) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { data }));
+    const held = { key: 'Enter', metaKey: true, keyCode: 229, isComposing: true };
+    word('compositionupdate', '日本');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ui.inserted).toEqual([]);
+    press(el, held);
+    word('compositionend', '日本');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ui.inserted).toEqual(['EN[今日は日本]']);
+  });
+
+  // The press reaches us before the word it closes: inserting 60 ms later still landed in an open
+  // Korean syllable, a Vietnamese tone or pinyin still in letters.
+  const word = (el: HTMLElement, type: string, data: string) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { data }));
+  const held = { key: 'Enter', metaKey: true, keyCode: 229, isComposing: true };
+  it.each([
+    ['Korean', '오늘 방송 정말 재미있어', '어'],
+    ['Vietnamese', 'hôm nay anh chơi hay', 'hay'],
+    ['pinyin in letters', '今天 nihao', 'nihao'],
+  ])('waits for a word still open in %s to close, then inserts once', async (_, text, open) => {
+    const el = composer();
+    await previewFor(el, text);
+    word(el, 'compositionupdate', open);
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(ui.inserted).toEqual([]);
+    word(el, 'compositionend', open);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ui.inserted).toEqual([`EN[${text}]`]);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(ui.inserted).toHaveLength(1);
+  });
+
+  it('gives up on a word that stays open', async () => {
+    const el = composer();
+    await previewFor(el, '今天 nihao');
+    word(el, 'compositionupdate', 'nihao');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(3_000);
+    word(el, 'compositionend', 'nihao');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ui.inserted).toEqual([]);
+  });
+
+  it('gives up when typing goes on before the word closes', async () => {
+    const el = composer();
+    await previewFor(el, '오늘 방송 정말 재미있어');
+    word(el, 'compositionupdate', '어');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(100);
+    press(el, { key: 'ㅇ', keyCode: 229, isComposing: true });
+    word(el, 'compositionend', '어');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ui.inserted).toEqual([]);
+  });
+
+  it('inserts the translation of what the word became, once it is here', async () => {
+    const el = composer();
+    await previewFor(el, '今天 nihao');
+    word(el, 'compositionupdate', 'nihao');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(100);
+    el.textContent = '今天 你好';
+    word(el, 'compositionend', '你好');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ui.inserted).toEqual(['EN[今天 你好]']);
+  });
+
+  it('gives up when a key comes before the press had time to look', async () => {
+    const el = composer();
+    await previewFor(el, '오늘 방송 정말 재미있어');
+    word(el, 'compositionupdate', '어');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(30);
+    press(el, { key: 'ㅇ', keyCode: 229, isComposing: true });
+    word(el, 'compositionend', '어');
+    word(el, 'compositionupdate', 'ㅇ');
+    await vi.advanceTimersByTimeAsync(500);
+    word(el, 'compositionend', 'ㅇ');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ui.inserted).toEqual([]);
+  });
+
+  it('pays no attention to a word written in another field', async () => {
+    const el = composer();
+    await previewFor(el, '오늘 방송 정말 재미있어');
+    const other = document.body.appendChild(document.createElement('input'));
+    word(el, 'compositionupdate', '어');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(100);
+    word(other, 'compositionupdate', '검');
+    word(other, 'compositionend', '검');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ui.inserted).toEqual([]);
+    word(el, 'compositionend', '어');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ui.inserted).toEqual(['EN[오늘 방송 정말 재미있어]']);
+  });
+
+  // The site wipes the panel and leaves the box: rebinding to the same box forgot the word still open in it.
+  it('keeps the open word when only the panel was wiped', async () => {
+    const el = composer();
+    await previewFor(el, '今日は日本');
+    word(el, 'compositionupdate', '日本');
+    ui.mounted = false;
+    document.body.append(document.createElement('i'));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(ui.mounted).toBe(true);
+    expect(ui.state).toBe('ready');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ui.inserted).toEqual([]);
+  });
+
+  it('forgets the open word of a box that was replaced', async () => {
+    word(composer(), 'compositionupdate', '日本');
+    composer().remove();
+    document.body.insertAdjacentHTML('beforeend', '<div id="composer" contenteditable="true"></div>');
+    await vi.advanceTimersByTimeAsync(600);
+    const el = composer();
+    await previewFor(el, '今日は日本');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ui.inserted).toEqual(['EN[今日は日本]']);
+  });
+
+  // Closed before the 60 ms look: the preview is of the letters, and only a translation was asked, never inserted.
+  it.each([
+    ['at once', 10],
+    ['just before the look', 59],
+  ])('inserts what the word became when it closed right after the press, %s', async (_, closes) => {
+    const el = composer();
+    await previewFor(el, '今天 nihao');
+    word(el, 'compositionupdate', 'nihao');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(closes);
+    typeInto(el, '今天 你好');
+    word(el, 'compositionend', '你好');
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(ui.inserted).toEqual(['EN[今天 你好]']);
+  });
+
+  /** A Cmd+Enter that closed pinyin into Han, whose translation is on its way until the returned call. */
+  const awaited = async (el: HTMLElement): Promise<() => Promise<void>> => {
+    await previewFor(el, '今天 nihao');
+    let answer = (): void => undefined;
+    net.hold = new Promise<void>((ok) => (answer = ok));
+    word(el, 'compositionupdate', 'nihao');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(100);
+    el.textContent = '今天 你好';
+    word(el, 'compositionend', '你好');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(net.asked.at(-1)).toBe('今天 你好');
+    expect(ui.inserted).toEqual([]);
+    return async () => {
+      answer();
+      await vi.advanceTimersByTimeAsync(10);
+    };
+  };
+
+  it('keeps waiting for the translation when Cmd+Enter is pressed again', async () => {
+    const el = composer();
+    const answer = await awaited(el);
+    expect(press(el, { key: 'Enter', metaKey: true, keyCode: 13 }).defaultPrevented).toBe(true);
+    await answer();
+    expect(ui.inserted).toEqual(['EN[今天 你好]']);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(ui.inserted).toHaveLength(1);
+  });
+
+  it('keeps the press when Cmd+Enter comes again before the first one had time to look', async () => {
+    const el = composer();
+    await previewFor(el, '今天 nihao');
+    word(el, 'compositionupdate', 'nihao');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(10);
+    typeInto(el, '今天 你好');
+    word(el, 'compositionend', '你好');
+    press(el, { key: 'Enter', metaKey: true, keyCode: 13 });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(ui.inserted).toEqual(['EN[今天 你好]']);
+  });
+
+  // The site can wipe the panel meanwhile: it comes back hidden until the answer, and Ctrl/Cmd+Enter may send the line there.
+  it('keeps waiting on a second Cmd+Enter while the panel is hidden, and keeps the key from the site', async () => {
+    const el = composer();
+    const answer = await awaited(el);
+    ui.state = 'hidden';
+    expect(press(el, { key: 'Enter', metaKey: true, keyCode: 13 }).defaultPrevented).toBe(true);
+    await answer();
+    expect(ui.inserted).toEqual(['EN[今天 你好]']);
+  });
+
+  it('still gives up on another key while the translation is on its way', async () => {
+    const el = composer();
+    const answer = await awaited(el);
+    press(el, { key: 'a', keyCode: 65 });
+    await answer();
+    expect(ui.inserted).toEqual([]);
+  });
+
+  // Inserting focuses the box: up to 3 s after the press, it took the caret back from the field just clicked.
+  it('gives up when the caret leaves the box while the translation is on its way', async () => {
+    const el = composer();
+    const other = document.body.appendChild(document.createElement('input'));
+    el.focus();
+    const answer = await awaited(el);
+    other.focus();
+    await answer();
+    expect(ui.inserted).toEqual([]);
+  });
+
+  it.each([
+    ['before the press had time to look', 10],
+    ['while the word is still open', 100],
+  ])('gives up when the caret leaves the box %s', async (_, leaves) => {
+    const el = composer();
+    const other = document.body.appendChild(document.createElement('input'));
+    el.focus();
+    await previewFor(el, '오늘 방송 정말 재미있어');
+    word(el, 'compositionupdate', '어');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(leaves);
+    // Leaving closes the word first.
+    word(el, 'compositionend', '어');
+    other.focus();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(ui.inserted).toEqual([]);
+  });
+
+  it('forgets the press once the preview was clicked: the translation is not translated in turn', async () => {
+    const el = composer();
+    await previewFor(el, '오늘 방송 정말 재미있어');
+    word(el, 'compositionupdate', '어');
+    press(el, held);
+    await vi.advanceTimersByTimeAsync(100);
+    ui.onInsert?.();
+    typeInto(el, 'nos vemos luego en el directo');
+    word(el, 'compositionend', '어');
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(ui.inserted).toEqual(['EN[오늘 방송 정말 재미있어]']);
   });
 
   // No suggestions to walk: the last word stays open until the next key, which the method gives back.

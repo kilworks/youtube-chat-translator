@@ -57,6 +57,10 @@ const metrics = createMetrics('content');
 
 /** Drafts whose translation is kept, so going back to one asks nothing. */
 const DRAFTS_MAX = 100;
+/** How long a Cmd+Enter pressed over an open word waits for it to close. A choice, not a measure. */
+const OPEN_WORD_WAIT_MS = 1_500;
+/** And for the translation of what that word became, when it closed into other letters. */
+const ANSWER_WAIT_MS = 3_000;
 
 /** How long the preview waits for its second try. */
 const SECOND_TRY_MS = 1_500;
@@ -83,6 +87,27 @@ export class ComposeController {
     return `${value}${Array.from(c.querySelectorAll<HTMLImageElement>('img[alt]'), (i) => i.alt).join(',')}`;
   }
   private readonly onKeydown = (e: KeyboardEvent): void => this.handleKeydown(e);
+  /** The word an input method is still writing, empty once it closed. */
+  private openWord = '';
+  private readonly onCompose = (e: CompositionEvent): void => {
+    // Heard on the window: a word written in the page's other fields is none of ours.
+    if (!(e.target instanceof Node) || !this.composer?.contains(e.target)) return;
+    if (e.type !== 'compositionend') return void (this.openWord = e.data ?? '');
+    this.openWord = '';
+    if (!this.insertOnClose) return;
+    this.insertOnClose = false;
+    // After the editor wrote the closed word: it handles this event after our capture listener.
+    this.armInsert(0, () => this.insertClosedWord());
+  };
+  /** The caret left the box: inserting focuses it, and would take the caret back from where the person went. */
+  private readonly onFocusOut = (e: FocusEvent): void => {
+    if (!(e.relatedTarget instanceof Node) || !this.composer?.contains(e.relatedTarget)) this.cancelInsert();
+  };
+  /** A Cmd+Enter that waits for the open word to close, inserts then, or gives up. */
+  private insertTimer: ReturnType<typeof setTimeout> | undefined;
+  private insertOnClose = false;
+  /** What the box held once the word closed into other letters (pinyin into Han): its translation is on its way. */
+  private insertFor: string | undefined;
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
   private pollTimer: ReturnType<typeof setTimeout> | undefined;
   private polling = false;
@@ -167,9 +192,48 @@ export class ComposeController {
     this.polling = false;
     this.seq.next(); // an answer on its way may be in a language left behind before the next start
     this.asking = undefined;
+    this.forgetOpenWord();
     this.detachComposer();
     unmountComposePreview();
     unmountLangChip();
+  }
+
+  private forgetOpenWord(): void {
+    this.openWord = '';
+    this.cancelInsert();
+  }
+
+  private armInsert(ms: number, then: () => void): void {
+    this.cancelInsert();
+    this.insertTimer = setTimeout(() => {
+      // Time is up for what was waiting: a press long forgotten must not insert.
+      this.cancelInsert();
+      then();
+    }, ms);
+  }
+
+  private cancelInsert(): void {
+    if (this.insertTimer) clearTimeout(this.insertTimer);
+    this.insertTimer = undefined;
+    this.insertOnClose = false;
+    this.insertFor = undefined;
+  }
+
+  private insertClosedWord(): void {
+    if (!this.composer) return;
+    const typed = readComposerText(this.composer).trim();
+    if (typed === this.lastSource) return void (isComposePreviewVisible() && this.handleInsert());
+    // The preview is of the open word: the press is for what it became, so wait for that translation.
+    this.armInsert(ANSWER_WAIT_MS, () => undefined);
+    this.insertFor = typed;
+    this.handleInsert();
+  }
+
+  /** Called once a preview is ready: the Cmd+Enter waiting on these words inserts it now. */
+  private insertIfAwaited(source: string): void {
+    if (this.insertFor !== source) return;
+    this.cancelInsert();
+    this.handleInsert();
   }
 
   updateSettings(next: Settings): void {
@@ -265,6 +329,8 @@ export class ComposeController {
   }
 
   private bindComposer(composer: HTMLElement): void {
+    // The site may wipe the panel and keep the box: a word open there is still open.
+    if (composer !== this.composer) this.forgetOpenWord();
     this.detachComposer();
     this.composer = composer;
     composer.addEventListener('input', this.onInput);
@@ -279,9 +345,12 @@ export class ComposeController {
     // a script) left the preview hidden until the next key (measured: 10 s, then up
     // 796 ms after the next keyup). `beforeinput` is fired before Slate cancels it.
     composer.addEventListener('beforeinput', this.onInput);
+    composer.addEventListener('focusout', this.onFocusOut);
     // Capture on window: Kick's own listener on the box runs before a bubbling
     // one, and blurred the box on Escape before we could stop it (measured).
     window.addEventListener('keydown', this.onKeydown, true);
+    window.addEventListener('compositionupdate', this.onCompose, true);
+    window.addEventListener('compositionend', this.onCompose, true);
     // Kick's emote picker opens on a click, with no key to wake evaluate().
     window.addEventListener('click', this.onWindowClick, true);
     mountComposePreview(composer, this.resolveTarget(), {
@@ -303,8 +372,11 @@ export class ComposeController {
     unmountLangChip();
     this.composer?.removeEventListener('input', this.onInput);
     this.composer?.removeEventListener('keyup', this.onInput);
+    this.composer?.removeEventListener('focusout', this.onFocusOut);
     this.composer?.removeEventListener('beforeinput', this.onInput);
     window.removeEventListener('keydown', this.onKeydown, true);
+    window.removeEventListener('compositionupdate', this.onCompose, true);
+    window.removeEventListener('compositionend', this.onCompose, true);
     window.removeEventListener('click', this.onWindowClick, true);
     this.composer = undefined;
   }
@@ -417,6 +489,7 @@ export class ComposeController {
         this.sessionCounted = true;
         countUsage('compose_session');
       }
+      this.insertIfAwaited(trimmed);
       return;
     }
 
@@ -514,6 +587,7 @@ export class ComposeController {
           this.sessionCounted = true;
           countUsage('compose_session');
         }
+        this.insertIfAwaited(trimmed);
       } else {
         // No valid translation for the current text (provider failed, or a guard
         // rejected it), hide rather than leave a stale result from earlier text.
@@ -545,6 +619,7 @@ export class ComposeController {
       void this.evaluate();
       return;
     }
+    this.cancelInsert(); // a click on the preview serves a press still waiting
     insertIntoComposer(this.composer, this.lastTranslation, this.settings.composeInsertMode);
     countUsage('compose_insert');
     noteComposeInserted();
@@ -564,12 +639,31 @@ export class ComposeController {
    * Tab as navigation at all times sets composeInsertKey to 'ctrl-enter'.
    */
   private handleKeydown(e: KeyboardEvent): void {
-    if (!isComposePreviewVisible()) return;
+    // The same press again, by someone who saw nothing happen yet: it must not call off the first one.
+    const again = this.insertTimer !== undefined && e.metaKey && e.key === 'Enter';
+    // Typing on means a waiting Cmd+Enter was not meant for the word that closes next.
+    if (e.key !== 'Meta') this.cancelInsert();
+    if (!isComposePreviewVisible() && !(again && this.asking !== undefined)) return;
     if (!(e.target instanceof Node) || !this.composer?.contains(e.target)) return;
     if (imeHasKey(e)) {
       // Kick blurs the box on Escape (below), YouTube was not measured: dropping a suggestion must not
       // cost the caret. Nor may the insert key reach the site, which could send the line untranslated.
       if (e.key === 'Escape' || toucheEchange(e, this.settings.composeInsertKey)) e.stopPropagation();
+      // Chrome on macOS sends a held key again only when the system binds it to an editing command, and
+      // Cmd+Enter has none: this press is the only one. An open word may close right after it, so wait for that.
+      // A Japanese or Chinese word still open then keeps its suggestions: inserting would mix with its text.
+      // A word open in letters, Hangul or a Vietnamese tone gets the translation once it closes, and
+      // never later than OPEN_WORD_WAIT_MS: a press long forgotten must not insert.
+      if (e.metaKey && e.key === 'Enter') {
+        e.preventDefault();
+        this.armInsert(60, () => {
+          // It may have closed into other letters already: the preview is then still of the open word.
+          if (!this.openWord) return void (isComposePreviewVisible() && this.insertClosedWord());
+          if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Bopomofo}]/u.test(this.openWord)) return;
+          this.armInsert(OPEN_WORD_WAIT_MS, () => undefined);
+          this.insertOnClose = true;
+        });
+      }
       return;
     }
     // Tab finishes an open completion list, not ours.
@@ -591,7 +685,8 @@ export class ComposeController {
     if (toucheEchange(e, this.settings.composeInsertKey)) {
       e.preventDefault();
       e.stopPropagation();
-      this.handleInsert();
+      if (again) this.insertClosedWord();
+      else this.handleInsert();
     } else if (e.key === 'Escape') {
       // Kick blurs the box on Escape: closing our preview must not cost the
       // user their caret (measured: focus left the composer).
