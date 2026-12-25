@@ -1270,6 +1270,34 @@ describe('the stats question under the bar', () => {
   });
 });
 
+describe('the counter when YouTube drops the bar', () => {
+  afterEach(() => {
+    unmountFloatingBar();
+    history.replaceState(null, '', '/');
+  });
+
+  it('goes on from where it was', async () => {
+    history.replaceState(null, '', '/live_chat?is_popout=1&v=kTestLive01');
+    const mount = (): void => {
+      document.body.innerHTML = '<div id="channel-chatroom"><div data-index="0"></div><div id="hote"></div></div>';
+      const handlers = { onToggle: vi.fn(), onTargetLang: vi.fn(), onOpenOptions: vi.fn(), onEnableLocal: vi.fn() };
+      mountFloatingBar(document.querySelector('#hote')!, { ...defaultSettings(), enabled: true }, handlers);
+    };
+    const count = (): HTMLElement => document.querySelector<HTMLElement>('.kt-float-count')!;
+
+    mount();
+    expect(count().style.display).toBe('none');
+    for (let i = 0; i < 5; i++) incrementFloatingCount();
+    mount();
+    expect(count().title).toBe('Translated on this page: 5');
+    expect(count().textContent).toBe('· 5');
+    expect(count().style.display).toBe('');
+    incrementFloatingCount();
+    await frame();
+    expect(count().textContent).toBe('· 6');
+  });
+});
+
 describe('a line with a deleted message kept under it', () => {
   // A translation that came late went under the kept block, and read as that of the deleted message.
   it('keeps its own waiting mark, error and translation above it', () => {
