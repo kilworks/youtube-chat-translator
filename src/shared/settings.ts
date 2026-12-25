@@ -302,7 +302,22 @@ export async function loadSettings(): Promise<Settings> {
   return full;
 }
 
-export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
+/**
+ * One write at a time. A save reads the settings, changes them and writes them all back: two at
+ * once (the options page and a chat tab, both through the worker) and the second undid the first.
+ */
+let writing: Promise<unknown> = Promise.resolve();
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const mine = writing.then(job);
+  writing = mine.catch(() => undefined);
+  return mine;
+}
+
+export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
+  return inTurn(() => writePatch(patch));
+}
+
+async function writePatch(patch: Partial<Settings>): Promise<Settings> {
   const current = await loadSettings();
   const next = SettingsSchema.parse({ ...current, ...patch });
   for (const [field, key] of LOCAL_ONLY) {
@@ -313,7 +328,11 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
 }
 
 /** Overwrite all settings with defaults (used by the "Reset" button). */
-export async function resetSettings(): Promise<Settings> {
+export function resetSettings(): Promise<Settings> {
+  return inTurn(writeDefaults);
+}
+
+async function writeDefaults(): Promise<Settings> {
   const fresh = defaultSettings();
   // A reset that left the key or the email behind would be a reset the user cannot see.
   for (const [, key] of LOCAL_ONLY) await chrome.storage.local.remove(key);

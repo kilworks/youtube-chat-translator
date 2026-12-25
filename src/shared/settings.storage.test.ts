@@ -325,3 +325,26 @@ describe('restrictStorageAccess', () => {
     warn.mockRestore();
   });
 });
+
+describe('two saves at once', () => {
+  // The options page and a chat tab write through the same worker: each save read the settings
+  // before the other had written, and the last one put the first change back.
+  it('keeps both changes', async () => {
+    await Promise.all([saveSettings({ targetLang: 'fr' }), saveSettings({ showOriginal: false })]);
+    expect(await loadSettings()).toMatchObject({ targetLang: 'fr', showOriginal: false });
+  });
+
+  it('does not let one refused save block the next', async () => {
+    env.fail.syncSet = true;
+    const refused = saveSettings({ targetLang: 'fr' });
+    await expect(refused).rejects.toThrow('sync write failed');
+    env.fail.syncSet = false;
+    await saveSettings({ showOriginal: false });
+    expect(await loadSettings()).toMatchObject({ targetLang: 'auto', showOriginal: false });
+  });
+
+  it('a reset asked after a save is what stays', async () => {
+    await Promise.all([saveSettings({ targetLang: 'fr' }), resetSettings()]);
+    expect((await loadSettings()).targetLang).toBe('auto');
+  });
+});
