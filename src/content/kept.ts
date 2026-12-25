@@ -20,6 +20,7 @@
  * Only lines read while the option was on are remembered: a line deleted
  * before it was read, or before the page was opened, has nothing to show.
  */
+import { setChatWords } from './bidi';
 import { msg } from './msg';
 
 export const KEPT_CLASS = 'kt-kept';
@@ -256,11 +257,11 @@ function clear(target: Element, kind: Kind): void {
   for (const child of Array.from(target.children)) if (child.getAttribute(KEPT_ATTR) === kind) child.remove();
 }
 
-function part(className: string, text: string, dir = false): HTMLElement {
+function part(className: string, text: string, words = false): HTMLElement {
   const el = document.createElement('span');
   el.className = className;
-  if (dir) el.dir = 'auto';
-  el.textContent = text;
+  if (words) setChatWords(el, text);
+  else el.textContent = text;
   return el;
 }
 

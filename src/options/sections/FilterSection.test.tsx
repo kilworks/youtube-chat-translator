@@ -302,3 +302,9 @@ describe('a pasted address', () => {
     expect(allowed).toBe(key === 'whitelistChannels');
   });
 });
+
+describe('skipping my own language', () => {
+  it('says what turning it off does not change', () => {
+    expect(mount().textContent).toContain('When off, lines clearly in your language are still skipped.');
+  });
+});

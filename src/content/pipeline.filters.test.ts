@@ -61,6 +61,22 @@ beforeEach(() => {
   answer('es');
 });
 
+// The options page says so under the switch.
+describe('"Skip messages already in target language", off', () => {
+  it('still leaves a line clearly in the language read, and shows the answer for a doubtful one', async () => {
+    const p = new TranslationPipeline(settings({ targetLang: 'ja', ignoreEnglish: false }));
+    await p.onDomMessage(line('これはテストメッセージです'));
+    expect(asked()).toBe(0);
+    answer('ja');
+    for (const ignoreEnglish of [false, true]) {
+      vi.mocked(inject).mockClear();
+      await new TranslationPipeline(settings({ targetLang: 'ja', ignoreEnglish })).onDomMessage(line('arigatou gozaimashita minna'));
+      await flush();
+      expect(vi.mocked(inject).mock.calls.length, String(ignoreEnglish)).toBe(ignoreEnglish ? 0 : 1);
+    }
+  });
+});
+
 describe('hiding the messages of blocked users', () => {
   const off = settings({ blacklistUsers: ['eve'] });
   const on = { ...off, hideBlockedUsers: true };

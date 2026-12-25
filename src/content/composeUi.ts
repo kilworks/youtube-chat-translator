@@ -7,6 +7,7 @@
  * state transitions keep the previous text on screen until the next one is ready,
  * so the panel never flashes empty while a request is in flight.
  */
+import { setWordsWithHandles } from './handle';
 import { getLang } from '~/shared/languages';
 import { flagEl } from '~/shared/flags';
 import { computePanelGeom, emotesEnNoms } from './composeLogic';
@@ -250,7 +251,7 @@ export function updateComposePreview(state: ComposeUiState): void {
       return;
     case 'ready':
       // Emotes read as their name, not as the [emote:n:name] markup.
-      textEl.textContent = emotesEnNoms(state.text);
+      setWordsWithHandles(textEl, emotesEnNoms(state.text));
       if (panel.dataset.state === 'hidden') noteHintShown();
       panel.dataset.state = 'ready';
       ui.reposition();

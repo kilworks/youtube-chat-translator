@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import type { ComponentProps } from 'preact';
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import type { CloudProviderId, Settings } from '~/shared/settings';
 import { send } from '~/shared/messages';
 import type { ProviderStatus } from '~/shared/types';
-import { useT } from '~/shared/i18nContext';
+import type { TFunc } from '~/shared/i18n';
+import { I18nProvider, useT } from '~/shared/i18nContext';
 import { Check } from '../components/Check';
 import { EngineCard } from './EngineCard';
 
@@ -80,6 +82,28 @@ function DeeplQuota({ apiKey, plan }: { apiKey: string; plan: Settings['deeplPla
         <div class="h-full rounded-full bg-kick-primary" style={{ width: `${Math.min(100, pct)}%` }} />
       </div>
     </div>
+  );
+}
+
+/**
+ * The engine card, shared with the sister extensions. Under their on-device only, what you type and the
+ * lines you translate again still go to the cloud. Here the worker sends nothing (background/index.ts),
+ * and the card has to say so.
+ */
+function OwnEngineCard(props: ComponentProps<typeof EngineCard>) {
+  const t = useT();
+  const own = useMemo<TFunc>(
+    () => (key) => {
+      if (key === 'On-device only (incoming chat)') return t('On-device only (nothing sent online)');
+      if (key.startsWith('What you type, the lines you translate again')) return t('On-device only sends nothing online: the compose preview is off.');
+      return t(key);
+    },
+    [t],
+  );
+  return (
+    <I18nProvider value={own}>
+      <EngineCard {...props} />
+    </I18nProvider>
   );
 }
 
@@ -173,7 +197,7 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
 
   return (
     <>
-      <EngineCard settings={settings} onPatch={onPatch} />
+      <OwnEngineCard settings={settings} onPatch={onPatch} />
 
       <section class="kt-card">
         <h2 class="kt-section mb-3">{t('Cloud engines')}</h2>
@@ -328,7 +352,7 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
             // The switch's own hint, as on the on-device switch: a sibling
             // paragraph sat as close to the Plan select above as to this.
             hint={t(
-              'DeepL is used only for European languages, where it is best. Other languages (Japanese, Arabic, Hindi...) use the free engines first, so your DeepL allowance lasts longer.',
+              'What counts is the language you translate into. Into most European languages, DeepL keeps its place in the order above. Into any other (Japanese, Arabic, Hindi...), the free engines go first, so your DeepL allowance lasts longer.',
             )}
             reverse
           />

@@ -74,6 +74,7 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
           checked={settings.ignoreEnglish}
           onChange={(v) => onPatch({ ignoreEnglish: v })}
           label={t('Skip messages already in target language')}
+          hint={t('When off, lines clearly in your language are still skipped. Only the doubtful ones may be translated.')}
         />
         <ToggleRow
           checked={settings.ignoreBots}
@@ -446,14 +447,16 @@ function ToggleRow({
   checked,
   onChange,
   label,
+  hint,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: string;
+  hint?: string;
 }) {
   return (
     <div class="kt-setting">
-      <Check checked={checked} onChange={onChange} label={label} reverse />
+      <Check checked={checked} onChange={onChange} label={label} hint={hint} reverse />
     </div>
   );
 }

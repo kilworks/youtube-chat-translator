@@ -171,17 +171,25 @@ export function EngineCard({ settings, onPatch }: Props) {
         >
           <option value="local-first">{t('On-device first, cloud if needed')}</option>
           <option value="cloud-first">{t('Cloud first, on-device if needed (recommended)')}</option>
-          <option value="local-only">{t('On-device only (nothing sent online)')}</option>
+          <option value="local-only">{t('On-device only (incoming chat)')}</option>
         </select>
         <p class="text-xs text-kick-muted">
           {!present
-            ? t('This browser cannot translate on your computer, so the cloud engines translate everything.')
+            ? settings.engineMode === 'local-only'
+              ? t('This browser cannot translate on your computer: with this strategy, incoming chat is not translated.')
+              : t('This browser cannot translate on your computer, so the cloud engines translate everything.')
             : !settings.localEnabled
               ? t('On-device is off, so the cloud engines translate everything.')
               : t(
                   'On-device translates on your computer: free, fast, private, no daily limit. Each language is a one-time download: pick it below, or "Local" in the chat.',
                 )}
         </p>
+        {/* The writing preview, the retry button and the second try on a line handed back ask the cloud in every mode. */}
+        {settings.engineMode === 'local-only' && (
+          <p class="text-xs text-kick-muted">
+            {t('What you type, the lines you translate again, and a few lines your device hands back untranslated still go to the cloud engines.')}
+          </p>
+        )}
       </div>
 
       {present && (

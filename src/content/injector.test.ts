@@ -35,6 +35,14 @@ afterEach(() => {
 });
 
 describe('injector artifacts', () => {
+  it('sets the name a reply starts with apart from an Arabic or Hebrew translation', () => {
+    for (const style of ['below', 'inline', 'replace'] as const) {
+      const target = document.createElement('div');
+      inject(target, result('@viewer_23 שלום לכולם'), settingsWith(style));
+      expect(target.querySelector('[dir=auto] > bdi')?.textContent, style).toBe('@viewer_23');
+    }
+  });
+
   it('draws no badge when the source language is unknown', () => {
     const target = document.createElement('div');
     inject(target, { ...result('hola'), detectedLang: 'auto' }, { ...settingsWith('below'), showSourceBadge: true });

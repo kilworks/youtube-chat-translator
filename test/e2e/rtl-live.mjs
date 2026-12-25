@@ -138,6 +138,52 @@ for (const dir of ['ltr', 'rtl']) {
     report.push({ dir, style, ...measured });
   }
 }
+
+/**
+ * A reply translated INTO Arabic or Hebrew: a Latin "@name", then right to left words. The line reads
+ * from the right, so the name is the rightmost thing on it, with its "@" still on its own left.
+ */
+const REPLIES = ['@viewer_23 مرحبا كيف حالك!', '@viewer_23 שלום לכולם!'];
+const replies = [];
+for (const style of STYLES) {
+  const page = await browser.newPage({ viewport: { width: 400, height: 200 }, deviceScaleFactor: 2 });
+  await page.setContent(PAGE('ltr'));
+  replies.push(
+    ...(await page.evaluate(
+      ({ lines, style }) =>
+        lines.map((translatedText) => {
+          const row = document.createElement('div');
+          row.className = 'row';
+          document.querySelector('.chat').appendChild(row);
+          window.Injector.inject(
+            row,
+            { messageId: 'reply', translatedText, detectedLang: 'en', provider: 'deepl', cached: false },
+            { displayStyle: style, showOriginal: true, showSourceBadge: false, showProviderBadge: false },
+          );
+          const words = row.querySelector('[dir=auto]');
+          // Where the character at `at` of the whole text is drawn, whatever elements hold it.
+          const x = (at) => {
+            const walk = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+              if (at < n.length) {
+                const range = document.createRange();
+                range.setStart(n, at);
+                range.setEnd(n, at + 1);
+                return range.getBoundingClientRect().left;
+              }
+              at -= n.length;
+            }
+            return NaN;
+          };
+          const name = translatedText.indexOf(' ');
+          return { style, translatedText, at: x(0), nameEnd: x(name - 1), first: x(name + 1), bang: x(translatedText.length - 1) };
+        }),
+      { lines: REPLIES, style },
+    )),
+  );
+  await page.screenshot({ path: path.join(HERE, `rtl-reply-${style}.png`) });
+  await page.close();
+}
 await browser.close();
 
 for (const r of report) {
@@ -174,6 +220,11 @@ for (const r of report) {
     failures.push(`${r.dir}/${r.style}: filet a ${r.bordDebut} au debut et ${r.bordFin} a la fin`);
   }
 }
+for (const r of replies) {
+  if (!(r.bang < r.first && r.first < r.at && r.at < r.nameEnd)) {
+    failures.push(`${r.style}: "${r.translatedText}" hors de l'ordre de lecture (! ${r.bang}, mot ${r.first}, @ ${r.at}, fin du nom ${r.nameEnd})`);
+  }
+}
 
 if (failures.length) {
   console.error();
@@ -182,4 +233,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log();
-console.log('rtl-live: OK - toutes les aretes sont logiques, le filet suit le sens de lecture.');
+console.log('rtl-live: OK - toutes les aretes sont logiques, le filet suit le sens de lecture, le @nom reste au debut.');

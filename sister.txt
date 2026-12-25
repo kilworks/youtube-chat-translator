@@ -52,6 +52,8 @@ src/background/translator/mymemory.ts
 src/background/translator/types.ts
 src/content/abbreviations.test.ts
 src/content/abbreviations.ts
+src/content/bidi.test.ts
+src/content/bidi.ts
 src/content/botCommand.test.ts
 src/content/botCommand.ts
 src/content/composeHint.test.ts

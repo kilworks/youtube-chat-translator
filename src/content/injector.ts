@@ -1,3 +1,4 @@
+import { setWordsWithHandles } from './handle';
 import injectCss from './inject.css?inline';
 import type { TranslationResult } from '~/shared/types';
 import type { Settings } from '~/shared/settings';
@@ -396,10 +397,8 @@ function withBadges(text: string, flag: string, provider: string, detectedLang?:
     }
     frag.appendChild(f);
   }
-  // dir="auto" so RTL translations (Arabic/Hebrew/Persian) render correctly.
   const t = document.createElement('span');
-  t.dir = 'auto';
-  t.textContent = text;
+  setWordsWithHandles(t, text);
   frag.appendChild(t);
   if (provider) {
     const p = document.createElement('span');

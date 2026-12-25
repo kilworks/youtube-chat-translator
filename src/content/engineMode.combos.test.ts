@@ -139,3 +139,31 @@ describe('engineMode x localEnabled, no on-device model (Firefox)', () => {
     expect(o.skipped).toBe(expSkipped);
   });
 });
+
+// The options page names these two exceptions under "on-device only".
+describe('on-device only, a line translated a second time', () => {
+  it('asks the cloud engines when the reader presses retry', async () => {
+    await run('local-only', true, 'allOk');
+    const again = vi.mocked(inject).mock.calls[0]?.[3];
+    again?.();
+    await flush();
+    expect(trace).toEqual(['local', 'cloud']);
+  });
+
+  it('asks them too for a stretched line the model hands back unchanged', async () => {
+    trace.length = 0;
+    local.present = () => true;
+    local.translate = async (...args: unknown[]) => {
+      trace.push('local');
+      return String(args[2]);
+    };
+    sendMock.mockImplementation(async (m: { type: string }) => (m.type === 'translate' ? (trace.push('cloud'), ok) : undefined));
+    const stretched = 'これはテストですwwwwwwww';
+    const m = domMsg();
+    m.injectionTarget.textContent = stretched;
+    const p = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, engineMode: 'local-only' });
+    await p.onDomMessage({ ...m, text: stretched });
+    await flush();
+    expect(trace).toEqual(['local', 'cloud']);
+  });
+});

@@ -25,6 +25,18 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+describe('a mention in the preview', () => {
+  it('is set apart from the Arabic or Hebrew words after it', () => {
+    const box = document.body.appendChild(document.createElement('textarea'));
+    mountComposePreview(box, 'ar', { onInsert: () => undefined });
+    updateComposePreview({ kind: 'ready', text: '@viewer_23 مرحبا', provider: 'google' });
+    const words = document.querySelector('.kt-compose-text');
+    expect(words?.querySelector('bdi')?.textContent).toBe('@viewer_23');
+    expect(words?.textContent).toBe('@viewer_23 مرحبا');
+    unmountComposePreview();
+  });
+});
+
 describe('readComposerText', () => {
   it('reads a textarea value', () => {
     const el = document.createElement('textarea');

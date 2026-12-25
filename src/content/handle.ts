@@ -34,3 +34,25 @@ export const HANDLE_SOURCE = `(?:${body('[\\p{sc=Latin}\\p{N}_]', PART_AFTER_LAT
 const inside = (start: string, part: string): string => `${start}(?:${part}|${SEPARATOR}(?=${part}))*`;
 
 export const HANDLE_PREFIX_SOURCE = `(?:${inside('[\\p{sc=Latin}\\p{N}_]', PART_AFTER_LATIN)}|${inside('(?![\\p{sc=Latin}\\p{N}])\\p{L}', PART_ANY)})?`;
+
+/** A mention to set apart. Not the "@" of an address, inside it or before it ("youtube.com/@name", "@site.com/x"). */
+const MENTION = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_./])@${HANDLE_SOURCE}(?![\\p{L}\\p{M}\\p{N}_/]|${SEPARATOR}[\\p{L}\\p{N}])`, 'gu');
+
+/**
+ * Write chat words into `el` with each mention in a `<bdi>`, so that a Latin name does not turn an
+ * Arabic or Hebrew sentence left to right. As setChatWords of bidi.ts, whose names stop at "-" and ".":
+ * "@user-a1b2c3", as YouTube names a viewer who picked no handle, was cut in two and drawn end first.
+ */
+export function setWordsWithHandles(el: HTMLElement, text: string): void {
+  el.dir = 'auto';
+  el.textContent = '';
+  let from = 0;
+  for (const m of text.matchAll(MENTION)) {
+    if (m.index > from) el.append(text.slice(from, m.index));
+    const name = document.createElement('bdi');
+    name.textContent = m[0];
+    el.append(name);
+    from = m.index + m[0].length;
+  }
+  if (from < text.length) el.append(text.slice(from));
+}

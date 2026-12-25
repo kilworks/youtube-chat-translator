@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HANDLE_SOURCE } from './handle';
+import { HANDLE_SOURCE, setWordsWithHandles } from './handle';
 
 /** The handle read after the first `@` of a line, or undefined. */
 const handleIn = (line: string): string | undefined => new RegExp(`@(${HANDLE_SOURCE})`, 'u').exec(line)?.[1];
@@ -60,5 +60,33 @@ describe('handle rule', () => {
     expect(handleIn('@علی\u200Cرضا سلام')).toBe('علی\u200Cرضا');
     expect(handleIn('@क्\u200Dष ok')).toBe('क्\u200Dष');
     expect(handleIn('@bob\u200C ok')).toBe('bob');
+  });
+});
+
+describe('chat words around a handle', () => {
+  const drawn = (text: string): HTMLElement => {
+    const el = document.createElement('span');
+    setWordsWithHandles(el, text);
+    return el;
+  };
+  const names = (text: string): string[] => Array.from(drawn(text).querySelectorAll('bdi'), (b) => b.textContent ?? '');
+
+  it('sets each whole handle apart, so the words alone give the direction', () => {
+    expect(drawn('@user-a1b2c3 مرحبا كيف حالك').dir).toBe('auto');
+    expect(names('@user-a1b2c3 مرحبا كيف حالك')).toEqual(['@user-a1b2c3']);
+    expect(names('مرحبا @el.toro، كيف حالك (@viewer_23)')).toEqual(['@el.toro', '@viewer_23']);
+    expect(names('@하늘별 שלום @name.')).toEqual(['@하늘별', '@name']);
+  });
+
+  it('leaves an address in one piece, in or after it an at sign', () => {
+    for (const text of ['شاهد https://www.youtube.com/@some-name الآن', 'مرحبا @mysite.com/drop', 'someone@example.com שלום', '@ 5pm']) {
+      expect(names(text)).toEqual([]);
+    }
+  });
+
+  it('keeps the text itself unchanged', () => {
+    for (const text of ['@user-a1b2c3 שלום לכולם!', 'مرحبا @el.toro، كيف حالك', '@user-a1b2c3', 'no name here', '']) {
+      expect(drawn(text).textContent).toBe(text);
+    }
   });
 });
