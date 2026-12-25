@@ -383,3 +383,36 @@ describe('keeping deleted messages', () => {
     expect(patches).toContainEqual({ keepDeleted: true });
   });
 });
+// Browser sync takes 120 writes a minute. A slider that saved at every step of a drag spent
+// them in a few back and forth moves, and the settings were then refused.
+describe('dragging a slider', () => {
+  it('shows every step in the preview and saves once, on release', () => {
+    const onPatch = vi.fn();
+    const root = mount({}, onPatch);
+    const slider = root.querySelector<HTMLInputElement>('input[type="range"]')!;
+    const drag = (v: string) =>
+      void act(() => {
+        slider.value = v;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    for (const v of ['1.05', '1.1', '1.2']) drag(v);
+    expect(slider.getAttribute('aria-valuetext')).toBe('120%');
+    expect(document.documentElement.style.cssText).toContain('1.2');
+    expect(onPatch).not.toHaveBeenCalled();
+    void act(() => void slider.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(onPatch.mock.calls).toEqual([[{ translatedFontScale: 1.2 }]]);
+  });
+
+  it('goes back to the saved value when the save is refused', async () => {
+    const root = mount({}, () => undefined);
+    const slider = root.querySelector<HTMLInputElement>('input[type="range"]')!;
+    await act(async () => {
+      slider.value = '1.2';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(slider.getAttribute('aria-valuetext')).toBe('120%');
+    await act(async () => void slider.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(slider.getAttribute('aria-valuetext')).toBe('100%');
+    expect(slider.value).toBe('1');
+  });
+});

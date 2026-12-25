@@ -122,9 +122,10 @@ export function App() {
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(undefined), 1500);
     } else if (res.type === 'error') {
-      // All settings are one chrome.storage.sync item, capped at 8192 bytes.
+      // All settings are one chrome.storage.sync item, capped at 8192 bytes. The browser also
+      // refuses too many writes a minute, with "quota" in its message too: no list is to blame then.
       setSaveError(
-        /quota/i.test(res.payload.message)
+        /quota/i.test(res.payload.message) && !/WRITE_OPERATIONS/.test(res.payload.message)
           ? t('Not saved: your lists are too long for browser sync. Shorten the blocked words, the glossary or the user lists.')
           : t('Not saved.'),
       );
