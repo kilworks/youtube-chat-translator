@@ -346,10 +346,14 @@ export class ComposeController {
     // empty box then resolves to 'skip-empty' and the panel hides.
     composer.addEventListener('keyup', this.onInput);
     // Twitch's Slate cancels `beforeinput` and writes the DOM itself, so no `input`
-    // follows, and text that arrives without a key (a paste from the menu, dictation,
-    // a script) left the preview hidden until the next key (measured: 10 s, then up
-    // 796 ms after the next keyup). `beforeinput` is fired before Slate cancels it.
+    // follows, and text that arrives without a key (dictation, a script) left the
+    // preview hidden until the next key (measured: 10 s, then up 796 ms after the
+    // next keyup). `beforeinput` is fired before Slate cancels it.
     composer.addEventListener('beforeinput', this.onInput);
+    // Text pasted or cut with the mouse menu: no key, and an editor that cancels the event sends
+    // neither `input` nor `beforeinput` (measured on Lexical and Slate, not on YouTube's box).
+    composer.addEventListener('paste', this.onInput);
+    composer.addEventListener('cut', this.onInput);
     composer.addEventListener('focusout', this.onFocusOut);
     // Capture on window: Kick's own listener on the box runs before a bubbling
     // one, and blurred the box on Escape before we could stop it (measured).
@@ -379,6 +383,8 @@ export class ComposeController {
     this.composer?.removeEventListener('keyup', this.onInput);
     this.composer?.removeEventListener('focusout', this.onFocusOut);
     this.composer?.removeEventListener('beforeinput', this.onInput);
+    this.composer?.removeEventListener('paste', this.onInput);
+    this.composer?.removeEventListener('cut', this.onInput);
     window.removeEventListener('keydown', this.onKeydown, true);
     window.removeEventListener('compositionupdate', this.onCompose, true);
     window.removeEventListener('compositionend', this.onCompose, true);

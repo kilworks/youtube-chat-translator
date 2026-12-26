@@ -90,7 +90,10 @@ text to your clipboard and open Discord. The extension sends nothing: you see
 the text, and you decide whether to paste it. A line report holds the message,
 its translation, both languages, the engine and the extension version, with
 mentions and links removed. A rule finds them, and part of an unusual name can
-stay: read the text before you paste it. A bug form holds your version, browser,
+stay. **A name written without its `@` is not removed**, in the line, in its
+translation or in what you type under "What it should say": nothing tells it
+apart from an ordinary word. Read the text, and take out any name left in it,
+before you post it. A bug form holds your version, browser,
 engine, reading language and display style. What you post there is public.
 
 ## What we store locally

@@ -753,6 +753,26 @@ describe('an input method composing', () => {
   });
 });
 
+describe('the mouse menu', () => {
+  it('previews a text pasted without a key', async () => {
+    const el = composer();
+    el.dispatchEvent(new Event('paste'));
+    el.textContent = 'que tal va la partida amigos';
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    expect(ui.state).toBe('ready');
+    expect(net.asked).toEqual(['que tal va la partida amigos']);
+  });
+
+  it('takes the preview down once the text is cut', async () => {
+    const el = composer();
+    await previewFor(el, 'nos vemos luego en el directo');
+    el.dispatchEvent(new Event('cut'));
+    el.textContent = '';
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    expect(ui.state).toBe('hidden');
+  });
+});
+
 describe('the ends of what was typed', () => {
   // The caches of the chat read "hola", "hola!" and "hola 😂" as one line. Reading the chat that costs
   // nothing, but here the answer replaces the words in the box: the emoji added last was lost on Tab.

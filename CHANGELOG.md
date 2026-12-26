@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An @mention of a handle with a dash, a dot, an accent or letters of another script (Japanese, Hindi, Persian and so on) is read whole: it no longer sends the end of the handle to be translated, and a reply you write keeps it intact. A full stop right after the handle stays outside it, and so do words written right after a Latin handle in Japanese, Chinese, Korean or Thai ("@viewer1ありがとう" translates "ありがとう").
 - A message removed by a moderator loses its translation too. YouTube hides the words and keeps the line, so the
   translation stayed readable under the notice.
+- The writing preview follows a text you paste or cut with the mouse menu, without waiting for a key.
 - The writing preview no longer translates the name of a channel's emoji, or of one of YouTube's own, as if you had typed it: the emoji stays in your message and only your words are replaced.
 - An emoji between two words no longer glues them into one ("hola😮amigo" was read "holaamigo"), which the translation could not make sense of.
 - A line whose translation was still on its way when you changed the reading language no longer comes back in the old language.
