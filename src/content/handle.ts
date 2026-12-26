@@ -82,8 +82,8 @@ const SIGN = '[^\\p{L}\\p{M}\\p{N}_]';
 const APART = new RegExp(`^(?:${SIGN}|[${NO_SPACE_SCRIPTS}])`, 'u');
 const SIGNS_AT_END = new RegExp(`(?:${SIGN}\\p{M}*)+$`, 'u');
 
-/** The characters of a call after its "@", as two of them compare: an engine may change a capital or a middle dot. */
-const letters = (call: string): string[] => [...call.slice(1)].map((c) => (c === '・' ? '·' : c.toLowerCase()));
+/** A call as two of them compare, without its "@": an engine may change a capital or a middle dot. */
+const plain = (call: string): string => call.slice(1).toLowerCase().replaceAll('・', '·');
 
 /**
  * A line and its translation as the public report may show them. The rule all three sites share cuts a name of the
@@ -92,21 +92,23 @@ const letters = (call: string): string[] => [...call.slice(1)].map((c) => (c ===
  */
 export function withoutHandles(original: string, translated: string): { original: string; translated: string } {
   if (!original.match(NAME)?.some((call) => CUT.test(call))) return { original, translated };
-  const known = (original.match(CALL) ?? []).map(letters);
+  const known = (original.match(CALL) ?? []).map(plain);
   // A name is the same in both lines, the words glued on after it are not: what a call shares with one of the line goes
   // out, the rest is the translation and stays. The words may start alike too: they start at the sign before them, or
-  // where a Latin handle meets a script without spaces. Not a rest that goes on in the middle of a word.
+  // where a Latin handle meets a script without spaces. Not a rest that goes on in the middle of a word, nor one where
+  // the line still has a piece of the name.
   const words = (call: string): string => {
-    const here = letters(call);
+    const here = plain(call);
     const latin = LATIN_GLUED.exec(call.slice(1))?.[0].length ?? here.length;
-    const same = known.map((there) => {
+    const ends = known.map((there) => {
       let n = 0;
       while (n < here.length && here[n] === there[n]) n++;
-      return n < here.length && n < there.length ? Math.min(n, latin) : n;
+      return n < here.length && n < there.length ? here.slice(0, Math.min(n, latin)).replace(SIGNS_AT_END, '').length : n;
     });
-    const name = [...call.slice(1)].slice(0, Math.max(...same)).join('').replace(SIGNS_AT_END, '');
-    const rest = call.slice(1 + name.length);
-    return name && APART.test(rest) ? rest : '';
+    const end = Math.max(...ends);
+    const sure = end > 0 && known.some((there, i) => ends[i] === end && !/[.·-]/.test(there.slice(end)));
+    const rest = call.slice(1 + end);
+    return sure && APART.test(rest) ? rest : '';
   };
   return { original: original.replace(NAME, NAME_OUT), translated: translated.replace(NAME, (call) => NAME_OUT + words(call)) };
 }
