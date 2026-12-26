@@ -60,11 +60,13 @@ export function setWordsWithHandles(el: HTMLElement, text: string): void {
 const NAME_OUT = '\uE002';
 /** What that file takes out as a link, an "@" before it included: "bob@site.com", "@site.com/x". */
 const SITE = '(?:[\\p{sc=Latin}\\p{sc=Cyrillic}\\p{sc=Greek}\\p{N}_-]+\\.)+[a-z]{2,}(?![a-z0-9])';
+/** A separator that a name may go on after. Not the first of two dots: "@bob...hello" calls "bob". */
+const STEP = `(?!\\.\\.)${SEPARATOR}`;
 /** The "@" of a name, not of such an address. "@first.last-one" goes on after what looks like a site: a name. */
-const GOES_ON = `(?:[.・·-]+|(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
+const GOES_ON = `(?:(?:${STEP})+|(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
 const CALL = `(?:(?<=[\\w.+-])[@＠](?!${SITE})|(?<![\\w.+-])[@＠](?!${SITE}(?!${GOES_ON})))`;
-/** All that may be a name after its "@", words glued on included: the letters are those that file counts in a name. */
-const CALLED = new RegExp(`${CALL}[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-]*[\\p{L}\\p{M}\\p{N}_]`, 'giu');
+/** All that may be a name after its "@", words glued on included, up to a sign that no handle has ("@bob~hello"). */
+const CALLED = new RegExp(`${CALL}(?:${PART_ANY}|${STEP})*[\\p{L}\\p{M}\\p{N}_]`, 'giu');
 const LATIN_NAME = new RegExp(`^${LATIN_HANDLE}`, 'u');
 const UNSPACED = new RegExp(`^[${NO_SPACE_SCRIPTS}]`, 'u');
 
@@ -75,7 +77,7 @@ const UNSPACED = new RegExp(`^[${NO_SPACE_SCRIPTS}]`, 'u');
  */
 export function withoutHandles(original: string, translated: string): { original: string; translated: string } {
   const names = (original.match(CALLED) ?? []).map((called) => called.slice(1)).sort((a, b) => b.length - a.length);
-  if (!names.some((name) => /[.・·-]/.test(name))) return { original, translated };
+  if (!names.some((name) => /[.·-]/.test(name))) return { original, translated };
   // Words glued on after a name, as Japanese does, are the translation: they stay. Where the name ends, the line
   // itself says, or else the script: nobody can tell "@viewer1たなか" from a name and a word.
   const words = (after: string): string => {

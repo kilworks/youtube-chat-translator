@@ -1365,6 +1365,7 @@ describe('the report of a line that names someone', () => {
     // One that is nothing but a site name goes out as the link it may be, and the words glued on after it stay.
     expect(report('@first.last hola', 'salut @first.last.', '')).toEqual(['[link] hola', 'salut [link].', '']);
     expect(report('see @my-site.comを見て @some-one', 'see @my-site.com @some-one', '').slice(0, 2)).toEqual(['see [link]を見て @user', 'see [link] @user']);
+    expect(report('@my-site.com...hello @some-one', '@my-site.com・を見て @some-one', '').slice(0, 2)).toEqual(['[link]...hello @user', '[link]・を見て @user']);
   });
 
   it('is not fooled by a name that starts another', () => {
@@ -1381,6 +1382,11 @@ describe('the report of a line that names someone', () => {
     // The engine may write a wide at sign as the plain one.
     expect(report('＠some_たろう @some-one', '@some_たろうさん @some-one', '').slice(0, 2)).toEqual(['@user @user', '@userさん @user']);
     expect(report('thanks @viewer1', '@viewer1さんに感謝', '@viewer1さん感謝')).toEqual(['thanks @user', '@userさんに感謝', '@userさん感謝']);
+  });
+
+  it('ends a name at a sign that no handle has', () => {
+    for (const sign of ['...', '・', '~', '★', '+', '|', '^^', '\u200F'])
+      expect(report(`@some-one${sign}hello you`, `@some-one${sign}bonjour toi`, '').slice(0, 2)).toEqual([`@user${sign}hello you`, `@user${sign}bonjour toi`]);
   });
 
   it('still takes an address out whole', () => {
