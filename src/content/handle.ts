@@ -70,13 +70,17 @@ const CALL = new RegExp(AT + CALLED, 'giu');
 /** "@first.last-one" goes on after what looks like a site: a name. */
 const GOES_ON = `(?:(?:${NO_DOTS}${SEPARATOR})+|・?(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
 const NAME = new RegExp(`${AT}(?!${SITE}(?!${GOES_ON}))${CALLED}`, 'giu');
+/** A Latin handle with words of a script without spaces right after it. */
+const LATIN_GLUED = new RegExp(`^${LATIN_HANDLE}(?=[${NO_SPACE_SCRIPTS}])`, 'u');
 /**
  * A call which that file would cut at a sign inside the name. After a Latin handle, a sign that no handle has starts a
  * word: "@viewer1★thanks" is for that file. In another script it may be the name of a channel ("@하늘★별").
  */
 const CUT = /[\u200D\u200C.・·-]|^.[^\p{sc=Latin}\p{N}_].*[^\p{L}\p{M}\p{N}_]/su;
+const SIGN = '[^\\p{L}\\p{M}\\p{N}_]';
 /** How words start that are glued on after a name: by a sign, or in a script without spaces. */
-const APART = new RegExp(`^(?:[^\\p{L}\\p{M}\\p{N}_]|[${NO_SPACE_SCRIPTS}])`, 'u');
+const APART = new RegExp(`^(?:${SIGN}|[${NO_SPACE_SCRIPTS}])`, 'u');
+const SIGNS_AT_END = new RegExp(`(?:${SIGN}\\p{M}*)+$`, 'u');
 
 /** The characters of a call after its "@", as two of them compare: an engine may change a capital or a middle dot. */
 const letters = (call: string): string[] => [...call.slice(1)].map((c) => (c === '・' ? '·' : c.toLowerCase()));
@@ -87,16 +91,22 @@ const letters = (call: string): string[] => [...call.slice(1)].map((c) => (c ===
  * With such a name in the line, all of them go out here: "@some", left in, would cut "@some-one" again.
  */
 export function withoutHandles(original: string, translated: string): { original: string; translated: string } {
-  const calls = original.match(CALL) ?? [];
-  if (!calls.some((call) => CUT.test(call))) return { original, translated };
-  const known = calls.map(letters);
+  if (!original.match(NAME)?.some((call) => CUT.test(call))) return { original, translated };
+  const known = (original.match(CALL) ?? []).map(letters);
   // A name is the same in both lines, the words glued on after it are not: what a call shares with one of the line goes
-  // out, the rest is the translation and stays. Not a rest that goes on in the middle of a word.
+  // out, the rest is the translation and stays. The words may start alike too: they start at the sign before them, or
+  // where a Latin handle meets a script without spaces. Not a rest that goes on in the middle of a word.
   const words = (call: string): string => {
     const here = letters(call);
-    const same = Math.max(...known.map((there) => here.findIndex((c, i) => c !== there[i])).map((n) => (n < 0 ? here.length : n)));
-    const rest = [...call.slice(1)].slice(same).join('');
-    return same > 0 && APART.test(rest) ? rest : '';
+    const latin = LATIN_GLUED.exec(call.slice(1))?.[0].length ?? here.length;
+    const same = known.map((there) => {
+      let n = 0;
+      while (n < here.length && here[n] === there[n]) n++;
+      return n < here.length && n < there.length ? Math.min(n, latin) : n;
+    });
+    const name = [...call.slice(1)].slice(0, Math.max(...same)).join('').replace(SIGNS_AT_END, '');
+    const rest = call.slice(1 + name.length);
+    return name && APART.test(rest) ? rest : '';
   };
   return { original: original.replace(NAME, NAME_OUT), translated: translated.replace(NAME, (call) => NAME_OUT + words(call)) };
 }

@@ -1393,6 +1393,9 @@ describe('the report of a line that names someone', () => {
     // Not where it holds another name that starts the same.
     expect(report('@some @some-oneさん', '@some-oneに感謝 @some', '').slice(0, 2)).toEqual(['@user @user', '@userに感謝 @user']);
     expect(report('@하늘 @하늘★별님', '@하늘★별さん @하늘さん', '').slice(0, 2)).toEqual(['@user @user', '@userさん @userさん']);
+    // Not a word cut in two where both lines start alike, nor one behind the same sign in both.
+    expect(report('@some-one感謝します', '@some-one感谢你', '').slice(0, 2)).toEqual(['@user', '@user感谢你']);
+    expect(report('@하늘~사랑해 @some-one-hello', '@하늘~love you @some-one-bonjour', '').slice(0, 2)).toEqual(['@user @user', '@user~love you @user-bonjour']);
     // An emoji right after a name is no part of it.
     expect(report('@하늘❤️ love you', '@하늘さん大好き', '@하늘さん愛してる')).toEqual(['@user love you', '@userさん大好き', '@userさん愛してる']);
   });
@@ -1402,8 +1405,9 @@ describe('the report of a line that names someone', () => {
       expect(report(`${name} hi`, `${name} salut`, '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
       expect(report(`${name} @some-one hi`, `${name} @some-one salut`, '').slice(0, 2)).toEqual(['@user @user hi', '@user @user salut']);
     }
-    // No handle holds a star: after a Latin one it starts a word.
-    expect(report('@viewer1★ありがとう', '@viewer1★thank you', '@viewer1★thanks').slice(1)).toEqual(['@user★thank you', '@user★thanks']);
+    // No handle holds a star: after a Latin one it starts a word. Such a line, or one with a site, is for the shared rule.
+    expect(report('@viewer1★ありがとう', '@viewer1★thank you', '@viewer1さん感謝').slice(1)).toEqual(['@user★thank you', '@userさん感謝']);
+    expect(report('@viewer1 see @my-site.com', '@viewer1 voir @my-site.com', '@viewer1さん感謝').slice(1)).toEqual(['@user voir [link]', '@userさん感謝']);
     expect(report('thanks @some·one', '@some・one、感謝', '').slice(0, 2)).toEqual(['thanks @user', '@user、感謝']);
   });
 
