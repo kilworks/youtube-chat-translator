@@ -23,11 +23,25 @@ export const GLUED = String.raw`\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{sc
 const IN_LINK = String.raw`[^\s<>"'${GLUED}\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]`;
 
 /**
- * After https:// or www. the address goes on to the space once it is in its path
+ * A path after https:// or www.: words in any script, up to the wide punctuation of a Chinese or Japanese
+ * sentence. `https://b23.tv/abc，太好笑了兄弟们` ran to the next space, and the sentence was never translated.
+ *
+ * In doubt the address stays whole, because its end may hold what must not reach an engine (`token=abc`): that
+ * punctuation ends it only before any `?` or `#`, and when nothing up to the next space, or the next https, is a sign
+ * of an address (`/ ? & = #`). Wide brackets in pairs stay, as in the title `C（言語）`.
+ */
+const WIDE_STOP = '，。、！？；：…～「」『』【】《》〈〉';
+const TO_SPACE = String.raw`[^\s<>"']`;
+/** Bounded: a pasted wall of commas would look to its end from each one. No chat takes a message that long. */
+const ADDRESS_GOES_ON = String.raw`(?=(?:(?!https?://)\S){0,2000}?[/?&=#])`;
+const PATH = String.raw`(?:[^\s<>"'?#${WIDE_STOP}（）]|（[^\s<>"'/?#${WIDE_STOP}（）]*）|[${WIDE_STOP}（）]${ADDRESS_GOES_ON})*(?:[?#]${TO_SPACE}*)?`;
+
+/**
+ * After https:// or www. the address goes on to the space, or to that punctuation, once it is in its path
  * (`https://ja.wikipedia.org/wiki/C言語`): cut there, its end went to an engine as words. So does a
  * name in such a script (`https://日本語.jp`, `https://例え.中国`); a plain name stops where one begins.
  */
-const FULL_LINK = String.raw`\b(?:https?://|www\.)(?:(?:[a-z0-9-]+\.|[${GLUED}0-9-]+\.)*(?:(?![/?#])${IN_LINK})+(?:[/?#][^\s<>"']*)?|[^\s<>"']+)`;
+const FULL_LINK = String.raw`\b(?:https?://|www\.)(?:(?:[a-z0-9-]+\.|[${GLUED}0-9-]+\.)*(?:(?![/?#])${IN_LINK})+(?:(?=[/?#]|[${WIDE_STOP}（）]${ADDRESS_GOES_ON})${PATH})?|${TO_SPACE}${PATH})`;
 
 /** A mail address, whole: its domain alone was taken for a link, and "jean@" stayed a word. */
 const EMAIL = String.raw`\b[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9_%+-])?@(?:[a-z0-9-]+\.)+[a-z]{2,}\b`;

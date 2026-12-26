@@ -225,6 +225,9 @@ describe('maskProtected / unmaskProtected', () => {
     const { tokens } = maskProtected("regarde https://example.com/wiki/Don't_Panic, puis (https://example.com/a_(b)).");
     expect(tokens).toEqual(["https://example.com/wiki/Don't_Panic", 'https://example.com/a_(b)']);
   });
+  it.each(["www.example.com/wiki/Don't_Panic", 'www.example.com/wiki/けいおん！の曲'])('keeps %s to the space, as with https', (link) => {
+    expect(maskProtected(`regarde ${link} les amis`).tokens).toEqual([link]);
+  });
   it('leaves the question mark of an Arabic sentence to the engine', () => {
     const { masked, tokens } = maskProtected('هل رأيت discord.gg/abc؟');
     expect(tokens).toEqual(['discord.gg/abc']);
