@@ -36,27 +36,62 @@ const WIDE_STOP = '，。、！？；：…～「」『』【】《》〈〉';
 const TO_SPACE = String.raw`[^\s<>"']`;
 /** Bounded: a pasted wall of commas would look to its end from each one. No chat takes a message that long. */
 const ADDRESS_GOES_ON = String.raw`(?=(?:(?!\bhttps?://${TO_SPACE})\S){0,2000}?(?:[/?&=#]|%(?:2[36F]|3[DF])))`;
+/** A part of a name, accents included: "página.com.br" was cut after its "á". */
+const PART = String.raw`[\p{Script=Latin}\p{M}0-9-]`;
+const START = String.raw`(?<![\p{Script=Latin}\p{M}\p{N}_])`;
+/** Endings that count only before a path. Not any letters: "amigos/as" and "and.or/maybe" are words. */
+const PATH_ONLY = 'com|net|org|info|biz|tv|gg|io|be|ly|me|co|cc|app|dev|xyz|link|live|stream|online|site|store|shop|club|page|blog|news|wiki|space|website|pro|tech|cloud|chat|moe|art|bet|de|es|it|at|ca|ch|eu|fi|us|ai|sh|to|gl|im|ws|fm|pt|se|pl|br|ar|cl|pe|ie|au|nz|za|id|my|sg|th|tw|hk|il|ae|sa|eg|ma|lt|lv|ee|si|hr|rs|bg|by|kz|fr|uk|ru|jp|kr|cn|nl|ua|mx|tr|gr|cz|sk|ro|hu|dk|vn|ph';
+
+/** Where another link starts, that LINK_RE finds by itself: what the search for the rest of an address must not run into. Nor into Kick's markup of an emote. */
+const FULL_STARTS = String.raw`\bhttps?://${TO_SPACE}|\bwww\.[a-z0-9]|\[emote:`;
+const LINK_STARTS = String.raw`(?:${FULL_STARTS}|${START}(?<!@[\w.-]*)(?:${PART}{2,}(?:\.${PART}+){0,4}\.(?:com|gg|tv|net|org|io|be|ly|me|pl|br|bet|xyz|app|link|fr|uk|ru|jp|kr|cn|nl|ua|mx|tr|gr|cz|sk|ro|hu|dk|vn|ph)\b|x\.com\b|(?:${PART}+\.){1,4}(?:${PATH_ONLY})/))`;
+/** The characters up to a sign of an address, then the sign. Bounded as above. */
+const upTo = (char: string, sign: string, stop = LINK_STARTS): string => String.raw`(?:(?!${stop})${char}){0,2000}?${sign}`;
+/** A sign with an address behind it: the "?" of "你看了吗?" and the "/" of "见到了/笑了" or "24/7" are the sentence's. */
+const SIGN = String.raw`(?:(?:[?&=#]|(?<!\d)/|/(?!\d))(?=[\w%-])|%(?:2[36F]|3[DF]))`;
+/** `?token=`: no sentence holds one. */
+const KEY = String.raw`(?:[?&#]|%(?:3F|26|23))[\w.%-]{1,64}?(?:=|%3D)`;
+
+/** What leads to a key and its value, up to the next link. */
+const KEY_AHEAD = upTo(String.raw`[^\s<>]`, KEY);
+
+/**
+ * A quote or an apostrophe closes a quotation, or belongs to the address (`/Don't_Panic`, `/a'b?token=abc`). It is the
+ * address's before a plain letter or a digit, or when a sign of an address follows before the space. The one that was
+ * opened right before the address closes it (`"https://x.com/a"太好笑了，a/b`), unless a key and its value follow.
+ */
+const CLOSING = String.raw`(?:(?<=(?<![\p{L}\p{N}])"[^\s"']*)"|(?<=(?<![\p{L}\p{N}])'[^\s"']*)')`;
+const QUOTE_BEFORE_WORD = String.raw`(?!${CLOSING})["'](?!${FULL_STARTS})(?=[a-z\d%_-])`;
+const QUOTE_BEFORE_SIGN = String.raw`["'](?:(?<!${CLOSING})(?=${upTo(String.raw`[^\s<>]`, SIGN, FULL_STARTS)})|(?=${KEY_AHEAD}))`;
+const QUOTE_IN = `(?:${QUOTE_BEFORE_WORD}|${QUOTE_BEFORE_SIGN})`;
+
 /** Where a query or an anchor begins, also written with its code. */
 const QUERY = '(?:[?#]|%(?:3F|23))';
-const PATH = String.raw`(?:(?!${QUERY})[^\s<>"'${WIDE_STOP}（）]|（(?:(?!/|${QUERY})[^\s<>"'${WIDE_STOP}（）])*）|[${WIDE_STOP}（）]${ADDRESS_GOES_ON})*(?:${QUERY}${TO_SPACE}*)?`;
+const PATH = String.raw`(?:(?!${QUERY})[^\s<>"'${WIDE_STOP}（）]|（(?:(?!/|${QUERY})[^\s<>"'${WIDE_STOP}（）])*）|[${WIDE_STOP}（）]${ADDRESS_GOES_ON}|${QUOTE_IN})*(?:${QUERY}(?:${TO_SPACE}|${QUOTE_IN})*)?`;
 
 /**
  * After https:// or www. the address goes on to the space, or to that punctuation, once it is in its path
  * (`https://ja.wikipedia.org/wiki/C言語`): cut there, its end went to an engine as words. So does a
  * name in such a script (`https://日本語.jp`, `https://例え.中国`); a plain name stops where one begins.
  */
-const FULL_LINK = String.raw`\b(?:https?://|www\.)(?:(?:[a-z0-9-]+\.|[${GLUED}0-9-]+\.)*(?:(?![/?#])${IN_LINK})+(?:(?=[/?#]|[${WIDE_STOP}（）]${ADDRESS_GOES_ON})${PATH})?|${TO_SPACE}${PATH})`;
+const FULL_LINK = String.raw`\b(?:https?://|www\.)(?:(?:[a-z0-9-]+\.|[${GLUED}0-9-]+\.)*(?:(?![/?#])${IN_LINK})+(?:(?=[/?#]|[${WIDE_STOP}（）]${ADDRESS_GOES_ON}|${QUOTE_BEFORE_SIGN})${PATH})?|(?:${TO_SPACE}|${QUOTE_BEFORE_SIGN})${PATH})`;
 
 /** A mail address, whole: its domain alone was taken for a link, and "jean@" stayed a word. */
 const EMAIL = String.raw`\b[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9_%+-])?@(?:[a-z0-9-]+\.)+[a-z]{2,}\b`;
 
-/** A part of a name, accents included: "página.com.br" was cut after its "á". */
-const PART = String.raw`[\p{Script=Latin}\p{M}0-9-]`;
-const START = String.raw`(?<![\p{Script=Latin}\p{M}\p{N}_])`;
+/**
+ * The path of an address without https. A sentence is glued to one more often than to a full address, and must stay
+ * translated: a script written without spaces, or wide punctuation, ends it, unless what follows can only be more of it,
+ * plain letters up to a sign (`，b/c`) or a key and its value (`，看?token=abc`). What is read up to that sign goes with it.
+ */
+const WIDE_SIGN = String.raw`[\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65${WIDE_STOP}]`;
+const PLAIN = String.raw`[^\s<>${GLUED}]`;
+const IN_PATH = String.raw`(?:${IN_LINK}|${QUOTE_BEFORE_WORD}|(?!${CLOSING})(?:["']|${WIDE_SIGN})${upTo(PLAIN, SIGN)}|(?=["'${GLUED}]|${WIDE_SIGN})${KEY_AHEAD})`;
+
 /** What may follow the ending: a port, a path, a query or an anchor. A lone "?" or ":" is the sentence's. */
-const TAIL = String.raw`(?:(?::\d{2,5}(?!\d))?(?:(?:/|\?[\w.%-]+=|#(?=[\w-]))${IN_LINK}*)?)`;
-/** Endings that count only before a path. Not any letters: "amigos/as" and "and.or/maybe" are words. */
-const PATH_ONLY = 'com|net|org|info|biz|tv|gg|io|be|ly|me|co|cc|app|dev|xyz|link|live|stream|online|site|store|shop|club|page|blog|news|wiki|space|website|pro|tech|cloud|chat|moe|art|bet|de|es|it|at|ca|ch|eu|fi|us|ai|sh|to|gl|im|ws|fm|pt|se|pl|br|ar|cl|pe|ie|au|nz|za|id|my|sg|th|tw|hk|il|ae|sa|eg|ma|lt|lv|ee|si|hr|rs|bg|by|kz|fr|uk|ru|jp|kr|cn|nl|ua|mx|tr|gr|cz|sk|ro|hu|dk|vn|ph';
+const TAIL = String.raw`(?:(?::\d{2,5}(?!\d))?(?:(?:/|\?[\w.%-]+=|#(?=[\w-])|(?=["'‘’“”]|${WIDE_SIGN})${KEY_AHEAD})${IN_PATH}*)?)`;
+/** For an ending that counts only before a path. */
+const WITH_PATH = String.raw`(?=/(?:${IN_LINK}|[^\s<>]{0,2000}?${KEY}))`;
 
 /**
  * Bare domains too (`www.nordtvs.com`, `Eldorado.gg`, `discord.gg/xyz`): measured on
@@ -73,6 +108,8 @@ const PATH_ONLY = 'com|net|org|info|biz|tv|gg|io|be|ly|me|co|cc|app|dev|xyz|link
  * as `limonde.fr`: "crazy.fr" with no space then keeps its "fr" as typed.
  *
  * A match may end with the punctuation of the sentence: read it through trimLink.
+ *
+ * Known to go out still, left on purpose: `，token:abc` (a ":" would hold back plain Chinese sentences), a site's name glued to such a script (`https://example看/x?token=abc`), `seehttps://…` with no address before it, `ftp://`, an address coded twice (`%253F`), one with a `<`, a `？token=` typed wide, what follows a mail address, wide punctuation inside a value without https (`x.com/a?token=ab，cd`), and on Kick the second of two glued addresses with an emote between.
  */
 export const LINK_RE = new RegExp(
   [
@@ -80,15 +117,18 @@ export const LINK_RE = new RegExp(
     FULL_LINK,
     // A site typed as a name, with its at sign: "@stream.tv" left ".tv" in the sentence. Few endings: "@bob.it was" is a name and a word.
     String.raw`(?<![\w.@+%-])@${PART}{2,}\.(?:com|gg|tv|net|org)(?![\w/-]|\.\w)`,
-    // Behind an at sign otherwise, only with a path: "@name.tv" alone is someone's name.
-    String.raw`(?<=@)(?:${PART}+\.){1,4}(?:${PATH_ONLY})/${IN_LINK}+`,
-    String.raw`(?<!@[\w.-]*)${START}(?:${[
-      String.raw`(?:${PART}+\.){1,4}${PART}{2,}\.(?:(?:com|tv|net|org|pl|br|xyz|app)\b${TAIL}|(?:gg|io|be|ly|me|link)/${IN_LINK}+)`,
-      String.raw`${PART}{2,}\.(?:com|gg|tv|net|org|io|be|ly|me|pl|br|bet|xyz|app|link)\b${TAIL}`,
-      String.raw`${PART}{2,}(?:\.${PART}{2,}){0,3}\.(?:fr|uk|ru|jp|kr|cn|nl|ua|mx|tr|gr|cz|sk|ro|hu|dk|vn|ph)\b${TAIL}`,
-      String.raw`${PART}+(?:\.${PART}+){0,3}\.(?:${PATH_ONLY})/${IN_LINK}+`,
-      String.raw`x\.com\b${TAIL}`,
-    ].join('|')})`,
+    // One path for all of them, at the end: spelled out behind each, it made reading a line three times slower.
+    String.raw`(?:${[
+      // Behind an at sign otherwise, only with a path: "@name.tv" alone is someone's name.
+      String.raw`(?<=@)(?:${PART}+\.){1,4}(?:${PATH_ONLY})${WITH_PATH}`,
+      String.raw`(?<!@[\w.-]*)${START}(?:${[
+        String.raw`(?:${PART}+\.){1,4}${PART}{2,}\.(?:com|tv|net|org|pl|br|xyz|app|(?:gg|io|be|ly|me|link)${WITH_PATH})`,
+        String.raw`${PART}{2,}\.(?:com|gg|tv|net|org|io|be|ly|me|pl|br|bet|xyz|app|link)`,
+        String.raw`${PART}{2,}(?:\.${PART}{2,}){0,3}\.(?:fr|uk|ru|jp|kr|cn|nl|ua|mx|tr|gr|cz|sk|ro|hu|dk|vn|ph)`,
+        String.raw`${PART}+(?:\.${PART}+){0,3}\.(?:${PATH_ONLY})${WITH_PATH}`,
+        String.raw`x\.com`,
+      ].join('|')})`,
+    ].join('|')})\b${TAIL}`,
   ].join('|'),
   'giu',
 );

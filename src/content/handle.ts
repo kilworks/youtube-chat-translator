@@ -1,3 +1,5 @@
+import { GLUED, LINK_RE } from '~/shared/links';
+
 /**
  * The one rule for a handle after `@`, shared by the chat's mentions (emoteParser) and by the
  * composer's mask (composeLogic). A source string, not a RegExp, so each caller puts its own
@@ -33,6 +35,32 @@ export const HANDLE_SOURCE = `(?:${LATIN_HANDLE}|${body('(?![\\p{sc=Latin}\\p{N}
  * To be read before it, with the flags `iu`.
  */
 export const CHANNEL_LINK_SOURCE = `(?<![\\p{sc=Latin}\\p{M}\\p{N}_.-])(?:m\\.)?youtube\\.com/@${HANDLE_SOURCE}(?:[/?#][\\w./?=&%#-]*)?`;
+
+const CHANNEL_START = /^(?:m\.)?youtube\.com\/@/i;
+const LINK_HERE = new RegExp(LINK_RE.source, 'iuy');
+/** Where the rule for channels may stop too early: at a quote, a coded sign, wide punctuation, a script without spaces. */
+const MORE_OF_IT = new RegExp(String.raw`^["'‘’“”%…\u3001-\u303F\uFF01-\uFF65${GLUED}]`, 'u');
+const NEXT_LINK = /\bhttps?:\/\/|\bwww\.|(?:\bm\.)?youtube\.com\/@[\p{L}\p{N}_]|\[emote:/iu;
+
+/**
+ * The links `re` finds, which reads CHANNEL_LINK_SOURCE before LINK_RE. On a channel's address the rule for links goes on
+ * where the other stopped, up to the next link: it cuts a name in a script without spaces, but keeps
+ * `youtube.com/@name'b?token=abc` whole, whose end went to an engine.
+ */
+export function* linksWithChannels(text: string, re: RegExp): Generator<{ index: number; link: string }> {
+  const all = new RegExp(re);
+  for (let m = all.exec(text); m; m = all.exec(text)) {
+    let link = m[0];
+    if (CHANNEL_START.test(link) && MORE_OF_IT.test(text.slice(m.index + link.length, m.index + link.length + 2))) {
+      LINK_HERE.lastIndex = m.index;
+      const more = (LINK_HERE.exec(text)?.[0] ?? '').slice(link.length);
+      const next = more.search(NEXT_LINK);
+      link += next < 0 ? more : more.slice(0, next).replace(/["'‘’“”]+$/u, '');
+      all.lastIndex = m.index + link.length;
+    }
+    yield { index: m.index, link };
+  }
+}
 
 /** A mention to set apart. Not the "@" of an address, inside it or before it ("youtube.com/@name", "@site.com/x"). */
 const MENTION = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_./])@${HANDLE_SOURCE}(?![\\p{L}\\p{M}\\p{N}_/]|${SEPARATOR}[\\p{L}\\p{N}])`, 'gu');

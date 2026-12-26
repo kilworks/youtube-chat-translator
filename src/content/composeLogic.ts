@@ -11,7 +11,7 @@ import { isSlangOnly, protectNames, restoreNames } from '~/shared/glossary';
 import { hasBrackets, LINK_RE, linkMark, placeholders, placeLinks, trimLink, withoutMarks, wordsAlone } from '~/shared/links';
 import { lowerShoutedEnds } from '~/shared/normalize';
 import { EMOTE_NAME_RE } from './emoteParser';
-import { CHANNEL_LINK_SOURCE, HANDLE_SOURCE } from './handle';
+import { CHANNEL_LINK_SOURCE, HANDLE_SOURCE, linksWithChannels } from './handle';
 
 /** Wait this long after the last keystroke before translating the settled text. */
 export const COMPOSE_DEBOUNCE_MS = 320;
@@ -34,9 +34,17 @@ export type ComposeAction =
 
 // Links and @handles the translator must leave untouched in YOUR outgoing message. A link typed
 // without https or www. is one where the chat reads one (LINK_RE). With either, it runs to the next
-// space: the chat's rule ends "https://example.com/wiki/Don't_Panic" at the apostrophe.
-// Not a Japanese laugh, "草www...今日も最高".
-const TYPED_LINK_RE = new RegExp(String.raw`(?:https?://|\bwww\.(?=[\p{L}\p{N}]))\S+|${CHANNEL_LINK_SOURCE}|${LINK_RE.source}`, 'giu');
+// space: the chat's rule ends "https://example.com/a，太好笑了" at the wide comma.
+// A Japanese laugh typed "www..." keeps itself alone: what follows it is read as if it stood by itself.
+const TYPED_LINK_RE = new RegExp(
+  [
+    String.raw`(?:https?://|\bwww\.(?=[\p{L}\p{N}]))\S+`,
+    String.raw`\bwww(?=\.+(?:https?://|[^\s/?#=]{0,200}?@|(?!\p{Script=Latin})[^\x00-\x7F]))`,
+    CHANNEL_LINK_SOURCE,
+    LINK_RE.source,
+  ].join('|'),
+  'giu',
+);
 // A name is read by the chat's own rule (handle.ts) and does not start inside a word, as there
 // (emoteParser.ts MENTION_RE): "amig@s" is one word. Unless a space was forgotten: before what can be
 // nothing else ("gracias@some_user", "hola@たなか太郎"), or behind another name. "hola@bob" may be either,
@@ -70,9 +78,9 @@ function markKept(text: string): { marked: string; kept: string[] } {
   const mark = (typed: string): string => markOf(typed, kept);
   let marked = '';
   let from = 0;
-  for (const m of text.matchAll(TYPED_LINK_RE)) {
+  for (const m of linksWithChannels(text, TYPED_LINK_RE)) {
     // An emote picked right behind a link is no part of it.
-    const link = trimLink(m[0].replace(/\[emote:.*/, ''));
+    const link = trimLink(m.link.replace(/\[emote:.*/, ''));
     marked += text.slice(from, m.index).replace(NAME_RE, mark) + mark(link);
     from = m.index + link.length;
   }
