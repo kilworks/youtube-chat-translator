@@ -65,7 +65,7 @@ const GOES_ON = `(?:[.・·-]+|(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
 const CALL = `(?:(?<=[\\w.+-])[@＠](?!${SITE})|(?<![\\w.+-])[@＠](?!${SITE}(?!${GOES_ON})))`;
 /** All that may be a name after its "@", words glued on included: the letters are those that file counts in a name. */
 const CALLED = new RegExp(`${CALL}[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-]*[\\p{L}\\p{M}\\p{N}_]`, 'giu');
-const LATIN_NAME = new RegExp(`^[@＠]${LATIN_HANDLE}`, 'u');
+const LATIN_NAME = new RegExp(`^${LATIN_HANDLE}`, 'u');
 const UNSPACED = new RegExp(`^[${NO_SPACE_SCRIPTS}]`, 'u');
 
 /**
@@ -74,15 +74,15 @@ const UNSPACED = new RegExp(`^[${NO_SPACE_SCRIPTS}]`, 'u');
  * With such a name in the line, all of them go out here: "@some", left in, would cut "@some-one" again.
  */
 export function withoutHandles(original: string, translated: string): { original: string; translated: string } {
-  const names = (original.match(CALLED) ?? []).sort((a, b) => b.length - a.length);
+  const names = (original.match(CALLED) ?? []).map((called) => called.slice(1)).sort((a, b) => b.length - a.length);
   if (!names.some((name) => /[.・·-]/.test(name))) return { original, translated };
   // Words glued on after a name, as Japanese does, are the translation: they stay. Where the name ends, the line
   // itself says, or else the script: nobody can tell "@viewer1たなか" from a name and a word.
-  const words = (called: string): string => {
-    if (names.some((name) => name.startsWith(called))) return '';
-    const name = names.find((n) => called.startsWith(n)) ?? LATIN_NAME.exec(called)?.[0] ?? called;
-    const rest = called.slice(name.length);
+  const words = (after: string): string => {
+    if (names.some((name) => name.startsWith(after))) return '';
+    const name = names.find((n) => after.startsWith(n)) ?? LATIN_NAME.exec(after)?.[0] ?? after;
+    const rest = after.slice(name.length);
     return UNSPACED.test(rest) ? rest : '';
   };
-  return { original: original.replace(CALLED, NAME_OUT), translated: translated.replace(CALLED, (called) => NAME_OUT + words(called)) };
+  return { original: original.replace(CALLED, NAME_OUT), translated: translated.replace(CALLED, (called) => NAME_OUT + words(called.slice(1))) };
 }

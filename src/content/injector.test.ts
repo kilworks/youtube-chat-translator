@@ -1378,6 +1378,8 @@ describe('the report of a line that names someone', () => {
     // Where such a name ends, the line itself says.
     expect(report('thanks @some_たろう @some-one', '@some_たろうさん @some-oneさんに感謝', '').slice(0, 2)).toEqual(['thanks @user @user', '@userさん @userさんに感謝']);
     expect(report('@some_たろうさん @some-one', '@some_たろう @some-one', '').slice(0, 2)).toEqual(['@user @user', '@user @user']);
+    // The engine may write a wide at sign as the plain one.
+    expect(report('＠some_たろう @some-one', '@some_たろうさん @some-one', '').slice(0, 2)).toEqual(['@user @user', '@userさん @user']);
     expect(report('thanks @viewer1', '@viewer1さんに感謝', '@viewer1さん感謝')).toEqual(['thanks @user', '@userさんに感謝', '@userさん感謝']);
   });
 
