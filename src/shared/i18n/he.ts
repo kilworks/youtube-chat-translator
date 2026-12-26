@@ -281,4 +281,9 @@ export const he: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "הודעות בשפות האלה נשארות כמו שהן. כל השאר מתורגם.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "תופס גם f1sh ו-fiiish. כוכבית בסוף תופסת כל מילה שמתחילה אותו דבר: viewbot*",
   "characters used": "תווים שנוצלו",
+  "Help out": "לעזור לנו",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "כל כפתור מעתיק טופס ופותח את Discord. שום דבר לא נשלח עד שמדביקים אותו שם בפוסט.",
+  "Report a bug": "דיווח על באג",
+  "Correct the interface text": "תיקון הטקסטים של הממשק",
+  "The browser refused the copy. Select the text and copy it yourself.": "הדפדפן סירב להעתיק. סמנו את הטקסט והעתיקו אותו בעצמכם.",
 };

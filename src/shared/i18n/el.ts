@@ -281,4 +281,9 @@ export const el: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Τα μηνύματα σε αυτές τις γλώσσες μένουν ως έχουν. Όλα τα άλλα μεταφράζονται.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Πιάνει και τα f1sh και fiiish. Ένας αστερίσκος στο τέλος πιάνει κάθε λέξη που αρχίζει το ίδιο: viewbot*",
   "characters used": "χαρακτήρες που χρησιμοποιήθηκαν",
+  "Help out": "Βοήθησε κι εσύ",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Κάθε κουμπί αντιγράφει μια φόρμα και ανοίγει το Discord. Τίποτα δεν στέλνεται μέχρι να την επικολλήσεις εκεί σε δημοσίευση.",
+  "Report a bug": "Αναφορά σφάλματος",
+  "Correct the interface text": "Διόρθωση των κειμένων της διεπαφής",
+  "The browser refused the copy. Select the text and copy it yourself.": "Ο browser αρνήθηκε την αντιγραφή. Επίλεξε το κείμενο και αντίγραψέ το μόνος σου.",
 };

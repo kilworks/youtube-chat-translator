@@ -281,4 +281,9 @@ export const fa: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "پیام‌های این زبان‌ها همان‌طور که هستند می‌مانند. بقیه ترجمه می‌شوند.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh و fiiish را هم می‌گیرد. ستاره در انتها هر کلمه‌ای را که همان‌طور شروع شود می‌گیرد: viewbot*",
   "characters used": "نویسه‌های مصرف‌شده",
+  "Help out": "کمک کن",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "هر دکمه یک فرم را کپی و Discord را باز می‌کند. تا وقتی آن را آنجا در پستی نچسبانی، چیزی ارسال نمی‌شود.",
+  "Report a bug": "گزارش اشکال",
+  "Correct the interface text": "اصلاح متن‌های رابط کاربری",
+  "The browser refused the copy. Select the text and copy it yourself.": "مرورگر اجازهٔ کپی نداد. متن را انتخاب کن و خودت کپی کن.",
 };

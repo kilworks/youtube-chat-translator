@@ -307,4 +307,9 @@ export const zh_tw: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "這些語言的訊息保持原樣，其餘全部翻譯。",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh 和 fiiish 也算在內。在結尾加上星號，開頭相同的字詞全部算在內：viewbot*",
   "characters used": "已用字元",
+  "Help out": "幫個忙",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "每個按鈕都會複製一份表單並開啟 Discord。在你貼到貼文之前，不會送出任何內容。",
+  "Report a bug": "回報錯誤",
+  "Correct the interface text": "修正介面文字",
+  "The browser refused the copy. Select the text and copy it yourself.": "瀏覽器拒絕複製。請選取文字自行複製。",
 };

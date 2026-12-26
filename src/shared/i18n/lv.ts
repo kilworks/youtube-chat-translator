@@ -281,4 +281,9 @@ export const lv: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Ziņas šajās valodās paliek, kā ir. Viss pārējais tiek tulkots.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Atrod arī f1sh un fiiish. Zvaigznīte beigās atrod visus vārdus ar tādu pašu sākumu: viewbot*",
   "characters used": "izmantotās rakstzīmes",
+  "Help out": "Palīdzi",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Katra poga nokopē veidlapu un atver Discord. Nekas netiek nosūtīts, līdz tu to tur ielīmē ierakstā.",
+  "Report a bug": "Ziņot par kļūdu",
+  "Correct the interface text": "Labot saskarnes tekstus",
+  "The browser refused the copy. Select the text and copy it yourself.": "Pārlūks neļāva kopēt. Atlasi tekstu un nokopē to pats.",
 };

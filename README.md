@@ -53,6 +53,8 @@ is copied instead, ready for Ctrl+V. The settings also say it was not tested.
   toolbar popup
 - **Keep messages deleted by a moderator** (off by default, in Display): the line stays readable, marked "Deleted", with
   its words and their translation
+- **Report a wrong translation**: point at the line and press the flag. The extension copies a report, with `@mentions` and
+  links taken out, and opens Discord, where you paste it. It sends nothing itself
 - **Chrome, Brave, Edge and Firefox**
 
 | Chat, translated as it scrolls | The toolbar popup |
@@ -158,7 +160,8 @@ Click the gear on the chat bar, or right-click the extension icon and choose Opt
   holds your DeepL key, your MyMemory email or your Lingva server)
 - **Activity**: messages translated, cache hits, every language seen in chat, and why each of the last 50 lines was
   translated or left alone
-- **About**: this copy's version and how a message becomes a translation
+- **About**: this copy's version, how a message becomes a translation, and two forms to copy and paste on Discord: a bug, or
+  an interface text to correct
 - **Keyboard**: Alt+Shift+T turns chat translation on or off, Alt+W the compose preview. Both can be rebound in your
   browser's extension shortcuts
 

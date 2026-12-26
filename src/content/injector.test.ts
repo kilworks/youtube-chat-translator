@@ -1296,6 +1296,22 @@ describe('the counter when YouTube drops the bar', () => {
     await frame();
     expect(count().textContent).toBe('· 6');
   });
+
+  it('does not bring the second question on the page that asked the first', () => {
+    history.replaceState(null, '', '/live_chat?is_popout=1&v=kTestLive01');
+    const bar = (asked: boolean): void => {
+      document.body.innerHTML = '<div id="channel-chatroom"><div data-index="0"></div><div id="hote"></div></div>';
+      const handlers = { onToggle: vi.fn(), onTargetLang: vi.fn(), onOpenOptions: vi.fn(), onEnableLocal: vi.fn(), onUsageAnswer: vi.fn(), onHelpAsked: vi.fn() };
+      mountFloatingBar(document.querySelector('#hote')!, { ...defaultSettings(), enabled: true, usageStatsAsked: asked, helpAsked: false }, handlers);
+    };
+    bar(false);
+    for (let i = 0; i < 250; i++) incrementFloatingCount();
+    expect(document.querySelector('#kt-usage-ask')).not.toBeNull();
+    bar(true);
+    incrementFloatingCount();
+    expect(Number(document.querySelector<HTMLElement>('.kt-float-count')!.dataset.n)).toBeGreaterThan(250);
+    expect(document.querySelector('#kt-help-ask')).toBeNull();
+  });
 });
 
 describe('a line with a deleted message kept under it', () => {

@@ -281,4 +281,9 @@ export const uk: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Повідомлення цими мовами залишаються як є. Усе інше перекладається.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Знаходить і f1sh, і fiiish. Зірочка в кінці знаходить усі слова з таким самим початком: viewbot*",
   "characters used": "використано символів",
+  "Help out": "Допомогти проєкту",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Кожна кнопка копіює форму й відкриває Discord. Нічого не надсилається, доки ти не вставиш її там у допис.",
+  "Report a bug": "Повідомити про помилку",
+  "Correct the interface text": "Виправити тексти інтерфейсу",
+  "The browser refused the copy. Select the text and copy it yourself.": "Браузер не дозволив копіювання. Виділи текст і скопіюй його вручну.",
 };

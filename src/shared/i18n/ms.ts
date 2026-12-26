@@ -281,4 +281,9 @@ export const ms: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Mesej dalam bahasa ini dibiarkan seperti sedia ada. Yang lain diterjemahkan.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Turut mengesan f1sh dan fiiish. Tanda bintang di hujung mengesan semua perkataan yang bermula sama: viewbot*",
   "characters used": "aksara digunakan",
+  "Help out": "Bantu kami",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Setiap butang menyalin borang dan membuka Discord. Tiada apa-apa dihantar sehingga anda menampalnya dalam siaran di sana.",
+  "Report a bug": "Laporkan pepijat",
+  "Correct the interface text": "Betulkan teks antara muka",
+  "The browser refused the copy. Select the text and copy it yourself.": "Pelayar enggan menyalin. Pilih teks dan salin sendiri.",
 };

@@ -281,4 +281,9 @@ export const tr: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Bu dillerdeki mesajlar olduğu gibi kalır. Diğer her şey çevrilir.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh ve fiiish gibi yazımları da yakalar. Sondaki yıldız, aynı şekilde başlayan her kelimeyi yakalar: viewbot*",
   "characters used": "kullanılan karakter",
+  "Help out": "Destek ol",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Her düğme bir form kopyalar ve Discord'u açar. Oradaki bir gönderiye yapıştırana kadar hiçbir şey gönderilmez.",
+  "Report a bug": "Hata bildir",
+  "Correct the interface text": "Arayüz metinlerini düzelt",
+  "The browser refused the copy. Select the text and copy it yourself.": "Tarayıcı kopyalamaya izin vermedi. Metni seç ve kendin kopyala.",
 };

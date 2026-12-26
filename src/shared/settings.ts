@@ -152,6 +152,8 @@ export const SettingsSchema = z.object({
   // Without a measurement id nothing can be sent, so there is nothing to ask.
   usageStats: z.boolean().default(false),
   usageStatsAsked: z.boolean().default(!GA_MEASUREMENT_ID),
+  // The chat invites the reader once to report wrong translations on Discord.
+  helpAsked: z.boolean().default(false),
   // Language of the extension's own UI (options + popup). 'auto' follows the browser.
   // Must list every entry of UI_LOCALES in src/shared/i18n.ts. This is the gate
   // that decides whether a pick can be SAVED, so a locale offered by the picker

@@ -281,4 +281,9 @@ export const ja: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "この言語のメッセージはそのまま表示します。それ以外はすべて翻訳します。",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh や fiiish も対象です。末尾に * を付けると、同じ始まりの単語がすべて対象になります：viewbot*",
   "characters used": "使用済み文字数",
+  "Help out": "協力する",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "どちらのボタンもフォームをコピーして Discord を開きます。投稿に貼り付けるまで何も送信されません。",
+  "Report a bug": "不具合を報告",
+  "Correct the interface text": "画面の文言を直す",
+  "The browser refused the copy. Select the text and copy it yourself.": "ブラウザがコピーを拒否しました。テキストを選択して手動でコピーしてください。",
 };

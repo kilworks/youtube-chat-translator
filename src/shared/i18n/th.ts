@@ -281,4 +281,9 @@ export const th: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "ข้อความในภาษาเหล่านี้จะคงไว้ตามเดิม ส่วนที่เหลือทั้งหมดจะถูกแปล",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "จับคำอย่าง f1sh และ fiiish ด้วย ใส่ดอกจันท้ายคำเพื่อจับทุกคำที่ขึ้นต้นเหมือนกัน: viewbot*",
   "characters used": "จำนวนอักขระที่ใช้ไป",
+  "Help out": "มาช่วยกัน",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "แต่ละปุ่มจะคัดลอกแบบฟอร์มแล้วเปิด Discord ไม่มีการส่งอะไรจนกว่าคุณจะวางลงในโพสต์ที่นั่น",
+  "Report a bug": "รายงานบั๊ก",
+  "Correct the interface text": "แก้ข้อความในอินเทอร์เฟซ",
+  "The browser refused the copy. Select the text and copy it yourself.": "เบราว์เซอร์ไม่ยอมให้คัดลอก เลือกข้อความแล้วคัดลอกเอง",
 };

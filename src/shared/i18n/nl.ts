@@ -281,4 +281,9 @@ export const nl: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Berichten in deze talen blijven zoals ze zijn. Al het andere wordt vertaald.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Vindt ook f1sh en fiiish. Een sterretje aan het einde vindt elk woord dat hetzelfde begint: viewbot*",
   "characters used": "gebruikte tekens",
+  "Help out": "Meehelpen",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Elke knop kopieert een formulier en opent Discord. Er wordt niets verstuurd tot je het daar in een bericht plakt.",
+  "Report a bug": "Een bug melden",
+  "Correct the interface text": "Teksten van de interface verbeteren",
+  "The browser refused the copy. Select the text and copy it yourself.": "De browser weigerde te kopiëren. Selecteer de tekst en kopieer hem zelf.",
 };

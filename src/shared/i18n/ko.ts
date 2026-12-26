@@ -281,4 +281,9 @@ export const ko: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "이 언어로 된 메시지는 그대로 둡니다. 나머지는 모두 번역합니다.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh와 fiiish도 찾습니다. 끝에 별표를 붙이면 똑같이 시작하는 단어를 모두 찾습니다: viewbot*",
   "characters used": "사용한 글자 수",
+  "Help out": "도와주기",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "버튼을 누르면 양식이 복사되고 Discord가 열립니다. 게시물에 붙여 넣기 전에는 아무것도 전송되지 않습니다.",
+  "Report a bug": "버그 신고",
+  "Correct the interface text": "화면 문구 고치기",
+  "The browser refused the copy. Select the text and copy it yourself.": "브라우저가 복사를 거부했습니다. 글을 선택해 직접 복사하세요.",
 };

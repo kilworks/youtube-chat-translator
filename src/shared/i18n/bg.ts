@@ -281,4 +281,9 @@ export const bg: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Съобщенията на тези езици остават, както са. Всичко останало се превежда.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Хваща и f1sh и fiiish. Звездичка в края хваща всяка дума със същото начало: viewbot*",
   "characters used": "използвани знаци",
+  "Help out": "Помогни",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Всеки бутон копира формуляр и отваря Discord. Нищо не се изпраща, докато не го поставиш там в публикация.",
+  "Report a bug": "Докладвай грешка",
+  "Correct the interface text": "Поправи текстовете на интерфейса",
+  "The browser refused the copy. Select the text and copy it yourself.": "Браузърът отказа копирането. Маркирай текста и го копирай ръчно.",
 };

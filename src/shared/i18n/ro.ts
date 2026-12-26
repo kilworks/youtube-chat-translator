@@ -281,4 +281,9 @@ export const ro: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Mesajele în aceste limbi rămân așa cum sunt. Tot restul se traduce.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Prinde și f1sh și fiiish. Un asterisc la final prinde toate cuvintele care încep la fel: viewbot*",
   "characters used": "caractere folosite",
+  "Help out": "Dă o mână de ajutor",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Fiecare buton copiază un formular și deschide Discord. Nu se trimite nimic până nu îl lipești acolo într-o postare.",
+  "Report a bug": "Raportează o eroare",
+  "Correct the interface text": "Corectează textele interfeței",
+  "The browser refused the copy. Select the text and copy it yourself.": "Browserul a refuzat copierea. Selectează textul și copiază-l tu.",
 };

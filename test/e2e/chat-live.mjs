@@ -163,6 +163,7 @@ for (const scheme of ['dark', 'light']) {
                   showProviderBadge: false,
                 },
                 () => undefined,
+                said, // brings the report flag, whose width counts in the density
               );
             }
           }

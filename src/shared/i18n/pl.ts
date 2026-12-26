@@ -313,4 +313,9 @@ export const pl: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Wiadomości w tych językach zostają bez zmian. Cała reszta jest tłumaczona.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Wykrywa też f1sh i fiiish. Gwiazdka na końcu wykrywa każde słowo o takim samym początku: viewbot*",
   "characters used": "wykorzystane znaki",
+  "Help out": "Pomóż nam",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Każdy przycisk kopiuje formularz i otwiera Discorda. Nic nie zostanie wysłane, dopóki nie wkleisz go tam w poście.",
+  "Report a bug": "Zgłoś błąd",
+  "Correct the interface text": "Popraw teksty interfejsu",
+  "The browser refused the copy. Select the text and copy it yourself.": "Przeglądarka odmówiła kopiowania. Zaznacz tekst i skopiuj go samodzielnie.",
 };

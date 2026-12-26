@@ -461,4 +461,9 @@ export const sv: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Meddelanden på de här språken lämnas som de är. Allt annat översätts.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Hittar även f1sh och fiiish. En stjärna i slutet hittar alla ord som börjar likadant: viewbot*",
   "characters used": "använda tecken",
+  "Help out": "Hjälp till",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Varje knapp kopierar ett formulär och öppnar Discord. Inget skickas förrän du klistrar in det i ett inlägg där.",
+  "Report a bug": "Rapportera en bugg",
+  "Correct the interface text": "Rätta texterna i gränssnittet",
+  "The browser refused the copy. Select the text and copy it yourself.": "Webbläsaren nekade kopieringen. Markera texten och kopiera den själv.",
 };

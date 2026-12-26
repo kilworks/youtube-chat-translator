@@ -281,4 +281,9 @@ export const ta: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "இந்த மொழிகளில் உள்ள செய்திகள் அப்படியே இருக்கும். மற்ற அனைத்தும் மொழிபெயர்க்கப்படும்.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh, fiiish ஆகியவற்றையும் கண்டறியும். இறுதியில் நட்சத்திரக் குறி இட்டால் அதேபோல் தொடங்கும் எல்லாச் சொற்களையும் கண்டறியும்: viewbot*",
   "characters used": "பயன்படுத்திய எழுத்துகள்",
+  "Help out": "உதவுங்கள்",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "ஒவ்வொரு பொத்தானும் ஒரு படிவத்தை நகலெடுத்து Discord ஐத் திறக்கும். அங்கு பதிவில் ஒட்டும் வரை எதுவும் அனுப்பப்படாது.",
+  "Report a bug": "பிழையைப் புகாரளி",
+  "Correct the interface text": "இடைமுக உரைகளைத் திருத்து",
+  "The browser refused the copy. Select the text and copy it yourself.": "உலாவி நகலெடுக்க மறுத்தது. உரையைத் தேர்ந்தெடுத்து நீங்களே நகலெடுக்கவும்.",
 };

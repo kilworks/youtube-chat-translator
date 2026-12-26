@@ -281,4 +281,9 @@ export const vi: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Tin nhắn bằng các ngôn ngữ này được giữ nguyên. Mọi thứ khác đều được dịch.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Nhận ra cả f1sh và fiiish. Dấu sao ở cuối nhận ra mọi từ có phần đầu giống vậy: viewbot*",
   "characters used": "số ký tự đã dùng",
+  "Help out": "Góp một tay",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Mỗi nút sao chép một biểu mẫu và mở Discord. Không có gì được gửi cho đến khi bạn dán nó vào bài đăng ở đó.",
+  "Report a bug": "Báo lỗi",
+  "Correct the interface text": "Sửa chữ trong giao diện",
+  "The browser refused the copy. Select the text and copy it yourself.": "Trình duyệt không cho sao chép. Hãy chọn đoạn văn bản và tự sao chép.",
 };

@@ -281,4 +281,9 @@ export const hi: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "इन भाषाओं के मैसेज जैसे हैं वैसे ही रहते हैं। बाकी सब का अनुवाद होता है।",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh और fiiish भी पकड़ता है। अंत में तारा लगाने पर वैसे ही शुरू होने वाला हर शब्द पकड़ा जाता है: viewbot*",
   "characters used": "इस्तेमाल हुए अक्षर",
+  "Help out": "मदद करें",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "हर बटन एक फ़ॉर्म कॉपी करके Discord खोलता है। जब तक आप उसे वहाँ पोस्ट में पेस्ट नहीं करते, कुछ नहीं भेजा जाता।",
+  "Report a bug": "बग की रिपोर्ट करें",
+  "Correct the interface text": "इंटरफ़ेस का टेक्स्ट सुधारें",
+  "The browser refused the copy. Select the text and copy it yourself.": "ब्राउज़र ने कॉपी करने से मना कर दिया। टेक्स्ट चुनकर खुद कॉपी करें।",
 };

@@ -281,4 +281,9 @@ export const no: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Meldinger på disse språkene blir som de er. Alt annet oversettes.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Fanger også f1sh og fiiish. En stjerne til slutt fanger alle ord som begynner likt: viewbot*",
   "characters used": "brukte tegn",
+  "Help out": "Hjelp til",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Hver knapp kopierer et skjema og åpner Discord. Ingenting sendes før du limer det inn i et innlegg der.",
+  "Report a bug": "Rapporter en feil",
+  "Correct the interface text": "Rett tekstene i grensesnittet",
+  "The browser refused the copy. Select the text and copy it yourself.": "Nettleseren nektet kopieringen. Marker teksten og kopier den selv.",
 };

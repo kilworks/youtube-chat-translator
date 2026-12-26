@@ -281,4 +281,9 @@ export const pt: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "As mensagens nesses idiomas ficam como estão. Todo o resto é traduzido.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Também pega f1sh e fiiish. Um asterisco no final pega todas as palavras que começam igual: viewbot*",
   "characters used": "caracteres usados",
+  "Help out": "Dar uma força",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Cada botão copia um formulário e abre o Discord. Nada é enviado até você colar em um post lá.",
+  "Report a bug": "Relatar um bug",
+  "Correct the interface text": "Corrigir os textos da interface",
+  "The browser refused the copy. Select the text and copy it yourself.": "O navegador recusou a cópia. Selecione o texto e copie você mesmo.",
 };

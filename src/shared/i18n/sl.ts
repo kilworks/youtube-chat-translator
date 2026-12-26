@@ -281,4 +281,9 @@ export const sl: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Sporočila v teh jezikih ostanejo, kot so. Vse drugo se prevede.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Najde tudi f1sh in fiiish. Zvezdica na koncu najde vse besede z enakim začetkom: viewbot*",
   "characters used": "porabljeni znaki",
+  "Help out": "Pomagaj",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Vsak gumb kopira obrazec in odpre Discord. Nič se ne pošlje, dokler ga tam ne prilepiš v objavo.",
+  "Report a bug": "Prijavi napako",
+  "Correct the interface text": "Popravi besedila vmesnika",
+  "The browser refused the copy. Select the text and copy it yourself.": "Brskalnik je zavrnil kopiranje. Izberi besedilo in ga kopiraj ročno.",
 };

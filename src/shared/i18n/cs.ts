@@ -313,4 +313,9 @@ export const cs: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Zprávy v těchto jazycích zůstanou, jak jsou. Vše ostatní se přeloží.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Zachytí i f1sh a fiiish. Hvězdička na konci zachytí každé slovo se stejným začátkem: viewbot*",
   "characters used": "využité znaky",
+  "Help out": "Pomoz nám",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Každé tlačítko zkopíruje formulář a otevře Discord. Nic se neodešle, dokud ho tam nevložíš do příspěvku.",
+  "Report a bug": "Nahlásit chybu",
+  "Correct the interface text": "Opravit texty rozhraní",
+  "The browser refused the copy. Select the text and copy it yourself.": "Prohlížeč kopírování odmítl. Označ text a zkopíruj ho ručně.",
 };

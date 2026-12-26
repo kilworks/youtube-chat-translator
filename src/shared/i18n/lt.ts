@@ -281,4 +281,9 @@ export const lt: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Žinutės šiomis kalbomis lieka tokios, kokios yra. Visa kita verčiama.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Randa ir f1sh bei fiiish. Žvaigždutė gale randa visus taip pat prasidedančius žodžius: viewbot*",
   "characters used": "panaudoti simboliai",
+  "Help out": "Prisidėk",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Kiekvienas mygtukas nukopijuoja formą ir atidaro Discord. Niekas nesiunčiama, kol neįklijuoji jos ten į įrašą.",
+  "Report a bug": "Pranešti apie klaidą",
+  "Correct the interface text": "Taisyti sąsajos tekstus",
+  "The browser refused the copy. Select the text and copy it yourself.": "Naršyklė neleido kopijuoti. Pažymėk tekstą ir nukopijuok pats.",
 };

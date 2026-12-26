@@ -281,4 +281,9 @@ export const hu: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Az ezeken a nyelveken írt üzenetek változatlanok maradnak. Minden mást lefordít.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Az f1sh és a fiiish alakot is megtalálja. A végére tett csillag minden ugyanígy kezdődő szót megtalál: viewbot*",
   "characters used": "felhasznált karakterek",
+  "Help out": "Segíts te is",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Mindkét gomb kimásol egy űrlapot, és megnyitja a Discordot. Semmi sem megy el, amíg ott be nem illeszted egy bejegyzésbe.",
+  "Report a bug": "Hiba jelentése",
+  "Correct the interface text": "A felület szövegeinek javítása",
+  "The browser refused the copy. Select the text and copy it yourself.": "A böngésző megtagadta a másolást. Jelöld ki a szöveget, és másold ki te magad.",
 };

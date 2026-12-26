@@ -281,4 +281,9 @@ export const bn: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "এই ভাষাগুলোর মেসেজ যেমন আছে তেমনই থাকে। বাকি সব অনুবাদ হয়।",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "f1sh ও fiiish-ও ধরা পড়ে। শেষে তারা চিহ্ন দিলে একইভাবে শুরু হওয়া সব শব্দ ধরা পড়ে: viewbot*",
   "characters used": "ব্যবহৃত অক্ষর",
+  "Help out": "সাহায্য করুন",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "প্রতিটি বোতাম একটি ফর্ম কপি করে Discord খোলে। সেখানে পোস্টে পেস্ট না করা পর্যন্ত কিছু পাঠানো হয় না।",
+  "Report a bug": "বাগ রিপোর্ট করুন",
+  "Correct the interface text": "ইন্টারফেসের লেখা ঠিক করুন",
+  "The browser refused the copy. Select the text and copy it yourself.": "ব্রাউজার কপি করতে দেয়নি। লেখাটি নির্বাচন করে নিজে কপি করুন।",
 };

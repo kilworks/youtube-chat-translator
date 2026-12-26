@@ -331,6 +331,7 @@ const PAGE_SETTINGS = new Set<string>([
   'channelLangs',
   'favoriteLangs',
   'composeTargetLang',
+  'helpAsked',
 ]);
 /** The stats question the chat asks once: a page may answer it while it is open, never change the answer. */
 const ASKED_ONCE = new Set<string>(['usageStats', 'usageStatsAsked']);

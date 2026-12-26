@@ -281,4 +281,9 @@ export const ar: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "تبقى الرسائل بهذه اللغات كما هي، ويُترجم كل ما عداها.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "يشمل أيضًا f1sh وfiiish. والنجمة في النهاية تشمل كل كلمة تبدأ بالطريقة نفسها: viewbot*",
   "characters used": "الأحرف المستخدمة",
+  "Help out": "ساعدنا",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "كل زر ينسخ نموذجًا ويفتح Discord. لا يُرسل شيء حتى تلصقه في منشور هناك.",
+  "Report a bug": "الإبلاغ عن خطأ",
+  "Correct the interface text": "تصحيح نصوص الواجهة",
+  "The browser refused the copy. Select the text and copy it yourself.": "رفض المتصفح النسخ. حدد النص وانسخه بنفسك.",
 };

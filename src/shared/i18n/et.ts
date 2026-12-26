@@ -281,4 +281,9 @@ export const et: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Nendes keeltes sõnumid jäävad nii, nagu on. Kõik muu tõlgitakse.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Tabab ka f1sh ja fiiish. Tärn lõpus tabab kõik samamoodi algavad sõnad: viewbot*",
   "characters used": "kasutatud märgid",
+  "Help out": "Löö kaasa",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Iga nupp kopeerib vormi ja avab Discordi. Midagi ei saadeta enne, kui kleebid selle seal postitusse.",
+  "Report a bug": "Teata veast",
+  "Correct the interface text": "Paranda liidese tekste",
+  "The browser refused the copy. Select the text and copy it yourself.": "Brauser keeldus kopeerimast. Vali tekst ja kopeeri see ise.",
 };

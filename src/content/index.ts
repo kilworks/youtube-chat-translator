@@ -309,6 +309,7 @@ async function main(): Promise<void> {
             void localEngine.download(pairs.length ? pairs : localEngine.downloadablePairs());
           },
           onUsageAnswer: (share) => void patchSettings({ usageStats: share, usageStatsAsked: true }),
+          onHelpAsked: () => void patchSettings({ helpAsked: true }),
         }, isWaiting());
         refreshChip();
         barPolling = false;

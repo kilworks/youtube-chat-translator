@@ -72,6 +72,12 @@ translated too. Membership cards and YouTube's own notices are left as they are.
 Hover a translation and click the small **⟳** to translate it again (handy if a result looks off:
 it asks again, ignoring the cache).
 
+### Report a wrong translation
+
+Hover a translation and click the small **⚑** above the ⟳. A box shows the exact text of the report, with @mentions and
+links taken out. Say what is wrong, and what it should say if you know. **Copy and open Discord** copies that text and opens
+the right channel, where you paste it. Nothing is sent before that, and what you post there is public.
+
 ### Write in the chat
 
 > **Not tested with a real account.** Writing in YouTube chat requires a YouTube account, and this part was

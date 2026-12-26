@@ -281,4 +281,9 @@ export const tl: Record<string, string> = {
   "Messages in these languages stay as they are. Everything else is translated.": "Mananatili ang mga mensahe sa mga wikang ito. Isasalin ang lahat ng iba pa.",
   "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Nahuhuli rin ang f1sh at fiiish. Sa bituin sa dulo, nahuhuli ang lahat ng salitang pareho ang simula: viewbot*",
   "characters used": "nagamit na character",
+  "Help out": "Tumulong",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Kinokopya ng bawat button ang isang form at binubuksan ang Discord. Walang ipinapadala hangga't hindi mo ito pini-paste sa post doon.",
+  "Report a bug": "Mag-ulat ng bug",
+  "Correct the interface text": "Itama ang mga teksto ng interface",
+  "The browser refused the copy. Select the text and copy it yourself.": "Tumanggi ang browser na kumopya. Piliin ang teksto at ikaw na ang kumopya.",
 };
