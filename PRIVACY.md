@@ -89,8 +89,9 @@ The flag on a translated line and the "Help out" buttons in the options copy a
 text to your clipboard and open Discord. The extension sends nothing: you see
 the text, and you decide whether to paste it. A line report holds the message,
 its translation, both languages, the engine and the extension version, with
-mentions and links removed. A bug form holds your version, browser, engine,
-reading language and display style. What you post there is public.
+mentions and links removed. A rule finds them, and part of an unusual name can
+stay: read the text before you paste it. A bug form holds your version, browser,
+engine, reading language and display style. What you post there is public.
 
 ## What we store locally
 
