@@ -315,6 +315,18 @@ describe('a line asked a second time, then read again', () => {
     await flush();
     expect(past()).toBe(1);
   });
+
+  it('asks no second question that would say the opposite', async () => {
+    sendMock.mockImplementation(async (m: { payload: { text: string } }) => ({
+      type: 'translate.result',
+      payload: { ok: true, result: { translatedText: m.payload.text, detectedLang: 'es', provider: 'google' } },
+    }));
+    await new TranslationPipeline(settings({})).onDomMessage(line('nooo se me ha cortado el wifi'));
+    await flush();
+    await flush();
+    expect(sendMock.mock.calls.map((c) => c[0]?.payload?.text).filter(Boolean)).toEqual(['nooo se me ha cortado el wifi']);
+    expect(inject).not.toHaveBeenCalled();
+  });
 });
 
 describe('languages already read', () => {

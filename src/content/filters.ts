@@ -502,6 +502,66 @@ export function isNoise(text: string): boolean {
 const LIEN = /^(?:https?:\/\/|www\.)|\.[a-z]{2,}(?:\/|$)/i;
 
 /**
+ * "No", as people shout it in the languages the extension reads. In Spanish, Portuguese, Polish or
+ * Romanian it is also the "not" of a sentence. Spelled as flattening leaves it: "neeee" gives "ne".
+ * One list for every language, since nobody can name the language of most short lines. "nuuuu" is also
+ * the Swedish "now": such a line is not asked again, which costs less than an answer that says the opposite.
+ */
+const NEGATIONS = new Set(
+  (
+    'no non nan não nao nu nein nee ne nö nej nei ei nie nē nem hayır hayir yok ' +
+    'tidak nggak enggak gak ga jangan hindi huwag wag không khong nahi nahin ' +
+    'не нет ні όχι οχι μη لا نه לא 노'
+  ).split(' '),
+);
+/** Small cries that come before a shouted "no" and leave it at the head of the line. */
+const CRIES = new Set('omg oh o ah a ay uh ugh uf ufa ai ой о а آه اوه'.split(' '));
+/** English set phrases, where the "no" is part of what is said: "nooo way", "nooo problem". */
+const AFTER_NO = new Set(['way', 'problem', 'idea', 'doubt', 'chance', 'thanks']);
+/** Punctuation that ends a clause: the "no" before it does not negate what follows. */
+const CLAUSE_END = /[.,!?…;:~)。，！？、،؛؟\u2013\u2014-]/;
+/**
+ * Three or more of the same letter is not a word in any language we target. A Chinese shout is glued
+ * to its sentence, and stays: 不不不我断网了 (no! I lost the connection) is not 不我断网了.
+ */
+const STRETCHED = /(?!([不别別没沒唔])\1{2,}(?!\1)\p{Script=Han})(\p{L})\2{2,}/gu;
+
+const hasStretch = (tok: string): boolean => /(\p{L})\1{2}/u.test(tok);
+const endsClause = (tok: string): boolean => CLAUSE_END.test(/\P{L}*$/u.exec(tok)![0]);
+/** The word in a token, flattened, in small letters. Empty for an emoji, a mark or the `⟦1⟧` of a name. */
+const flatWord = (tok: string): string =>
+  tok.normalize('NFC').replace(STRETCHED, '$2').toLowerCase().replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+const isShoutedNo = (tok: string): boolean => hasStretch(tok) && NEGATIONS.has(flatWord(tok));
+
+/** Whether a sentence follows with nothing in between, so that a flat "no" would negate it. */
+function runsIntoSentence(shout: string, after: string[]): boolean {
+  if (endsClause(shout)) return false;
+  const no = flatWord(shout);
+  for (const tok of after) {
+    const word = flatWord(tok);
+    const passes = !word || tok.startsWith('@') || isLaughter(tok) || isShoutedNo(tok);
+    // The same "no" typed after the shout already negates the sentence: nothing left to turn around.
+    // The same one only: in Portuguese "no" after "nãooo" is "in the".
+    if (!passes) return word !== no && !(no === 'no' && AFTER_NO.has(word));
+    if (endsClause(tok)) return false;
+  }
+  return false;
+}
+
+/** The places of the shouted "no"s, at the head of a line or a clause, that flattening would make a negation. */
+function shoutsToKeep(toks: string[]): Set<number> {
+  const keep = new Set<number>();
+  let head = true;
+  toks.forEach((tok, i) => {
+    if (head && isShoutedNo(tok) && runsIntoSentence(tok, toks.slice(i + 1))) keep.add(i);
+    const word = flatWord(tok);
+    const silent = !word || tok.startsWith('@') || isLaughter(tok) || hasStretch(tok) || NEGATIONS.has(word) || CRIES.has(word);
+    head = endsClause(tok) || (head && silent);
+  });
+  return keep;
+}
+
+/**
  * Flatten stretched characters, for a second attempt at a line the engine refused.
  *
  * NOT used as a preprocessing step, and that is the whole point. Measured against
@@ -522,16 +582,20 @@ const LIEN = /^(?:https?:\/\/|www\.)|\.[a-z]{2,}(?:\/|$)/i;
  * Laughter and links are left whole. Flattened, `kkkkk mano` became `k mano`,
  * `ㅋㅋㅋ 진짜` became `ㅋ 진짜` and `www.youtube.com` became `w.youtube.com`: the
  * retry asked the engine about text nobody typed.
+ *
+ * So is a "no" shouted at the head of a sentence. "nooo se me ha cortado el wifi" says the wifi went
+ * down, "no se me ha cortado el wifi" that it did not. The other words of the line still flatten, and
+ * when there are none the line is not asked again.
  */
 export function normalizeElongation(text: string): string {
-  return text
-    .split(/(\s+)/)
-    .map((tok) =>
-      isLaughter(tok) || LIEN.test(tok)
+  const parts = text.trim().split(/(\s+)/);
+  const keep = shoutsToKeep(parts.filter((_, i) => i % 2 === 0));
+  return parts
+    .map((tok, i) =>
+      isLaughter(tok) || LIEN.test(tok) || (i % 2 === 0 && keep.has(i / 2))
         ? tok
         : tok
-            // Three or more of the same letter is not a word in any language we target.
-            .replace(/(\p{L})\1{2,}/gu, '$1')
+            .replace(STRETCHED, '$2')
             // Repeated prolongation marks; a single one is left in place.
             .replace(/ー{2,}/gu, 'ー')
             .replace(/([!?！？])\1{2,}/gu, '$1$1'),
