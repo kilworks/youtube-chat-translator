@@ -1384,9 +1384,16 @@ describe('the report of a line that names someone', () => {
     expect(report('thanks @viewer1', '@viewer1さんに感謝', '@viewer1さん感謝')).toEqual(['thanks @user', '@userさんに感謝', '@userさん感謝']);
   });
 
-  it('ends a name at a sign that no handle has', () => {
-    for (const sign of ['...', '・', '~', '★', '+', '|', '^^', '\u200F'])
-      expect(report(`@some-one${sign}hello you`, `@some-one${sign}bonjour toi`, '').slice(0, 2)).toEqual([`@user${sign}hello you`, `@user${sign}bonjour toi`]);
+  it('ends a name at two dots in a row', () => {
+    expect(report('@some-one...hello you', '@some-one...bonjour toi', '').slice(0, 2)).toEqual(['@user...hello you', '@user...bonjour toi']);
+  });
+
+  it('takes out the whole of a name that holds a sign, as that of a channel may', () => {
+    for (const name of ['@하늘★별', '＠田中・太郎', '@می\u200Cخواهم', '@some★one']) {
+      expect(report(`${name} hi`, `${name} salut`, '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+      expect(report(`${name} @some-one hi`, `${name} @some-one salut`, '').slice(0, 2)).toEqual(['@user @user hi', '@user @user salut']);
+    }
+    expect(report('thanks @some·one', '@some・one、感謝', '').slice(0, 2)).toEqual(['thanks @user', '@user、感謝']);
   });
 
   it('still takes an address out whole', () => {
