@@ -1357,6 +1357,16 @@ describe('the report of a line that names someone', () => {
     expect(report('ok @하늘-별 ＠some-one', 'oui @하늘-별 ＠some-one', 'si @하늘-별')).toEqual(['ok @user @user', 'oui @user @user', 'si @user']);
   });
 
+  it('is not fooled by a name that starts like a site', () => {
+    for (const name of ['@first.last-one', '@first.last_one', '@first.last.77', '@first.last·one', '@first.last.one-two']) {
+      expect(report(`${name} hola`, `${name} salut, ${name}さん`, '')[0]).toBe('@user hola');
+      expect(report(`${name} hola`, `${name} salut, ${name}さん`, '')[1]).toBe('@user salut, @userさん');
+    }
+    // One that is nothing but a site name goes out as the link it may be, and the words glued on after it stay.
+    expect(report('@first.last hola', 'salut @first.last.', '')).toEqual(['[link] hola', 'salut [link].', '']);
+    expect(report('see @my-site.comを見て @some-one', 'see @my-site.com @some-one', '').slice(0, 2)).toEqual(['see [link]を見て @user', 'see [link] @user']);
+  });
+
   it('is not fooled by a name that starts another', () => {
     expect(report('@some and @some-one', '@some et @some-one', '@some-one et @some')).toEqual(['@user and @user', '@user et @user', '@user et @user']);
     expect(report('hey@some-one, @viewer1たなか', 'salut @some-one, @viewer1たなか', '@viewer1たなか @some-one')).toEqual(['hey@user, @user', 'salut @user, @user', '@user @user']);
@@ -1365,10 +1375,14 @@ describe('the report of a line that names someone', () => {
 
   it('keeps the words written right after a name, without a space', () => {
     expect(report('thanks @user-a1b2c3', '@user-a1b2c3さんに感謝', '@user-a1b2c3、感謝')).toEqual(['thanks @user', '@userさんに感謝', '@user、感謝']);
+    // Where such a name ends, the line itself says.
+    expect(report('thanks @some_たろう @some-one', '@some_たろうさん @some-oneさんに感謝', '').slice(0, 2)).toEqual(['thanks @user @user', '@userさん @userさんに感謝']);
+    expect(report('@some_たろうさん @some-one', '@some_たろう @some-one', '').slice(0, 2)).toEqual(['@user @user', '@user @user']);
     expect(report('thanks @viewer1', '@viewer1さんに感謝', '@viewer1さん感謝')).toEqual(['thanks @user', '@userさんに感謝', '@userさん感謝']);
   });
 
   it('still takes an address out whole', () => {
+    expect(report('@some-one bob@mail.comに', '@some-one bob@mail.comさん', '').slice(0, 2)).toEqual(['@user [link]に', '@user [link]さん']);
     expect(report('@some-one bob-x@mail.com @my-site.gg/abc youtube.com/@some-one', '@some-one @my-site.gg/abc bob-x@mail.com', 'bob-x@mail.com')).toEqual([
       '@user [link] [link] [link]',
       '@user [link] [link]',

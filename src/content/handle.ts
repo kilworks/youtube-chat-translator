@@ -59,11 +59,14 @@ export function setWordsWithHandles(el: HTMLElement, text: string): void {
 /** What shared/report.ts writes as "@user" in the end, and never reads as a name. */
 const NAME_OUT = '\uE002';
 /** What that file takes out as a link, an "@" before it included: "bob@site.com", "@site.com/x". */
-const DOMAIN = '(?:[\\p{sc=Latin}\\p{sc=Cyrillic}\\p{sc=Greek}\\p{N}_-]+\\.)+[a-z]{2,}(?![a-z0-9])';
+const SITE = '(?:[\\p{sc=Latin}\\p{sc=Cyrillic}\\p{sc=Greek}\\p{N}_-]+\\.)+[a-z]{2,}(?![a-z0-9])';
+/** The "@" of a name, not of such an address. "@first.last-one" goes on after what looks like a site: a name. */
+const GOES_ON = `(?:[.・·-]+|(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
+const CALL = `(?:(?<=[\\w.+-])[@＠](?!${SITE})|(?<![\\w.+-])[@＠](?!${SITE}(?!${GOES_ON})))`;
 /** All that may be a name after its "@", words glued on included: the letters are those that file counts in a name. */
-const CALLED = new RegExp(`[@＠](?!${DOMAIN})[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-]*[\\p{L}\\p{M}\\p{N}_]`, 'giu');
-/** The words glued on after a Latin name, in a script that writes without spaces. */
-const GLUED = new RegExp(`^[@＠]${LATIN_HANDLE}([${NO_SPACE_SCRIPTS}].*)`, 'su');
+const CALLED = new RegExp(`${CALL}[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-]*[\\p{L}\\p{M}\\p{N}_]`, 'giu');
+const LATIN_NAME = new RegExp(`^[@＠]${LATIN_HANDLE}`, 'u');
+const UNSPACED = new RegExp(`^[${NO_SPACE_SCRIPTS}]`, 'u');
 
 /**
  * A line and its translation as the public report may show them. The rule all three sites share ends a name at "-"
@@ -71,9 +74,15 @@ const GLUED = new RegExp(`^[@＠]${LATIN_HANDLE}([${NO_SPACE_SCRIPTS}].*)`, 'su'
  * With such a name in the line, all of them go out here: "@some", left in, would cut "@some-one" again.
  */
 export function withoutHandles(original: string, translated: string): { original: string; translated: string } {
-  const names = new Set<string>(original.match(CALLED));
-  if (![...names].some((name) => /[.・·-]/.test(name))) return { original, translated };
-  // Nobody can tell the name from the words in "@viewer1たなか". Written so in the line itself, it is taken for a name.
-  const words = (name: string): string => (names.has(name) ? '' : (GLUED.exec(name)?.[1] ?? ''));
-  return { original: original.replace(CALLED, NAME_OUT), translated: translated.replace(CALLED, (name) => NAME_OUT + words(name)) };
+  const names = (original.match(CALLED) ?? []).sort((a, b) => b.length - a.length);
+  if (!names.some((name) => /[.・·-]/.test(name))) return { original, translated };
+  // Words glued on after a name, as Japanese does, are the translation: they stay. Where the name ends, the line
+  // itself says, or else the script: nobody can tell "@viewer1たなか" from a name and a word.
+  const words = (called: string): string => {
+    if (names.some((name) => name.startsWith(called))) return '';
+    const name = names.find((n) => called.startsWith(n)) ?? LATIN_NAME.exec(called)?.[0] ?? called;
+    const rest = called.slice(name.length);
+    return UNSPACED.test(rest) ? rest : '';
+  };
+  return { original: original.replace(CALLED, NAME_OUT), translated: translated.replace(CALLED, (called) => NAME_OUT + words(called)) };
 }
