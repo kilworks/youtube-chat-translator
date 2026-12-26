@@ -191,6 +191,8 @@ English · French · Spanish · Portuguese · Portuguese (Brazil) · German · I
 - YouTube does not tell the extension which language a stream speaks, so the compose preview starts in English. It does not
   say which game is played either, so the name of a game can be translated like a word.
 - The lists read "-" and "_" as one: blocking `some-one` also blocks `some_one`.
+- A blocked word also hides a line that only mentions a name with that word between "-" or ".": blocking `king` hides a
+  line that says `@some-king`, not one that says `@some_king`.
 - A name with "-" or "." inside is kept as typed after its "@" only. Without it, its parts are read as words.
 - Settings kept per live (pause, remembered language) follow the video id. A channel's next stream has a new one.
 - The greeting YouTube draws exactly like a message is recognised by its text, in English and French only. In another
