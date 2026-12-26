@@ -1,11 +1,12 @@
 import { LINK_RE, linkMark, trimLink, withoutMarks } from '~/shared/links';
 import { SHOUTED_END } from '~/shared/normalize';
 import type { TextToken } from '~/shared/types';
-import { HANDLE_SOURCE } from './handle';
+import { CHANNEL_LINK_SOURCE, HANDLE_SOURCE } from './handle';
 
 // Emoji drawn by YouTube are images and never reach this text (selectors.ts reads text
 // fragments only). What does reach it: @mentions and bare URLs. `[emote:<id>:<name>]` is the composer's own markup for an emote (composeLogic).
 const EMOTE_RE = /\[emote:(\d+):([^\]]+)\]/g;
+const ANY_LINK_RE = new RegExp(`${CHANNEL_LINK_SOURCE}|${LINK_RE.source}`, 'giu');
 /** A handle as handle.ts defines it. Not behind a Latin letter, a digit or an address's own signs: any other sign, or a word of a script without spaces, may touch a name. */
 const MENTION_RE = new RegExp(`(^|[^\\p{Script=Latin}\\p{M}\\p{N}_+%-])@(${HANDLE_SOURCE})`, 'gu');
 
@@ -94,7 +95,7 @@ export function parseChatContent(content: string, keep?: KeepWords): ParsedConte
     });
   }
 
-  for (const match of content.matchAll(LINK_RE)) {
+  for (const match of content.matchAll(ANY_LINK_RE)) {
     if (match.index === undefined) continue;
     const href = trimLink(match[0]);
     if (overlaps(markers, match.index, match.index + href.length)) continue;

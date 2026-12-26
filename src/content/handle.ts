@@ -25,6 +25,13 @@ const body = (start: string, part: string): string =>
 
 export const HANDLE_SOURCE = `(?:${body('[\\p{sc=Latin}\\p{N}_]', PART_AFTER_LATIN)}|${body('(?![\\p{sc=Latin}\\p{N}])\\p{L}', PART_ANY)})`;
 
+/**
+ * A channel's address typed without https, its handle whole. The rule for links (shared/links.ts) stops
+ * where a script without spaces starts, as in "x.com/aを見て": it cut "youtube.com/@たなか太郎" behind the `@`.
+ * To be read before it, with the flags `iu`.
+ */
+export const CHANNEL_LINK_SOURCE = `(?<![\\p{sc=Latin}\\p{M}\\p{N}_.-])(?:m\\.)?youtube\\.com/@${HANDLE_SOURCE}(?:[/?#][\\w./?=&%#-]*)?`;
+
 /** A mention to set apart. Not the "@" of an address, inside it or before it ("youtube.com/@name", "@site.com/x"). */
 const MENTION = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_./])@${HANDLE_SOURCE}(?![\\p{L}\\p{M}\\p{N}_/]|${SEPARATOR}[\\p{L}\\p{N}])`, 'gu');
 

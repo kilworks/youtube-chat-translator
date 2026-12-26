@@ -439,6 +439,12 @@ describe('handles beyond a-z in the composer', () => {
     expect(masked).toBe('merci ⟦2⟧. à plus ⟦3⟧'); // numbered as in the chat, 1 is FACEIT's
   });
 
+  it("keeps a channel's address whole, with or without https", () => {
+    for (const address of ['youtube.com/@たなか太郎', 'm.youtube.com/@たなか太郎/live', 'www.youtube.com/@たなか太郎', 'https://www.youtube.com/@たなか太郎', 'youtube.com/@josé·luis?si=abc', 'youtube.com/@some-name']) {
+      expect(maskProtected(`mira ${address}, amigos`)).toEqual({ masked: 'mira ⟦2⟧, amigos', tokens: [address] });
+    }
+  });
+
   it('treats a line of such handles as nothing to translate', () => {
     expect(isLinkOrMentionOnly('@viewer-one @たなか太郎 @राहुल')).toBe(true);
     expect(isLinkOrMentionOnly('@たなか太郎 ありがとう')).toBe(false);

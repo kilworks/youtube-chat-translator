@@ -196,6 +196,22 @@ describe('handles beyond a-z', () => {
   });
 });
 
+describe("a channel's address without https", () => {
+  it.each([
+    ['見て youtube.com/@たなか太郎 最高', 'youtube.com/@たなか太郎', '見て 最高'],
+    ['mira m.youtube.com/@たなか太郎/live ahora', 'm.youtube.com/@たなか太郎/live', 'mira ahora'],
+    ['mira youtube.com/@josé·luis?si=abc ahora', 'youtube.com/@josé·luis?si=abc', 'mira ahora'],
+    ['has visto youtube.com/@たなか太郎?', 'youtube.com/@たなか太郎', 'has visto ?'],
+    ['youtube.com/@viewer1を見て', 'youtube.com/@viewer1', 'を見て'],
+    ['これyoutube.com/@たなか太郎 見て', 'youtube.com/@たなか太郎', 'これ 見て'],
+  ])('leaves "%s" whole, its handle with it', (content, address, words) => {
+    const line = parseChatContent(content);
+    expect(line.links).toEqual([address]);
+    expect(line.realText).toBe(words);
+    expect(line.mentions).toEqual([]);
+  });
+});
+
 describe('a site typed as a name', () => {
   it('leaves the sentence whole, its ending with it', () => {
     const line = parseChatContent('hola @stream.tv que tal');
