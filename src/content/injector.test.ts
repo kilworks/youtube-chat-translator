@@ -1422,6 +1422,7 @@ describe('the report of a line that names someone', () => {
     // In doubt the words glued on go out too: the sign may stand in a name.
     expect(report('＠田中★太郎 hi', '@田中★Taro salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
     expect(report('＠some★king-one hi', '@some★roi-one salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+    expect(report('＠some-one感謝します', '@some-one感谢你', '').slice(0, 2)).toEqual(['@user', '@user']);
     expect(report('@하늘~사랑해', '@하늘~love you', '').slice(0, 2)).toEqual(['@user', '@user you']);
   });
 
