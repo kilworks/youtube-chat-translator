@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { answerAround, LINK_RE, linkFree, linkMark, maskLinks, placeholders, placeLinks, trimLink, unmaskLinks } from './links';
+import { describe, expect, it, vi } from 'vitest';
+import { flood } from '~/test/emojiFlood';
+import { answerAround, LINK_RE, linkFree, linkMark, linksIn, maskLinks, placeholders, placeLinks, trimLink, unmaskLinks } from './links';
 
 const found = (t: string): string[] => (t.match(LINK_RE) ?? []).map(trimLink);
 
@@ -205,6 +206,22 @@ describe('LINK_RE', () => {
     ['https://example.com/a（看https://example.academy/x?token=abc', '（看'],
   ])('gives two whole addresses when the second starts a link: %s', (line, between) => {
     expect(maskLinks(`${line} 見て`).text).toBe(`\u27e61\u27e7${between}\u27e62\u27e7 見て`);
+  });
+  // Its first run alone takes the browser tens of milliseconds, and a flood paid for each line.
+  it('never runs the rule on a line with no sign of an address', () => {
+    const runs = [vi.spyOn(LINK_RE, Symbol.replace as never), vi.spyOn(LINK_RE, Symbol.matchAll as never)];
+    const lines = (['A', 'B', 'E'] as const).flatMap((kind) => flood(kind, 100)).map((l) => l.parts.map((p) => ('text' in p ? p.text : `[emote:1:${p.emote}]`)).join(' '));
+    for (const line of [...lines, 'wait... what', '太好笑了。', 'ok. fine', 'a : b // c', '@bob hi']) {
+      expect(maskLinks(line).text).toBe(line);
+      expect(linksIn(line)).toEqual([]);
+    }
+    for (const run of runs) expect(run).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+  it('still finds every address by the sign it holds', () => {
+    for (const line of ['http://a', 'HTTPS://"x?token=abc', 'www..', 'WWW.a', 'x.com', 'a.b.gg/x', 'jean@example.com', '@stream.tv', 'página.com.br', 'x.com/a，b?token=abc', '...x.com', '草www...https://a']) {
+      expect(linksIn(line).map((l) => l[0]), line).toEqual(line.match(LINK_RE));
+    }
   });
   it('reads a trap of 2000 characters in no time', () => {
     const traps = ['，', '（', '（a', 'a）', '，http', '，xhttps:/', '，%3', "'", "'a", '"，', "'-", '，-a', "'a.", '，a.a.a.a.', 'を', 'を?a', "'?", '，&a', '"\'', '，----'];
