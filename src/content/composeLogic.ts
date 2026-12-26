@@ -6,11 +6,12 @@
  * ordering, and rate limiting, are deterministic and unit-testable in isolation.
  */
 import { COMMAND, isBareCommand } from './botCommand';
-import { isNoise, isSameLanguageAsTarget } from './filters';
-import { isSlangOnly } from '~/shared/glossary';
+import { chatLength, isNoise, isSameLanguageAsTarget } from './filters';
+import { isSlangOnly, protectNames, restoreNames } from '~/shared/glossary';
+import { hasBrackets, LINK_RE, linkMark, placeholders, placeLinks, trimLink, withoutMarks, wordsAlone } from '~/shared/links';
 import { lowerShoutedEnds } from '~/shared/normalize';
 import { EMOTE_NAME_RE } from './emoteParser';
-import { HANDLE_PREFIX_SOURCE, HANDLE_SOURCE } from './handle';
+import { HANDLE_SOURCE } from './handle';
 
 /** Wait this long after the last keystroke before translating the settled text. */
 export const COMPOSE_DEBOUNCE_MS = 320;
@@ -31,29 +32,69 @@ export type ComposeAction =
   | 'skip-same-lang'
   | 'skip-unchanged';
 
-const MENTION_ANY_RE = new RegExp(`@${HANDLE_SOURCE}`, 'gu');
+// Links and @handles the translator must leave untouched in YOUR outgoing message. A link typed
+// without https is one where the chat reads one (LINK_RE). With it, it runs to the next space, as it
+// always did here: the chat's rule ends "https://example.com/wiki/Don't_Panic" at the apostrophe.
+const TYPED_LINK_RE = new RegExp(String.raw`https?://\S+|${LINK_RE.source}`, 'giu');
+// A name is read by the chat's own rule (handle.ts) and does not start inside a word, as there
+// (emoteParser.ts MENTION_RE): "amig@s" is one word. Unless a space was forgotten: before what can be
+// nothing else ("gracias@some_user", "hola@たなか太郎"), or behind another name. "hola@bob" may be either,
+// like "c@sino": the whole word stays as typed, and no name reaches an engine.
+const IN_WORD = String.raw`[\p{Script=Latin}\p{M}\p{N}_+%-]`;
+const PART = String.raw`[\p{L}\p{M}\p{N}_]`;
+/** Behind the `@`: a capital then small letters, another script, or in one part a small letter then a digit, a capital or `_`. */
+const ONLY_A_NAME = String.raw`(?:\p{Lu}${PART}*\p{Ll}|(?!\p{Script=Latin})\p{L}|(?:${PART}+[.·-])*(?:(?!\p{Ll})${PART})*\p{Ll}${PART}*[\p{N}\p{Lu}_])`;
+const NAME_RE = new RegExp(
+  [
+    // The `@` first: the look behind, tried at every letter, would hold the page on a long run of them.
+    `(?=@)(?:(?<!${IN_WORD})|(?=@${ONLY_A_NAME})|(?<=@${HANDLE_SOURCE}))@${HANDLE_SOURCE}`,
+    `(?<!${IN_WORD})${IN_WORD}+@(?!${ONLY_A_NAME})(?=\\p{L}{2})${HANDLE_SOURCE}`,
+  ].join('|'),
+  'gu',
+);
 
-/** True when the text is nothing but links and/or @mentions, nothing to translate. */
+/** The mark of `typed` among `kept`. Typed twice it is one entry: an engine that drops one of its places has not lost it. */
+function markOf(typed: string, kept: string[]): string {
+  if (!kept.includes(typed)) kept.push(typed);
+  return linkMark(kept.indexOf(typed));
+}
+
+/**
+ * The links of a message, then the @names outside them, each swapped for a mark that no rule here
+ * reads as a word or an emote name: the end of "discord.gg/abcXYZ" has the shape of one, and it
+ * came back behind the sentence, the link cut.
+ */
+function markKept(text: string): { marked: string; kept: string[] } {
+  const kept: string[] = [];
+  const mark = (typed: string): string => markOf(typed, kept);
+  let marked = '';
+  let from = 0;
+  for (const m of text.matchAll(TYPED_LINK_RE)) {
+    // An emote picked right behind a link is no part of it.
+    const link = trimLink(m[0].replace(/\[emote:.*/, ''));
+    marked += text.slice(from, m.index).replace(NAME_RE, mark) + mark(link);
+    from = m.index + link.length;
+  }
+  return { marked: marked + text.slice(from).replace(NAME_RE, mark), kept };
+}
+
+/** The text of `marked` as typed again. */
+const unmark = (marked: string, kept: string[]): string => kept.reduce((text, typed, i) => text.replaceAll(linkMark(i), () => typed), marked);
+
+const hasWords = (text: string): boolean => /[^\s\p{P}\p{S}]/u.test(text);
+
+/** True when the text is nothing but links, @mentions and FACEIT, nothing to translate. */
 export function isLinkOrMentionOnly(text: string): boolean {
   if (!/\S/.test(text)) return false;
-  const stripped = text
-    .replace(/https?:\/\/\S+/gi, ' ')
-    .replace(MENTION_ANY_RE, ' ')
-    .replace(/[\s\p{P}\p{S}]+/gu, '');
-  return stripped.length === 0;
+  return !hasWords(wordsAlone(maskProtected(text).masked));
 }
 
 // The markup readComposerText writes for an emote drawn in the box: here, YouTube's custom emoji.
 const EMOTE_TOKEN_RE = /\[emote:\d+:[^\]\s]+\]/g;
 // The same, plus emote names typed as words (7TV turns "pepe" + Tab into
 // "PepePls" as plain text). Google mangles those 44% of the time (peepoJoyeux).
-// Not inside a link or a mention: taking the part out sent "@" alone and broke the link. The mention
-// is read by the chat's own rule (handle.ts), so "@bob,pepeLaugh" ends at the comma.
-// `\b` first: the look behind, tried at every letter, froze the page on a long run of them.
-const ANY_EMOTE_RE = new RegExp(
-  `${EMOTE_TOKEN_RE.source}|\\b(?<!https?:\\/\\/\\S*|@${HANDLE_PREFIX_SOURCE})(?:${EMOTE_NAME_RE.source})`,
-  'gu',
-);
+// Read on marked text (markKept), so never inside a link or a mention: taking the part out sent "@" alone and broke the link.
+const ANY_EMOTE_RE = new RegExp(`${EMOTE_TOKEN_RE.source}|${EMOTE_NAME_RE.source}`, 'g');
 
 /**
  * What the engine is asked to translate: the words, without the emotes, line
@@ -66,7 +107,8 @@ const ANY_EMOTE_RE = new RegExp(
  * the words translate exactly as they did before emotes were kept at all.
  */
 export function motsPourMoteur(text: string): string {
-  return lowerShoutedEnds(text.replace(ANY_EMOTE_RE, ' '))
+  const { marked, kept } = markKept(text);
+  return unmark(lowerShoutedEnds(marked.replace(ANY_EMOTE_RE, ' ')), kept)
     .split('\n')
     .map((l) => l.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
@@ -95,11 +137,12 @@ export function morceauxAutourDesEmotes(traduit: string, source: string, re: Reg
  * on Kick markup only, since only those are nodes in the editor.
  */
 export function remettreEmotes(traduit: string, source: string): string {
-  const emotes = source.match(ANY_EMOTE_RE) ?? [];
+  const { marked } = markKept(source);
+  const emotes = marked.match(ANY_EMOTE_RE) ?? [];
   if (emotes.length === 0) return traduit;
-  const avant = source.split(ANY_EMOTE_RE);
+  const avant = marked.split(ANY_EMOTE_RE);
   // Whatever stood between two emotes leaves a space: glued together, two names are no emote at all.
-  return morceauxAutourDesEmotes(traduit, source, ANY_EMOTE_RE)
+  return morceauxAutourDesEmotes(traduit, marked, ANY_EMOTE_RE)
     .map((p, i) => (p || (i > 0 && avant[i] && emotes[i] ? ' ' : '')) + (emotes[i] ?? ''))
     .join('');
 }
@@ -133,41 +176,44 @@ export function splitCommand(text: string): { command: string; body: string } | 
   const command = /^(?:(?!\[emote:)\S)+\s*/.exec(full)?.[0] ?? '';
   const body = full.slice(command.length);
   // Counted like the incoming side: a name, a link or an emote is not a word of the sentence.
-  const words = sansEmotes(body).replace(PROTECT_RE, ' ');
+  const words = withoutMarks(markKept(body).marked).replace(ANY_EMOTE_RE, ' ');
   const leave = full.startsWith('/') ? !body || !/^\/me\s*$/i.test(command) : isBareCommand(`${name} ${words}`);
   return leave ? undefined : { command, body };
 }
 
 /** The words only: what language detection and the length/noise gates look at. */
 export function sansEmotes(text: string): string {
-  return text.replace(ANY_EMOTE_RE, ' ').replace(/\s+/g, ' ').trim();
+  const { marked, kept } = markKept(text);
+  return unmark(marked.replace(ANY_EMOTE_RE, ' '), kept).replace(/\s+/g, ' ').trim();
 }
-
-// @handles and URLs the translator must leave untouched in YOUR outgoing message.
-// The handle rule shared with the chat's mentions (handle.ts).
-const PROTECT_RE = new RegExp(`(?:https?:\\/\\/\\S+|@${HANDLE_SOURCE})`, 'gu');
 
 /**
- * Replace @mentions and URLs with inert placeholders so the translation engine
+ * Replace @mentions, URLs and FACEIT with inert placeholders so the translation engine
  * doesn't mangle a username or link in the message you're composing. Restore them
- * after translation with {@link unmaskProtected}.
+ * after translation with {@link unmaskProtected}. They are the chat's, numbers included.
  */
 export function maskProtected(text: string): { masked: string; tokens: string[] } {
-  const tokens: string[] = [];
-  const masked = text.replace(PROTECT_RE, (m) => {
-    tokens.push(m);
-    return `⟦${tokens.length - 1}⟧`;
-  });
-  return { masked, tokens };
+  const { marked, kept } = markKept(text);
+  // No placeholder can be told from brackets typed in the message: it goes without its links and names.
+  if (hasBrackets(text)) return { masked: withoutMarks(marked), tokens: kept };
+  // FACEIT is found and written as in the chat, but travels as one more of `kept`. MyMemory lost its place
+  // in 39 of 100 bench lines (glossary.ts): the chat then shows none, what you send must not miss it.
+  const named = protectNames(marked).replace(/⟦\d+⟧/g, (place) => markOf(restoreNames(place, place), kept));
+  return { masked: placeholders(named), tokens: kept };
 }
 
-export function unmaskProtected(text: string, tokens: string[]): string {
+/**
+ * The links and @names of `typed`, the text given to {@link maskProtected}, back in its translation by
+ * the rules of the chat (placeLinks). MyMemory pulls a placeholder apart, glues it to the next word or
+ * drops it: what lost its place goes in front (a name) or at the end (a link), never missing from what
+ * you send. Google's free endpoint kept it intact in 124 of 126 answers (three messages into 42
+ * languages) and padded it with spaces in the two others, in Cantonese.
+ */
+export function unmaskProtected(text: string, tokens: string[], typed: string): string {
   if (tokens.length === 0) return text;
-  // Spaces tolerated inside the brackets. Measured on the free Google endpoint
-  // with three messages into all 42 other languages: 124 of 126 kept the
-  // placeholder intact, and the two that did not were Cantonese, which came back
-  // as "⟦ 0 ⟧" and left the reader's @mention and link out of the message.
-  return text.replace(/⟦\s*(\d+)\s*⟧/g, (whole, n: string) => tokens[Number(n)] ?? whole);
+  const { text: back, words } = placeLinks(text, typed, tokens, (said) => said);
+  // Only pieces of a placeholder came back: nothing was said, and the name alone would replace the message.
+  return hasWords(words) ? back.replace(/ {2,}/g, ' ').trim() : typed;
 }
 
 /**
@@ -194,7 +240,8 @@ export function decideComposeAction(
   // Gates judge the words: an emote-only message has nothing to translate.
   const t = sansEmotes(split.body);
   if (t.length === 0) return 'skip-empty';
-  if (t.length < minLen) return 'skip-short';
+  // As the chat counts it: "好" and "네" are whole words. Laughter in one character is noise, below.
+  if (chatLength(t) < minLen) return 'skip-short';
   if (t.length > COMPOSE_MAX_LEN) return 'skip-long';
   // Don't translate when *you* type pure streaming slang/emotes or only handles/links.
   if (isNoise(t) || isLinkOrMentionOnly(t) || isSlangOnly(t)) return 'skip-noise';

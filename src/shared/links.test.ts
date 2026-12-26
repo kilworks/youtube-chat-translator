@@ -60,6 +60,13 @@ describe('LINK_RE', () => {
     }
   });
 
+  it.each([
+    ['Arabic question mark', 'هل رأيت discord.gg/abc؟', 'discord.gg/abc'],
+    ['Arabic comma', 'ادخل https://example.com/a، شكرا', 'https://example.com/a'],
+    ['Arabic semicolon', 'ادخل x.com/a؛ شكرا', 'x.com/a'],
+    ['Urdu full stop', 'x.com/a۔', 'x.com/a'],
+    ['Hindi full stop', 'यहाँ देखो x.com/a।', 'x.com/a'],
+  ])('leaves out the punctuation of another script: %s', (_sign, line, link) => expect(found(line)).toEqual([link]));
   it('leaves the punctuation of the sentence out, and keeps the brackets of an address', () => {
     for (const [line, link] of [
       ['have you seen x.com/a?', 'x.com/a'],

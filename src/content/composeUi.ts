@@ -119,7 +119,8 @@ export function mountComposePreview(
   panel.addEventListener('mousedown', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    handlers.onInsert();
+    // The left button only, which with Ctrl is a Mac's right button.
+    if (e.button === 0 && !(e.ctrlKey && isMac())) handlers.onInsert();
   });
 
   document.body.appendChild(panel);

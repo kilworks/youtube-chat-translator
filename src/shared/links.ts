@@ -84,7 +84,7 @@ export function trimLink(match: string): string {
     const last = link.at(-1) ?? '';
     const opener = CLOSERS[last];
     const stray = opener !== undefined && link.split(last).length > link.split(opener).length;
-    if (!stray && !/[.,!?;:…*’”»。、，！？；：]/u.test(last)) return link;
+    if (!stray && !/[.,!?;:…*’”»。、，！？；：،؛؟۔।]/u.test(last)) return link;
     link = link.slice(0, -1);
   }
 }

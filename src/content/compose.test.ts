@@ -12,7 +12,7 @@ const ui = vi.hoisted(() => ({
   mounted: true,
   chipOn: false,
 }));
-const net = vi.hoisted(() => ({ asked: [] as string[], last: undefined as unknown, hold: undefined as Promise<void> | undefined, echo: false, detects: undefined as string | undefined, hints: [] as (string | undefined)[], second: undefined as (() => Promise<unknown>) | undefined, provider: 'google' }));
+const net = vi.hoisted(() => ({ asked: [] as string[], last: undefined as unknown, hold: undefined as Promise<void> | undefined, echo: false, answer: undefined as ((asked: string) => string) | undefined, detects: undefined as string | undefined, hints: [] as (string | undefined)[], second: undefined as (() => Promise<unknown>) | undefined, provider: 'google' }));
 
 // The panel and the network are faked; what is under test is when the
 // controller decides to insert, and what.
@@ -54,7 +54,7 @@ vi.mock('~/shared/messages', () => ({
     if (m.payload.sourceLangHint === 'fr' && net.second) return net.second();
     return {
       type: 'translate.result',
-      payload: { ok: true, result: { translatedText: net.echo ? m.payload.text : `${lang}[${m.payload.text}]`, detectedLang: m.payload.sourceLangHint ?? net.detects, provider: net.provider, cached: false } },
+      payload: { ok: true, result: { translatedText: net.answer?.(m.payload.text) ?? (net.echo ? m.payload.text : `${lang}[${m.payload.text}]`), detectedLang: m.payload.sourceLangHint ?? net.detects, provider: net.provider, cached: false } },
     };
   },
 }));
@@ -86,6 +86,7 @@ beforeEach(() => {
   net.asked = [];
   net.hold = undefined;
   net.echo = false;
+  net.answer = undefined;
   document.body.innerHTML = '<div id="composer" contenteditable="true"></div>';
   controller = new ComposeController({
     ...defaultSettings(),
@@ -334,6 +335,56 @@ describe('a stop while the composer is being looked for', () => {
   });
 });
 
+describe('what an engine must not touch', () => {
+  /** What Tab puts in the box for `typed`, `answer` being the engine's to the words it is asked. */
+  const inserted = async (typed: string, answer: (asked: string) => string): Promise<string | undefined> => {
+    net.answer = answer;
+    await previewFor(composer(), typed);
+    pressTab(composer());
+    return ui.inserted.at(-1);
+  };
+
+  it.each([
+    ['rejoins discord.gg/abcXYZ pour jouer avec nous', 'join discord.gg/abcXYZ to play with us'],
+    ['rejoins https://discord.gg/abcXYZ pour jouer avec nous', 'join https://discord.gg/abcXYZ to play with us'],
+  ])('sends the words of "%s" without the link, which stays whole and in place', async (typed, wanted) => {
+    expect(await inserted(typed, (asked) => asked.replace('rejoins', 'join').replace('pour jouer avec nous', 'to play with us'))).toBe(wanted);
+    expect(net.asked.at(-1)).not.toMatch(/discord|abc|XYZ/);
+  });
+
+  // MyMemory, which answers when Google does not, pulls a placeholder apart, drops it or glues it to a word.
+  const number = (asked: string): string => /\d+/.exec(asked)![0];
+  it.each([
+    ['@some_user no vas a ganar hoy', (n: string) => `⟧ you won't win today ⟦${n}`, "@some_user you won't win today"],
+    ['@some_user no vas a ganar mañana', () => "you won't win tomorrow", "@some_user you won't win tomorrow"],
+    ['mira https://example.com/abc ahora mismo', (n: string) => `look ⟦${n}⟧right now`, 'look https://example.com/abc right now'],
+  ])('puts back what the engine did with the place of "%s"', async (typed, answer, wanted) => {
+    expect(await inserted(typed, (asked) => answer(number(asked)))).toBe(wanted);
+  });
+
+  it('keeps FACEIT, which an engine translates', async () => {
+    controller!.updateSettings({ ...defaultSettings(), composeEnabled: true, composeTargetLang: 'pt', showComposerChip: false });
+    const engine = (asked: string): string => asked.replace('i hate', 'odeio').replace('so much', 'tanto').replace(/faceit/i, 'encarar');
+    expect(await inserted('i hate faceit so much', engine)).toBe('odeio FACEIT tanto');
+    expect(net.asked.at(-1)).not.toMatch(/faceit/i);
+  });
+
+  it('offers nothing when no word came back, only pieces of a place', async () => {
+    net.answer = () => '⟧ ⟦2';
+    typeInto(composer(), '@some_user no vas a ganar hoy [emote:1:KEKW]');
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    expect(net.asked).toHaveLength(1);
+    expect(ui.state).toBe('hidden');
+    pressTab(composer());
+    expect(ui.inserted).toEqual([]);
+  });
+
+  it('adds the link of a line that has brackets of its own, which goes without it', async () => {
+    expect(await inserted('mira ⟦esto⟧ https://example.com/abc amigos', (asked) => asked.replace('mira ⟦esto⟧', 'look at ⟦this⟧').replace('amigos', 'friends'))).toBe('look at ⟦this⟧ friends https://example.com/abc');
+    expect(net.asked.at(-1)).toMatch(/^mira ⟦esto⟧ +amigos$/);
+  });
+});
+
 // The worker refuses both cases; asking it anyway would leave a spinner, or send the draft out.
 describe('when the preview is off', () => {
   const base = { ...defaultSettings(), composeEnabled: true, composeTargetLang: 'en', showComposerChip: true };
@@ -373,6 +424,21 @@ describe('when the preview is off', () => {
     answer();
     await vi.advanceTimersByTimeAsync(0);
     expect(ui.state).toBe('hidden');
+  });
+});
+
+describe('a message of one character', () => {
+  it.each(['好', '对', '네'])('is previewed when it is a word: %s', async (word) => {
+    await previewFor(composer(), word);
+    pressTab(composer());
+    expect(ui.inserted).toEqual([`EN[${word}]`]);
+  });
+
+  it.each(['草', '哈', 'a'])('asks nothing for %s', async (sign) => {
+    typeInto(composer(), sign);
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    expect(ui.state).toBe('hidden');
+    expect(net.asked).toEqual([]);
   });
 });
 

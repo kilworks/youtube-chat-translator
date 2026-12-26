@@ -37,6 +37,37 @@ describe('a mention in the preview', () => {
   });
 });
 
+describe('a press on the preview', () => {
+  /** How many times pressing the shown preview so inserted it, and whether the box kept the focus. */
+  const press = (init: MouseEventInit): { inserted: number; focusKept: boolean } => {
+    const onInsert = vi.fn();
+    mountComposePreview(document.body.appendChild(document.createElement('textarea')), 'en', { onInsert });
+    updateComposePreview({ kind: 'ready', text: 'hello', provider: 'google' });
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, ...init });
+    document.querySelector('.kt-compose-text')!.dispatchEvent(event);
+    unmountComposePreview();
+    return { inserted: onInsert.mock.calls.length, focusKept: event.defaultPrevented };
+  };
+
+  it('inserts with the left button', () => {
+    expect(press({ button: 0 })).toEqual({ inserted: 1, focusKept: true });
+  });
+
+  it.each([
+    ['middle', 1],
+    ['right', 2],
+  ])('leaves the message alone with the %s button', (_, button) => {
+    expect(press({ button })).toEqual({ inserted: 0, focusKept: true });
+  });
+
+  it('takes Ctrl and a click for the right button on a Mac, where it opens the menu', () => {
+    expect(press({ button: 0, ctrlKey: true }).inserted).toBe(1);
+    vi.stubGlobal('navigator', { platform: 'MacIntel' });
+    expect(press({ button: 0, ctrlKey: true }).inserted).toBe(0);
+    expect(press({ button: 0 }).inserted).toBe(1);
+  });
+});
+
 describe('readComposerText', () => {
   it('reads a textarea value', () => {
     const el = document.createElement('textarea');
