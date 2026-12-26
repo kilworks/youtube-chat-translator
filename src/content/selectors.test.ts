@@ -3,6 +3,7 @@ import {
   buildSyntheticId,
   extractEmoteNames,
   extractMessageText,
+  extractDisplayName,
   extractUsername,
   findAllRows,
   findChatContainer,
@@ -251,5 +252,19 @@ describe('extractEmoteNames', () => {
     const row = mount(youtubeChat(paidRow('gracias')));
     row.querySelector('#message')!.insertAdjacentHTML('beforeend', emoji('stayhome'));
     expect(extractEmoteNames(row)).toContain('stayhome');
+  });
+});
+
+describe('extractDisplayName', () => {
+  it('reads the author with their capitals, which the name used to compare has lost, without the at sign', () => {
+    const row = mount(youtubeChat(messageRow('hola', '@BlueMoon')));
+    expect(extractUsername(row)).toBe('bluemoon');
+    expect(extractDisplayName(row)).toBe('BlueMoon');
+  });
+
+  it('leaves out the badges drawn in the same box', () => {
+    const row = mount(youtubeChat(messageRow('hola', '@BlueMoon')));
+    row.querySelector('#chip-badges')!.textContent = 'Verified';
+    expect(extractDisplayName(row)).toBe('BlueMoon');
   });
 });

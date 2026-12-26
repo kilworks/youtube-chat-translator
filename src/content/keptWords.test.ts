@@ -37,6 +37,15 @@ describe('the name of someone seen in this chat, without its @', () => {
     for (const name of ['3rd', '100k']) expect(kept((k) => k.noteAuthor('chat', name), `the ${name} one`).links, name).toEqual([]);
   });
 
+  it('is no word spelled with digits, as in texting or Arabic in Latin letters', () => {
+    for (const name of ['gr8', 'GR8', 'l8r', 'any1', '4ever', '7abibi', '3arabi', 'Mar7aba', 'sa7', 'a77a', 'ma3lesh']) {
+      expect(kept((k) => k.noteAuthor('chat', name), `yo ${name} my friend`).links, name).toEqual([]);
+    }
+    for (const name of ['Zer0', 'bob99', 'darknight12345', 'gr8_bob', 'McGr8']) {
+      expect(kept((k) => k.noteAuthor('chat', name), `yo ${name} my friend`).links, name).toEqual([name]);
+    }
+  });
+
   it('is kept glued to Japanese, Chinese, Korean or Thai', () => {
     expect(kept((k) => k.noteAuthor('chat', 'bob_99'), 'bob_99さんこんにちは').links).toEqual(['bob_99']);
     expect(kept((k) => k.noteAuthor('chat', 'bob_99'), '안녕bob_99').links).toEqual(['bob_99']);
@@ -109,5 +118,81 @@ describe('the name of the game being played', () => {
   it('is no game for a category of words', () => {
     expect(kept((k) => k.setGame('chat', 'Just Chatting'), 'just chatting today').links).toEqual([]);
     expect(kept((k) => k.setGame('chat', 'DJs'), 'the djs tonight are great').links).toEqual([]);
+  });
+});
+
+describe('a name typed without its capitals', () => {
+  it.each([
+    ['BlueMoon', 'is bluemoon cheating', ['bluemoon']],
+    ['BlueMoon', "that was bluemoon's idea", ['bluemoon']],
+    ['NightMare', 'what a nightmare', []],
+    ['HeadShot', 'nice headshot', []],
+    ['SunDay', 'see you sunday', []],
+    ['bluemoon', 'a bluemoon tonight', []],
+    ['NoThing', 'there is nothing to do', []],
+    ['HowEver', 'however you want', []],
+    ['BeAuTiFuL', 'so beautiful', []],
+    ['BonJour', 'bonjour tout le monde', []],
+    ['PinkFlower', 'pinkflower told me that', ['pinkflower']],
+    ['WildCard', 'the wildcard is here', []],
+    ['MemberShip', 'buy a membership', []],
+    ['WareHouse', 'in the warehouse', []],
+    ['LeaderShip', 'bad leadership', []],
+    ['OverPower', 'they overpower us', []],
+    ['EveryThing', 'everything is fine', []],
+    ['MoonLight', 'in the moonlight', []],
+  ])('of %s in "%s"', (name, line, links) => {
+    expect(kept((k) => k.noteAuthor('chat', name), line).links).toEqual(links);
+  });
+});
+
+describe('a game typed without its capitals', () => {
+  it.each([
+    ['Path of Exile', 'path of exile is better than diablo', ['path of exile']],
+    ['Path of Exile 2', 'is path of exile dead', ['path of exile']],
+    ['Path of Exile 2', 'path of exile 2 is out', ['path of exile 2']],
+    ['Dead by Daylight', 'dead by daylight is fun', ['dead by daylight']],
+    ['Call of Duty: Warzone', 'i miss the old Call of Duty', ['Call of Duty']],
+    ['The Legend of Zelda: Tears of the Kingdom', 'i finished tears of the kingdom', ['tears of the kingdom']],
+    ['Black Desert', 'black desert is fun', ['black desert']],
+    ['Counter-Strike 2', 'i miss counter-strike', ['counter-strike']],
+    ['Football Manager 2024', 'he is a football manager', []],
+    ['Football Manager 2024', 'i play Football Manager daily', ['Football Manager']],
+    ['Football Manager 2024', 'football manager 2024 is out', ['football manager 2024']],
+    ['World War 3', 'my grandfather in the world war', []],
+    ['World War 3', 'this will start world war 3', []],
+    ['World War 3', 'i play World War 3', ['World War 3']],
+    ['Watch Dogs 2', 'they watch dogs all day', []],
+    ['Medal of Honor', 'he got a medal of honor', []],
+    ['Medal of Honor', 'i replay Medal of Honor', ['Medal of Honor']],
+    ['Overwatch 2', 'they ruined Overwatch again', ['Overwatch']],
+    ['The Last of Us', 'the last of us to leave', []],
+    ['We Were Here', 'we were here before', []],
+    ['Ready or Not', 'ready or not here i come', []],
+    ['The Forest', 'he ran into the forest', []],
+    ['Gone Home', 'he has gone home already', []],
+    ['Gone Home', 'i finished Gone Home', ['Gone Home']],
+    ['A Way Out', 'we need a way out of this mess', []],
+    ['Hello Neighbor', 'hello neighbor how are you', []],
+    ['Watch Dogs', 'i watch dogs all day', []],
+    ['Medal of Honor: Above and Beyond', 'he went above and beyond for us', []],
+    ['Friday the 13th: The Game', 'friday the 13th is bad luck', []],
+    ['Left 4 Dead 2', 'i miss left 4 dead', ['left 4 dead']],
+    ['Far Cry 6', 'Far Cry was better', ['Far Cry']],
+    ['Dress to Impress', 'dress to impress tonight', []],
+    ['Content Warning', 'you need a content warning', []],
+    ['Risk of Rain 2', "there's a risk of rain tomorrow", []],
+    ['The Long Drive', 'tired after the long drive home', []],
+    ['Dead or Alive 6', 'wanted dead or alive', []],
+    ['Human: Fall Flat', 'his jokes fall flat', []],
+    ['Life is Strange: True Colors', 'he showed his true colors', []],
+    ['Board Games', 'i love board games', []],
+    ['Watch Parties', 'i like Watch Parties here', []],
+    ["Let's Sing 2024", "let's sing together", []],
+    ['Hunt: Showdown 1896', 'i play Hunt every day', ['Hunt']],
+    ['Halo: Reach', 'i like Halo and Reach', ['Halo', 'Reach']],
+    ['Skyrim: Special Edition', 'a special edition of the show', []],
+  ])('of the game %s in "%s"', (title, line, links) => {
+    expect(kept((k) => k.setGame('chat', title), line).links).toEqual(links);
   });
 });

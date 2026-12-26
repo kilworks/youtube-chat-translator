@@ -17,6 +17,7 @@ export const PLATFORM_NAME = 'YouTube';
 const SHARED_TESTS = {
   row: '.chat-line__message',
   author: 'data-a-user',
+  name: '[data-a-target="chat-message-username"]',
   text: '[data-a-target="chat-message-text"]',
   emote: '[data-a-target="chat-line-message-body"] img[alt]',
   panel: '.chat-room__content',
@@ -62,7 +63,7 @@ export const DELETED_SELECTOR = ':is(yt-live-chat-text-message-renderer, yt-live
 
 /** No attribute of YouTube carries the author: the name is the text of `#author-name` (selectors.ts). */
 export const USERNAME_ATTRS = [SHARED_TESTS.author] as const;
-export const USERNAME_SELECTORS = ['#author-name'] as const;
+export const USERNAME_SELECTORS = ['#author-name', SHARED_TESTS.name] as const;
 
 export const BODY_PART_SELECTOR = TEXT_SELECTOR;
 

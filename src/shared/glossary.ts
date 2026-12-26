@@ -124,6 +124,23 @@ export function applyWholeGlossary(word: string, entries: string[]): string {
 }
 
 /**
+ * The entries, each that names a kept word among others ("Among Us lobby -> salon AU") also with the mark that
+ * stands for it in the translation. `kept` pairs each word with its mark.
+ */
+export function glossaryWithMarks(entries: string[], kept: readonly (readonly [word: string, mark: string])[]): string[] {
+  return entries.flatMap((entry) => {
+    const parsed = parseGlossaryEntry(entry);
+    if (!parsed) return [];
+    const froms = [parsed.from];
+    for (const [word, mark] of kept) {
+      // The word alone is applyWholeGlossary's.
+      froms.push(...froms.map((f) => applyUserGlossary(f, [`${word}->${mark}`])).filter((f) => f !== mark && !froms.includes(f)));
+    }
+    return froms.map((from) => `${from}->${parsed.to}`);
+  });
+}
+
+/**
  * Names the engines translate when they should not, each entered on a measured
  * miss: on the real bench (2026-11-04) Google gave the match platform `faceit`
  * as Portuguese "encarar". Written as it is shown back.

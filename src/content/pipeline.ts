@@ -5,9 +5,9 @@ import type { SkipCounter } from '~/shared/usage';
 import { CLOUD_ANSWER_DEADLINE_MS, MAX_TEXT_LENGTH } from '~/shared/constants';
 import { rootLogger } from '~/shared/logger';
 import { send } from '~/shared/messages';
-import { applyUserGlossary, applyWholeGlossary, isSlangOnly, protectNames, restoreNames } from '~/shared/glossary';
+import { applyUserGlossary, applyWholeGlossary, glossaryWithMarks, isSlangOnly, protectNames, restoreNames } from '~/shared/glossary';
 import { asRead, lowerShouted } from '~/shared/normalize';
-import { hasBrackets, linkFree, placeholders, placeLinks, trimAroundMarks, wordsAlone } from '~/shared/links';
+import { hasBrackets, linkFree, linkMark, placeholders, placeLinks, trimAroundMarks, wordsAlone } from '~/shared/links';
 import { phraseLanguage, rowLanguage } from '~/shared/transliterationGuard';
 import { createMetrics } from '~/shared/metrics';
 import { parseChatContent } from './emoteParser';
@@ -15,7 +15,7 @@ import { KeptWords } from './keptWords';
 import { countUsage } from './usage';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
 import { saySlangLine, saySlangWords } from './chatSlang';
-import { CHAT_PANEL_SELECTOR, extractEmoteNames, extractMessageText, extractUsername, findAllRows, isDeletedRow, isReplayRow, matchesMessageRow, pickInjectionTarget } from './selectors';
+import { CHAT_PANEL_SELECTOR, extractEmoteNames, extractDisplayName, extractMessageText, extractUsername, findAllRows, isDeletedRow, isReplayRow, matchesMessageRow, pickInjectionTarget } from './selectors';
 import { confidentLanguage, detectLanguageWithBrowser, ensureLid } from './langDetect';
 import { resolveBrowserLang } from '~/shared/languages';
 import { isBareCommand } from './botCommand';
@@ -413,7 +413,9 @@ export class TranslationPipeline {
       return out;
     });
     const kept = { text: content.linked, links: content.links };
-    this.keptWords.noteAuthor(meta.channel, meta.username);
+    // Its capitals are only in the name shown, and say which name is two words: `BlueMoon` typed "bluemoon".
+    const shown = extractDisplayName(meta.rowElement);
+    this.keptWords.noteAuthor(meta.channel, shown?.toLowerCase() === meta.username.toLowerCase() ? shown : meta.username);
     const parsed = content.realText;
     if (isBareCommand(parsed)) return leave(localised('skipCommand', 'it is a command for a chat bot'), 'skip_filter');
     const realText = trimForEngine(parsed);
@@ -1122,8 +1124,9 @@ export class TranslationPipeline {
   /** The answer as the reader sees it, and its words alone. The one place where names and links come back. */
   private shown(msg: IncomingDomMessage, real: string, result: RawResult): { text: string; words: string } {
     const { links: typed, mentions } = parseChatContent(msg.text);
-    const glossary = (t: string): string => applyUserGlossary(t, this.settings.glossary);
     const kept = this.keptLinks.get(msg);
+    const entries = kept ? glossaryWithMarks(this.settings.glossary, kept.links.map((l, i) => [l, linkMark(i)] as const).slice(kept.typed)) : this.settings.glossary;
+    const glossary = (t: string): string => applyUserGlossary(t, entries);
     // The reader's glossary wins over a kept word ("Among Us -> AU"), but only an entry for the whole word: a link stays as typed.
     const links = kept ? kept.links.map((l, i) => (i < kept.typed ? l : applyWholeGlossary(l, this.settings.glossary))) : typed;
     return placeLinks(restoreNames(result.translatedText, real), msg.text, links, glossary, mentions);

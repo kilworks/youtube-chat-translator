@@ -177,15 +177,8 @@ export function extractEmoteNames(row: Element): string[] {
     .filter(Boolean);
 }
 
-/**
- * The author of a row: the text of `#author-name` itself, without the badges YouTube nests in it.
- * Names are handles (`@name`, 2026-12-18): read without the `@`, lowercased.
- */
-export function extractUsername(row: Element): string | undefined {
-  for (const attr of USERNAME_ATTRS) {
-    const v = row.getAttribute(attr)?.trim();
-    if (v) return v.toLowerCase();
-  }
+/** The author as the row shows them, capitals included, without the at sign nor the badges drawn beside it. */
+export function extractDisplayName(row: Element): string | undefined {
   for (const sel of USERNAME_SELECTORS) {
     const el = row.querySelector(sel);
     if (!el) continue;
@@ -195,9 +188,21 @@ export function extractUsername(row: Element): string | undefined {
       .join('')
       .trim()
       .replace(/^@/, '');
-    if (own) return own.toLowerCase();
+    if (own) return own;
   }
   return undefined;
+}
+
+/**
+ * The author of a row: the text of `#author-name` itself, without the badges YouTube nests in it.
+ * Names are handles (`@name`, 2026-12-18): read without the `@`, lowercased.
+ */
+export function extractUsername(row: Element): string | undefined {
+  for (const attr of USERNAME_ATTRS) {
+    const v = row.getAttribute(attr)?.trim();
+    if (v) return v.toLowerCase();
+  }
+  return extractDisplayName(row)?.toLowerCase();
 }
 
 /** Where a translation goes: inside the message's own container, or the row itself. */
