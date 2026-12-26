@@ -71,7 +71,7 @@ const CALL = new RegExp(AT + CALLED, 'giu');
 const GOES_ON = `(?:(?:${NO_DOTS}[.・·-])+|(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
 const NAME = new RegExp(`${AT}(?!${SITE}(?!${GOES_ON}))${CALLED}`, 'giu');
 /** A Latin handle that ends for sure: words of a script without spaces come right after it, or a sign that no handle has. */
-const LATIN_ENDS = new RegExp(`^${LATIN_HANDLE}(?=[${NO_SPACE_SCRIPTS}]|[^\\p{L}\\p{M}\\p{N}_.·-])`, 'u');
+const LATIN_ENDS = new RegExp(`^${LATIN_HANDLE}(?=[${NO_SPACE_SCRIPTS}]|[^\\p{L}\\p{M}\\p{N}_.·\\-${JOINERS}])`, 'u');
 /**
  * A call which that file would cut at a sign inside the name. After a Latin handle, a sign that no handle has starts a
  * word: "@viewer1★thanks" is for that file. In another script it may be the name of a channel ("@하늘★별").
@@ -90,23 +90,24 @@ const plain = (call: string): string => call.slice(1).replaceAll('İ', 'i').toLo
  */
 export function withoutHandles(original: string, translated: string): { original: string; translated: string } {
   if (!original.match(NAME)?.some((call) => CUT.test(call))) return { original, translated };
-  const known = (original.match(CALL) ?? []).map(plain);
-  // The words glued on after a name are translated, and stay where both lines say that it ends there: the call starts
-  // with a whole one of the line, or with the same Latin handle. In doubt all of it goes out, the words too: behind a
-  // wide at sign an engine reads the name as well, and may change its letters.
+  // After a plain "@" the chat keeps a handle from the engines, and it comes back as typed. Behind a wide one an engine
+  // reads the name, and may change its letters.
+  const known = (original.match(CALL) ?? []).map((call) => ({ name: plain(call), typed: call.startsWith('@') }));
+  // So the words glued on after a name, which are translated, stay behind a whole call of the line, or behind a Latin
+  // handle that ends in both lines. In doubt all of it goes out, the words too.
   const words = (call: string): string => {
     const here = plain(call);
     const latin = LATIN_ENDS.exec(here)?.[0];
-    const names = known.map((there) => {
+    const ends = known.map(({ name, typed }) => {
       let same = 0;
-      while (same < here.length && here[same] === there[same]) same++;
-      if (same === there.length) return { end: same, sure: true };
-      if (same < here.length && latin && latin === LATIN_ENDS.exec(there)?.[0]) return { end: latin.length, sure: true };
+      while (same < here.length && here[same] === name[same]) same++;
+      if (same === name.length) return { end: same, sure: true };
+      if (same < here.length && typed && latin && latin === LATIN_ENDS.exec(name)?.[0]) return { end: latin.length, sure: true };
       return { end: same, sure: false };
     });
-    const end = Math.max(...names.map((name) => name.end));
+    const end = Math.max(...ends.map((e) => e.end));
     const rest = call.slice(1 + end);
-    return APART.test(rest) && names.every((name) => name.sure || name.end < end) ? rest : '';
+    return APART.test(rest) && ends.every((e) => e.sure || e.end < end) ? rest : '';
   };
   return { original: original.replace(NAME, NAME_OUT), translated: translated.replace(NAME, (call) => NAME_OUT + words(call)) };
 }

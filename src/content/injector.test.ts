@@ -1417,8 +1417,11 @@ describe('the report of a line that names someone', () => {
     expect(report('＠中島愛子 ＠中村 @some-one', '@中岛爱子 @中村 @some-one', '').slice(0, 2)).toEqual(['@user @user @user', '@user @user @user']);
     expect(report('＠some-king ＠some hi', '@some-roi @some salut', '').slice(0, 2)).toEqual(['@user @user hi', '@user @user salut']);
     expect(report('＠some-king hi', '@some王 你好', '').slice(0, 2)).toEqual(['@user hi', '@user 你好']);
+    expect(report('＠ali_می\u200Cخواهم hi', '@ali_می\u200Cخواهد salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+    expect(report('＠some_太郎-x hi', '@some_太朗-x salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
     // In doubt the words glued on go out too: the sign may stand in a name.
     expect(report('＠田中★太郎 hi', '@田中★Taro salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+    expect(report('＠some★king-one hi', '@some★roi-one salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
     expect(report('@하늘~사랑해', '@하늘~love you', '').slice(0, 2)).toEqual(['@user', '@user you']);
   });
 
