@@ -17,14 +17,21 @@ export const ROW = 'yt-live-chat-text-message-renderer';
 /** The element drawn again when the emoji of a late line come. */
 export const BODY = '#message';
 
+/**
+ * The images of YouTube load. One that fails is laid out again on its own a moment later, and that
+ * work of the page was then counted as the extension's: five times the real cost of a line of emoji.
+ */
+const image = (name: string): string =>
+  emoji(name).replace('src="data:,"', 'src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"');
+
 /** YouTube draws every emoji as an image, the Unicode ones too: only the words are text. */
 const words = (text: string): string =>
   [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(text)]
-    .map(({ segment }) => (/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u.test(segment) ? emoji(segment) : esc(segment)))
+    .map(({ segment }) => (/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u.test(segment) ? image(segment) : esc(segment)))
     .join('');
 
 const draw = (line: FloodLine, emojis: boolean): string =>
-  line.parts.map((p) => ('text' in p ? words(p.text) : emojis ? emoji(p.emote) : '')).join('');
+  line.parts.map((p) => ('text' in p ? words(p.text) : emojis ? image(p.emote) : '')).join('');
 
 /**
  * The message as YouTube draws it. A late line shows its words first: YouTube never writes the name
