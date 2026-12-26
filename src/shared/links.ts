@@ -23,11 +23,21 @@ export const GLUED = String.raw`\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{sc
 const IN_LINK = String.raw`[^\s<>"'${GLUED}\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]`;
 
 /**
- * After https:// or www. the address goes on to the space once it is in its path
+ * What a path may hold after https:// or www.: words in any script, not the wide punctuation of a
+ * Chinese or Japanese sentence. `https://b23.tv/abc，太好笑了兄弟们` ran to the next space, and the sentence was
+ * never translated. Wide brackets stay in pairs, as in the title `C（言語）`; one alone is the sentence's.
+ * A sign with more of the query behind it (`?q=猫、犬&page=2`) is the address's. One inside a title typed by
+ * hand (`wiki/けいおん！の曲`) cannot be told from the sentence's: the address ends there.
+ */
+const WIDE_STOP = '，。、！？；：…～「」『』【】《》〈〉';
+const IN_PATH = String.raw`(?:[^\s<>"'${WIDE_STOP}（）]|（[^\s<>"'${WIDE_STOP}（）]*）|[${WIDE_STOP}（）](?=[^\s<>"'/?]*&[\w.%-]+=))`;
+
+/**
+ * After https:// or www. the address goes on to the space, or to that punctuation, once it is in its path
  * (`https://ja.wikipedia.org/wiki/C言語`): cut there, its end went to an engine as words. So does a
  * name in such a script (`https://日本語.jp`, `https://例え.中国`); a plain name stops where one begins.
  */
-const FULL_LINK = String.raw`\b(?:https?://|www\.)(?:(?:[a-z0-9-]+\.|[${GLUED}0-9-]+\.)*(?:(?![/?#])${IN_LINK})+(?:[/?#][^\s<>"']*)?|[^\s<>"']+)`;
+const FULL_LINK = String.raw`\b(?:https?://|www\.)(?:(?:[a-z0-9-]+\.|[${GLUED}0-9-]+\.)*(?:(?![/?#])${IN_LINK})+(?:[/?#]${IN_PATH}*)?|${IN_PATH}+)`;
 
 /** A mail address, whole: its domain alone was taken for a link, and "jean@" stayed a word. */
 const EMAIL = String.raw`\b[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9_%+-])?@(?:[a-z0-9-]+\.)+[a-z]{2,}\b`;
