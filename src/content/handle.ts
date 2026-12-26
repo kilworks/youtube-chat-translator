@@ -60,18 +60,26 @@ export function setWordsWithHandles(el: HTMLElement, text: string): void {
 const NAME_OUT = '\uE002';
 /** What that file takes out as a link, an "@" before it included: "bob@site.com", "@site.com/x". */
 const SITE = '(?:[\\p{sc=Latin}\\p{sc=Cyrillic}\\p{sc=Greek}\\p{N}_-]+\\.)+[a-z]{2,}(?![a-z0-9])';
+/** An "@" that calls someone, or stands before a site. Not the one inside "bob@site.com". */
+const AT = `(?:(?<=[\\w.+-])[@＠](?!${SITE})|(?<![\\w.+-])[@＠])`;
 /** Three dots end a name: "@bob...hello" calls "bob". */
 const NO_DOTS = '(?!\\.{3})';
-/** The "@" of a name, not of such an address. "@first.last-one" goes on after what looks like a site: a name. */
-const GOES_ON = `(?:(?:${NO_DOTS}${SEPARATOR})+|・?(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
-const CALL = `(?:(?<=[\\w.+-])[@＠](?!${SITE})|(?<![\\w.+-])[@＠](?!${SITE}(?!${GOES_ON})))`;
 /** All that may be a name after its "@", words glued on included: the signs are those that file counts in one. */
-const CALLED = new RegExp(`${CALL}(?:${NO_DOTS}[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-])*[\\p{L}\\p{N}_]\\p{M}*`, 'giu');
-const LATIN_NAME = new RegExp(`^${LATIN_HANDLE}`, 'u');
-const SIGN = /[^\p{L}\p{M}\p{N}_]/u;
-/** How words start that are glued on after a name: in a script without spaces, or by a sign too, where its end is sure. */
-const UNSPACED = new RegExp(`^[${NO_SPACE_SCRIPTS}]`, 'u');
-const APART = new RegExp(`^(?:[${NO_SPACE_SCRIPTS}]|${SIGN.source})`, 'u');
+const CALLED = `(?:${NO_DOTS}[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-])*[\\p{L}\\p{N}_]\\p{M}*`;
+const CALL = new RegExp(AT + CALLED, 'giu');
+/** "@first.last-one" goes on after what looks like a site: a name. */
+const GOES_ON = `(?:(?:${NO_DOTS}${SEPARATOR})+|・?(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
+const NAME = new RegExp(`${AT}(?!${SITE}(?!${GOES_ON}))${CALLED}`, 'giu');
+/**
+ * A call which that file would cut at a sign inside the name. After a Latin handle, a sign that no handle has starts a
+ * word: "@viewer1★thanks" is for that file. In another script it may be the name of a channel ("@하늘★별").
+ */
+const CUT = /[\u200D\u200C.・·-]|^.[^\p{sc=Latin}\p{N}_].*[^\p{L}\p{M}\p{N}_]/su;
+/** How words start that are glued on after a name: by a sign, or in a script without spaces. */
+const APART = new RegExp(`^(?:[^\\p{L}\\p{M}\\p{N}_]|[${NO_SPACE_SCRIPTS}])`, 'u');
+
+/** The characters of a call after its "@", as two of them compare: an engine may change a capital or a middle dot. */
+const letters = (call: string): string[] => [...call.slice(1)].map((c) => (c === '・' ? '·' : c.toLowerCase()));
 
 /**
  * A line and its translation as the public report may show them. The rule all three sites share cuts a name of the
@@ -79,17 +87,16 @@ const APART = new RegExp(`^(?:[${NO_SPACE_SCRIPTS}]|${SIGN.source})`, 'u');
  * With such a name in the line, all of them go out here: "@some", left in, would cut "@some-one" again.
  */
 export function withoutHandles(original: string, translated: string): { original: string; translated: string } {
-  const names = (original.match(CALLED) ?? []).map((called) => called.slice(1)).sort((a, b) => b.length - a.length);
-  if (!names.some((name) => SIGN.test(name))) return { original, translated };
-  // Words glued on after a name, as Japanese does, are the translation: they stay. Where the name ends, the line
-  // itself says, unless it holds a longer one that starts the same. Else the script does: nobody can tell
-  // "@viewer1たなか" from a name and a word.
-  const words = (after: string): string => {
-    if (names.some((name) => name.startsWith(after))) return '';
-    const known = names.find((name) => after.startsWith(name));
-    const sure = known !== undefined && !names.some((name) => name !== known && name.startsWith(known));
-    const rest = after.slice((sure ? known : (LATIN_NAME.exec(after)?.[0] ?? after)).length);
-    return (sure ? APART : UNSPACED).test(rest) ? rest : '';
+  const calls = original.match(CALL) ?? [];
+  if (!calls.some((call) => CUT.test(call))) return { original, translated };
+  const known = calls.map(letters);
+  // A name is the same in both lines, the words glued on after it are not: what a call shares with one of the line goes
+  // out, the rest is the translation and stays. Not a rest that goes on in the middle of a word.
+  const words = (call: string): string => {
+    const here = letters(call);
+    const same = Math.max(...known.map((there) => here.findIndex((c, i) => c !== there[i])).map((n) => (n < 0 ? here.length : n)));
+    const rest = [...call.slice(1)].slice(same).join('');
+    return same > 0 && APART.test(rest) ? rest : '';
   };
-  return { original: original.replace(CALLED, NAME_OUT), translated: translated.replace(CALLED, (called) => NAME_OUT + words(called.slice(1))) };
+  return { original: original.replace(NAME, NAME_OUT), translated: translated.replace(NAME, (call) => NAME_OUT + words(call)) };
 }
