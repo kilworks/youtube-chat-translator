@@ -5,6 +5,10 @@ export interface MemEntry {
   translatedText: string;
   detectedLang: string;
   provider: ProviderId;
+  /** The service's own verdict on the language: asked with no source language, and not read from the worker's cache, which may hold an echo. */
+  ownVerdict?: true;
+  /** The source language the service was asked with, when it was: a line that would be asked with the same one takes this answer. */
+  hint?: string;
 }
 
 /**

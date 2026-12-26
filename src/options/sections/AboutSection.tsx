@@ -5,6 +5,7 @@ import { LANGUAGES } from '~/shared/languages';
 import type { Settings } from '~/shared/settings';
 import { GA_MEASUREMENT_ID, GITHUB_REPO, TWITCH_EXTENSION_URLS } from '~/shared/constants';
 import { Check } from '../components/Check';
+import { HelpSection } from './HelpSection';
 
 const estFirefox = (): boolean => {
   try {
@@ -199,6 +200,8 @@ export function AboutSection({
           <Lien href="https://github.com/kilworks/kick-translator-research" label="kick-translator-research" />
         </ul>
       </section>
+
+      <HelpSection version={version} settings={settings} />
 
       <section class="kt-card space-y-3">
         <h3 class="kt-section">{t('Links')}</h3>

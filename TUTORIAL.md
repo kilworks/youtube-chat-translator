@@ -72,6 +72,12 @@ translated too. Membership cards and YouTube's own notices are left as they are.
 Hover a translation and click the small **⟳** to translate it again (handy if a result looks off:
 it asks again, ignoring the cache).
 
+### Report a wrong translation
+
+Hover a translation and click the small **⚑** above the ⟳. A box shows the exact text of the report, with @mentions and
+links taken out. Say what is wrong, and what it should say if you know. **Copy and open Discord** copies that text and opens
+the right channel, where you paste it. Nothing is sent before that, and what you post there is public.
+
 ### Write in the chat
 
 > **Not tested with a real account.** Writing in YouTube chat requires a YouTube account, and this part was
@@ -79,8 +85,8 @@ it asks again, ignoring the cache).
 
 Type in your own language. A preview above the message box shows your message in English: YouTube does not say
 which language a stream speaks. Pick another language from the flag beside the box. Press **Tab** or
-click the preview, and that version replaces what you typed. **Ctrl/Cmd+Enter** always inserts it. Nothing
-is ever sent for you: you press send.
+click the preview, and that version replaces what you typed. **Ctrl/Cmd+Enter** always inserts it. Your emoji,
+links, @names and chat commands ("!sr ...") stay as you typed them. Nothing is ever sent for you: you press send.
 
 ### Keyboard
 
@@ -139,7 +145,8 @@ Where it isn't available, the extension uses the cloud chain instead. Nothing to
 
 In **Options**:
 
-- **Filters**: skip bots, mute users or lives, hide lines containing a word, or translate only
+- **Filters**: skip bots, mute users or lives, hide the messages of the users you block, hide lines containing
+  a word even when it is disguised ("f1sh"), leave the languages you already read as they are, or translate only
   the languages you pick. *(Leave these empty if you want everything translated.)*
 - **Advanced**
   - **Pause when tab is hidden** (on by default): background tabs don't translate, so they never

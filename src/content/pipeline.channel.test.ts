@@ -70,6 +70,19 @@ describe('TranslationPipeline, a line the engine hands back in another language'
     expect(inject).toHaveBeenCalledTimes(1);
   });
 
+  // Google was asked in kana: asking again with the channel's language sent the line as typed.
+  it('keeps the answer to Japanese typed in Latin letters', async () => {
+    sendMock.mockImplementation(async (m: { payload: { sourceLangHint?: string } }) =>
+      m.payload?.sourceLangHint ? answer('nani kore yabai', 'es') : answer('dangereux', 'ja'),
+    );
+    const p = reader();
+    p.setChannelLang('chan', 'es');
+    await p.onDomMessage(domMsg('nani kore yabai'));
+    await flush();
+    expect(asked().map((m) => m.payload.sourceLangHint)).toEqual([undefined]);
+    expect(vi.mocked(inject).mock.calls[0]![1].translatedText).toBe('dangereux');
+  });
+
   it('asks only once, when the channel language hands it back too', async () => {
     sendMock.mockImplementation(async (m: { payload: { text: string } }) => answer(m.payload?.text, 'id'));
     const p = reader();

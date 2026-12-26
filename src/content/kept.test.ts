@@ -29,6 +29,15 @@ afterEach(() => {
 });
 
 describe('a line deleted where it stands', () => {
+  it('sets the names apart in the words and in the translation, for Arabic and Hebrew', () => {
+    const k = new KeptLines();
+    k.setEnabled(true);
+    const { row, target } = line(document.body, '@viewer_23 مرحبا', '@viewer_23 שלום');
+    k.remember(row, target, '@viewer_23 مرحبا', 'ana');
+    k.keepHere(row, target);
+    expect(Array.from(target.querySelectorAll('.kt-kept bdi')).map((b) => b.parentElement?.className)).toEqual(['kt-kept-text', 'kt-kept-tr']);
+  });
+
   it('keeps the mark, the words and the translation, in the line', () => {
     const k = new KeptLines();
     k.setEnabled(true);
@@ -372,6 +381,21 @@ describe('a kept line hidden for a blocked word', () => {
     k.keepHere(row, target);
     expect(kept(target)[0]!.style.display).toBe('none');
     filterKept(document, () => false);
+    expect(kept(target)[0]!.style.display).toBe('');
+  });
+});
+
+describe('a kept line hidden for its author', () => {
+  it('gives its author to the filter, though a line marked in place shows no name', () => {
+    const k = new KeptLines();
+    k.setEnabled(true);
+    const { row, target } = line(document.body, 'hola amigos');
+    k.remember(row, target, 'hola amigos', 'ana');
+    k.keepHere(row, target);
+    expect(kept(target)[0]!.querySelector('.kt-kept-user')).toBeNull();
+    filterKept(document, (_, user) => user === 'ana');
+    expect(kept(target)[0]!.style.display).toBe('none');
+    filterKept(document, (_, user) => user === 'eve');
     expect(kept(target)[0]!.style.display).toBe('');
   });
 });

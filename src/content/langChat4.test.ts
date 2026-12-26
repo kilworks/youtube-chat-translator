@@ -50,9 +50,10 @@ describe('le corpus 4, aveugle', () => {
   // et le russe en lettres latines en garde trois.
   it('mesure le chemin sur en totaux', () => {
     // 212 / 213 / 0 avant st3all-lin (2026-12-12)
+    // 380 / 42 / 3 before the laugh stopped naming the line (2026-12-24)
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT4).total)).toEqual({
-      right: 380,
-      silent: 42,
+      right: 382,
+      silent: 40,
       wrong: 3,
     });
     // 0 / 50 / 0 avant st3all-lin
@@ -62,10 +63,12 @@ describe('le corpus 4, aveugle', () => {
       wrong: 4,
     });
     // 5 / 20 / 0 avant st3all-lin
+    // 19 / 6 / 0 before the laugh stopped naming the line (2026-12-24)
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT4_LAUGH).total)).toEqual({
-      right: 19,
-      silent: 6,
-      wrong: 0,
+      // 21 / 3 / 1 before 555 became an amount outside Thai and Chinese (2026-12-25)
+      right: 20,
+      silent: 4,
+      wrong: 1,
     });
   });
 
@@ -83,9 +86,11 @@ describe('le corpus 4, aveugle', () => {
       wrong: 4,
     });
     // 15 / 4 / 6 avant st3all-lin
+    // 19 / 5 / 1 before the laugh stopped naming the line (2026-12-24)
     expect(plain(runMatrix(detectLanguage, LANG_CHAT4_LAUGH).total)).toEqual({
-      right: 19,
-      silent: 5,
+      // 21 / 3 / 1 before 555 became an amount outside Thai and Chinese (2026-12-25)
+      right: 20,
+      silent: 4,
       wrong: 1,
     });
   });

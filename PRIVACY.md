@@ -1,6 +1,6 @@
 # Privacy Policy: Chat Translator for YouTube
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-26_
 
 Chat Translator for YouTube is an independent project. It is not affiliated with or endorsed by YouTube or Google.
 
@@ -83,6 +83,19 @@ Apart from the translations and the update check above (and an optional MyMemory
 never send: usernames, badges, timestamps, your IP (beyond what the browser
 sends to any HTTP endpoint), or any other metadata.
 
+### Reports you post on Discord
+
+The flag on a translated line and the "Help out" buttons in the options copy a
+text to your clipboard and open Discord. The extension sends nothing: you see
+the text, and you decide whether to paste it. A line report holds the message,
+its translation, both languages, the engine and the extension version, with
+mentions and links removed. A rule finds them, and part of an unusual name can
+stay. **A name written without its `@` is not removed**, in the line, in its
+translation or in what you type under "What it should say": nothing tells it
+apart from an ordinary word. Read the text, and take out any name left in it,
+before you post it. A bug form holds your version, browser,
+engine, reading language and display style. What you post there is public.
+
 ## What we store locally
 
 These pieces of data live in your browser's extension storage:
@@ -101,9 +114,9 @@ These pieces of data live in your browser's extension storage:
   watched; the lists you wrote yourself (blocked words, blocked users, glossary)
   are in it.
 - A cache of recent translations (text + translation pair), keyed by text, on
-  this device. It holds chat messages and the drafts the compose preview
-  translated, without usernames or live. Entries are deleted after the age and count set in the options
-  (72 hours and 15,000 entries by default), checked once a day.
+  this device. It holds chat messages, without usernames or live. Entries are deleted after the age and count set in the
+  options (72 hours and 15,000 entries by default), checked once a day. What you type for the compose preview is not
+  stored there: its translations stay in the page and go when you close it.
 - A daily counter of how many requests you made, broken down by provider,
   detected language and channel. It stays on this device.
   The popup shows the counter and you can reset it.

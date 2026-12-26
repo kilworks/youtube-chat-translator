@@ -35,12 +35,40 @@ afterEach(() => {
 });
 
 describe('injector artifacts', () => {
+  it('sets the name a reply starts with apart from an Arabic or Hebrew translation', () => {
+    for (const style of ['below', 'inline', 'replace'] as const) {
+      const target = document.createElement('div');
+      inject(target, result('@viewer_23 שלום לכולם'), settingsWith(style));
+      expect(target.querySelector('[dir=auto] > bdi')?.textContent, style).toBe('@viewer_23');
+    }
+  });
+
   it('draws no badge when the source language is unknown', () => {
     const target = document.createElement('div');
     inject(target, { ...result('hola'), detectedLang: 'auto' }, { ...settingsWith('below'), showSourceBadge: true });
     expect(target.querySelector('.kt-src-flag')).toBeNull();
     inject(target, { ...result('hola'), detectedLang: 'es' }, { ...settingsWith('below'), showSourceBadge: true });
     expect(target.querySelector('.kt-src-flag')).not.toBeNull();
+  });
+
+  // A double click copies twice: the second one took the dimmed look for the normal one.
+  it('gets its full opacity back after a double click', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', { ...globalThis.navigator, clipboard: { writeText: () => Promise.resolve() } });
+    try {
+      const target = document.createElement('div');
+      inject(target, result('hola'), settingsWith('below'));
+      const line = target.querySelector<HTMLElement>('.kt-translation')!;
+      line.click();
+      await vi.advanceTimersByTimeAsync(150);
+      expect(line.style.opacity).toBe('0.4');
+      line.click();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(line.style.opacity).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it('shows the translated text', () => {
@@ -1242,6 +1270,50 @@ describe('the stats question under the bar', () => {
   });
 });
 
+describe('the counter when YouTube drops the bar', () => {
+  afterEach(() => {
+    unmountFloatingBar();
+    history.replaceState(null, '', '/');
+  });
+
+  it('goes on from where it was', async () => {
+    history.replaceState(null, '', '/live_chat?is_popout=1&v=kTestLive01');
+    const mount = (): void => {
+      document.body.innerHTML = '<div id="channel-chatroom"><div data-index="0"></div><div id="hote"></div></div>';
+      const handlers = { onToggle: vi.fn(), onTargetLang: vi.fn(), onOpenOptions: vi.fn(), onEnableLocal: vi.fn() };
+      mountFloatingBar(document.querySelector('#hote')!, { ...defaultSettings(), enabled: true }, handlers);
+    };
+    const count = (): HTMLElement => document.querySelector<HTMLElement>('.kt-float-count')!;
+
+    mount();
+    expect(count().style.display).toBe('none');
+    for (let i = 0; i < 5; i++) incrementFloatingCount();
+    mount();
+    expect(count().title).toBe('Translated on this page: 5');
+    expect(count().textContent).toBe('· 5');
+    expect(count().style.display).toBe('');
+    incrementFloatingCount();
+    await frame();
+    expect(count().textContent).toBe('· 6');
+  });
+
+  it('does not bring the second question on the page that asked the first', () => {
+    history.replaceState(null, '', '/live_chat?is_popout=1&v=kTestLive01');
+    const bar = (asked: boolean): void => {
+      document.body.innerHTML = '<div id="channel-chatroom"><div data-index="0"></div><div id="hote"></div></div>';
+      const handlers = { onToggle: vi.fn(), onTargetLang: vi.fn(), onOpenOptions: vi.fn(), onEnableLocal: vi.fn(), onUsageAnswer: vi.fn(), onHelpAsked: vi.fn() };
+      mountFloatingBar(document.querySelector('#hote')!, { ...defaultSettings(), enabled: true, usageStatsAsked: asked, helpAsked: false }, handlers);
+    };
+    bar(false);
+    for (let i = 0; i < 250; i++) incrementFloatingCount();
+    expect(document.querySelector('#kt-usage-ask')).not.toBeNull();
+    bar(true);
+    incrementFloatingCount();
+    expect(Number(document.querySelector<HTMLElement>('.kt-float-count')!.dataset.n)).toBeGreaterThan(250);
+    expect(document.querySelector('#kt-help-ask')).toBeNull();
+  });
+});
+
 describe('a line with a deleted message kept under it', () => {
   // A translation that came late went under the kept block, and read as that of the deleted message.
   it('keeps its own waiting mark, error and translation above it', () => {
@@ -1258,5 +1330,108 @@ describe('a line with a deleted message kept under it', () => {
       expect(target.children).toHaveLength(2);
     }
     target.remove();
+  });
+});
+
+// The report is posted where anyone reads it, and its shared rule ends a name at "-" and "·".
+describe('the report of a line that names someone', () => {
+  const report = (original: string, translated: string, better: string): string[] => {
+    const target = document.body.appendChild(document.createElement('div'));
+    inject(target, result(translated), settingsWith('below'), undefined, original);
+    target.querySelector<HTMLElement>('.kt-report')!.click();
+    const box = document.querySelector('#kt-report')!;
+    const field = box.querySelector<HTMLInputElement>('input[type=text]')!;
+    field.value = better;
+    field.dispatchEvent(new Event('input'));
+    const lines = box.querySelector('textarea')!.value.split('\n');
+    return ['Original line: ', 'What you got: ', 'What it should say: '].map((name) => lines.find((l) => l.startsWith(name))!.slice(name.length));
+  };
+
+  it('carries no part of a handle with "-", "." or "·" inside', () => {
+    expect(report('hey @user-a1b2c3 and @viewer_23', 'salut @user-a1b2c3 et @viewer_23', 'yo @user-a1b2c3 et @viewer_23')).toEqual([
+      'hey @user and @user',
+      'salut @user et @user',
+      'yo @user et @user',
+    ]);
+    expect(report('thanks @some·one', 'merci @some·one', 'bravo @some·one')).toEqual(['thanks @user', 'merci @user', 'bravo @user']);
+    expect(report('ok @하늘-별 ＠some-one', 'oui @하늘-별 ＠some-one', 'si @하늘-별')).toEqual(['ok @user @user', 'oui @user @user', 'si @user']);
+  });
+
+  it('is not fooled by a name that starts like a site', () => {
+    for (const name of ['@first.last-one', '@first.last_one', '@first.last.77', '@first.last·one', '@first.last.one-two']) {
+      expect(report(`${name} hola`, `${name} salut, ${name}さん`, '')[0]).toBe('@user hola');
+      expect(report(`${name} hola`, `${name} salut, ${name}さん`, '')[1]).toBe('@user salut, @userさん');
+    }
+    // One that is nothing but a site name goes out as the link it may be, and the words glued on after it stay.
+    expect(report('@first.last hola', 'salut @first.last.', '')).toEqual(['[link] hola', 'salut [link].', '']);
+    expect(report('see @my-site.comを見て @some-one', 'see @my-site.com @some-one', '').slice(0, 2)).toEqual(['see [link]を見て @user', 'see [link] @user']);
+    expect(report('@my-site.com...hello @some-one', '@my-site.com・を見て @some-one', '').slice(0, 2)).toEqual(['[link]...hello @user', '@user・を見て @user']);
+    // An engine may write the middle dot of a name as the wide one.
+    expect(report('@first.last·太郎 hi', '@first.last・太郎 salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+  });
+
+  it('is not fooled by a name that starts another', () => {
+    expect(report('@some and @some-one', '@some et @some-one', '@some-one et @some')).toEqual(['@user and @user', '@user et @user', '@user et @user']);
+    expect(report('hey@some-one, @viewer1たなか', 'salut @some-one, @viewer1たなか', '@viewer1たなか @some-one')).toEqual(['hey@user, @user', 'salut @user, @user', '@user @user']);
+    expect(report('@some-one/@some-two hi', '@some-one/@some-two salut', '@some-one/@some-two yo')).toEqual(['@user/@user hi', '@user/@user salut', '@user/@user yo']);
+  });
+
+  it('keeps the words written right after a name, without a space', () => {
+    expect(report('thanks @user-a1b2c3', '@user-a1b2c3さんに感謝', '@user-a1b2c3、感謝')).toEqual(['thanks @user', '@userさんに感謝', '@user、感謝']);
+    // Where such a name ends, the line itself says.
+    expect(report('thanks @some_たろう @some-one', '@some_たろうさん @some-oneさんに感謝', '').slice(0, 2)).toEqual(['thanks @user @user', '@userさん @userさんに感謝']);
+    expect(report('@some_たろうさん @some-one', '@some_たろう @some-one', '').slice(0, 2)).toEqual(['@user @user', '@user @user']);
+    // The engine may write a wide at sign as the plain one.
+    expect(report('＠some_たろう @some-one', '@some_たろうさん @some-one', '').slice(0, 2)).toEqual(['@user @user', '@userさん @user']);
+    expect(report('thanks @viewer1', '@viewer1さんに感謝', '@viewer1さん感謝')).toEqual(['thanks @user', '@userさんに感謝', '@userさん感謝']);
+  });
+
+  it('ends a name at three dots', () => {
+    expect(report('@some-one...hello you', '@some-one...bonjour toi', '').slice(0, 2)).toEqual(['@user...hello you', '@user...bonjour toi']);
+  });
+
+  it('keeps the words behind a sign where the line says that the name ends before it', () => {
+    for (const sign of ['～', '・', '-', '..', '❤️']) expect(report('thanks @some-one', `@some-one${sign}感謝`, '')[1]).toBe(`@user${sign}感謝`);
+    expect(report('thanks @İsim-bir', '@İsim-birさんに感謝', '')[1]).toBe('@userさんに感謝');
+    // Not where it holds another name that starts the same.
+    expect(report('@some @some-oneさん', '@some-oneに感謝 @some', '').slice(0, 2)).toEqual(['@user @user', '@userに感謝 @user']);
+    expect(report('@하늘 @하늘★별', '@하늘★별さん @하늘', '').slice(0, 2)).toEqual(['@user @user', '@userさん @user']);
+    // Not a word cut in two where both lines start alike, nor one behind the same sign in both.
+    expect(report('@some-one感謝します', '@some-one感谢你', '').slice(0, 2)).toEqual(['@user', '@user感谢你']);
+    expect(report('@some-one❤️ありがとう', '@some-one❤️thank you', '').slice(0, 2)).toEqual(['@user', '@user❤️thank you']);
+    // An emoji right after a name is no part of it.
+    expect(report('@하늘❤️ love you', '@하늘さん大好き', '@하늘さん愛してる')).toEqual(['@user love you', '@userさん大好き', '@userさん愛してる']);
+  });
+
+  it('takes out the whole of a name that holds a sign, as that of a channel may', () => {
+    for (const name of ['@하늘★별', '＠田中・太郎', '@می\u200Cخواهم', '@some..one-two', '@first.last・one']) {
+      expect(report(`${name} hi`, `${name} salut`, '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+      expect(report(`${name} @some-one hi`, `${name} @some-one salut`, '').slice(0, 2)).toEqual(['@user @user hi', '@user @user salut']);
+    }
+    // No handle holds a star: after a Latin one it starts a word. Such a line, or one with a site, is for the shared rule.
+    expect(report('@viewer1★ありがとう', '@viewer1★thank you', '@viewer1さん感謝').slice(1)).toEqual(['@user★thank you', '@userさん感謝']);
+    expect(report('@viewer1 see @my-site.com', '@viewer1 voir @my-site.com', '@viewer1さん感謝').slice(1)).toEqual(['@user voir [link]', '@userさん感謝']);
+    expect(report('thanks @some·one', '@some・one、感謝', '').slice(0, 2)).toEqual(['thanks @user', '@user、感謝']);
+    // Behind a wide at sign an engine reads the name too, and may change its letters.
+    expect(report('＠中島-愛子 こんにちは', '@中岛-爱子 你好', '').slice(0, 2)).toEqual(['@user こんにちは', '@user 你好']);
+    expect(report('＠中島愛子 ＠中村 @some-one', '@中岛爱子 @中村 @some-one', '').slice(0, 2)).toEqual(['@user @user @user', '@user @user @user']);
+    expect(report('＠some-king ＠some hi', '@some-roi @some salut', '').slice(0, 2)).toEqual(['@user @user hi', '@user @user salut']);
+    expect(report('＠some-king hi', '@some王 你好', '').slice(0, 2)).toEqual(['@user hi', '@user 你好']);
+    expect(report('＠ali_می\u200Cخواهم hi', '@ali_می\u200Cخواهد salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+    expect(report('＠some_太郎-x hi', '@some_太朗-x salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+    // In doubt the words glued on go out too: the sign may stand in a name.
+    expect(report('＠田中★太郎 hi', '@田中★Taro salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+    expect(report('＠some★king-one hi', '@some★roi-one salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+    expect(report('＠some-one感謝します', '@some-one感谢你', '').slice(0, 2)).toEqual(['@user', '@user']);
+    expect(report('@하늘~사랑해', '@하늘~love you', '').slice(0, 2)).toEqual(['@user', '@user you']);
+  });
+
+  it('still takes an address out whole', () => {
+    expect(report('@some-one bob@mail.comに', '@some-one bob@mail.comさん', '').slice(0, 2)).toEqual(['@user [link]に', '@user [link]さん']);
+    expect(report('@some-one bob-x@mail.com @my-site.gg/abc youtube.com/@some-one', '@some-one @my-site.gg/abc bob-x@mail.com', 'bob-x@mail.com')).toEqual([
+      '@user [link] [link] [link]',
+      '@user [link] [link]',
+      '[link]',
+    ]);
   });
 });

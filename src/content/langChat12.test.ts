@@ -33,7 +33,8 @@ describe('le corpus 12, aveugle', () => {
   it('mesure le chemin sur en totaux', () => {
     // avant toute passe : 165 / 257 / 3
     // 164 / 260 / 1 avant la revue linguiste (2026-11-04)
-    expect(plain(runMatrix(confidentLanguage, LANG_CHAT12).total)).toEqual({ right: 367, silent: 55, wrong: 3 });
+    // 367 / 55 / 3 before the laugh stopped naming the line (2026-12-24)
+    expect(plain(runMatrix(confidentLanguage, LANG_CHAT12).total)).toEqual({ right: 368, silent: 54, wrong: 3 });
     // avant toute passe : 0 / 47 / 3
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT12_ROMAN).total)).toEqual({ right: 0, silent: 48, wrong: 2 });
     // avant toute passe : 11 / 12 / 2

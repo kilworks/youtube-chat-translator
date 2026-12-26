@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { afterEach } from 'vitest';
-import { channelFromUrl, currentChannel, isReplayPage, PLATFORM_NAME } from './youtube';
+import { channelFromUrl, currentChannel, handleFromEntry, isReplayPage, liveFromEntry, PLATFORM_NAME } from './youtube';
 import { detectExtensions } from './detect';
 
 describe('channelFromUrl', () => {
@@ -23,6 +23,38 @@ describe('channelFromUrl', () => {
     expect(channelFromUrl('https://www.youtube.com/@someone/streams')).toBeUndefined();
     expect(channelFromUrl('https://www.youtube.com/watch?v=short')).toBeUndefined();
     expect(channelFromUrl('not a url')).toBeUndefined();
+  });
+});
+
+describe('an entry of a list', () => {
+  it.each([
+    'https://www.youtube.com/watch?v=Zh-GjxsMfHs&t=30s',
+    'https://youtu.be/Zh-GjxsMfHs?si=x',
+    'youtube.com/live/Zh-GjxsMfHs',
+    'm.youtube.com/watch?v=Zh-GjxsMfHs',
+    'https://studio.youtube.com/live_chat?is_popout=1&v=Zh-GjxsMfHs',
+    'Zh-GjxsMfHs',
+  ])('leaves the live of %s, in its own case', (entry) => {
+    expect(liveFromEntry(entry)).toBe('Zh-GjxsMfHs');
+  });
+
+  it.each([
+    ['https://www.youtube.com/@Some.One/streams', 'Some.One'],
+    ['youtube.com/@Some.One', 'Some.One'],
+    ['https://www.youtube.com/@%E3%81%9F%E3%81%AA%E3%81%8B', '\u305f\u306a\u304b'],
+    ['@Some.One', 'Some.One'],
+    ['Some.One', 'Some.One'],
+  ])('leaves the handle of %s', (entry, handle) => {
+    expect(handleFromEntry(entry)).toBe(handle);
+  });
+
+  it('is empty for a page that names neither', () => {
+    for (const entry of ['https://www.youtube.com/', 'https://www.youtube.com/@someone/live', 'https://www.youtube.com/live_chat?continuation=x', 'https://youtu.be/']) {
+      expect(liveFromEntry(entry)).toBe('');
+    }
+    for (const entry of ['https://www.youtube.com/watch?v=Zh-GjxsMfHs', 'youtube.com/channel/UCabc', 'https://www.youtube.com/@%E3']) {
+      expect(handleFromEntry(entry)).toBe('');
+    }
   });
 });
 

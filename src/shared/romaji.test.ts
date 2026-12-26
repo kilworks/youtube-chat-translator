@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { readsAsRomaji, romajiToKana } from './romaji';
+
+describe('romajiToKana', () => {
+  it.each([
+    ['kore wa kateru', 'これはかてる'],
+    ['nihongo o hanasu', 'にほんごをはなす'],
+    ['chotto matte', 'ちょっとまって'],
+    ['kyou no haishin tanoshii', 'きょうのはいしんたのしい'],
+    ['zettai muri da yo', 'ぜったいむりだよ'],
+    ['kanpai shimbun matcha', 'かんぱいしんぶんまっちゃ'],
+    ['tsuyoi fujisan jouzu', 'つよいふじさんじょうず'],
+    ['Tōkyō ni iku', 'とうきょうにいく'],
+    ['sugoiiii ne!!', 'すごいね!!'],
+    ['si tu hu zi sya', 'しつふじしゃ'],
+    ['konya kinyoubi', 'こんやきんようび'],
+    ['konnyaku nyanko gyuunyuu', 'こんにゃくにゃんこぎゅうにゅう'],
+    ['meccha kocchi socchi hacchi', 'めっちゃこっちそっちはっち'],
+    // A particle is one as typed: drawn out, the letter is a cry.
+    ['eee nani kore', 'えええなにこれ'],
+    ['ooo yabai', 'おおおやばい'],
+  ])('writes %s as %s', (romaji, kana) => {
+    expect(romajiToKana(romaji)).toBe(kana);
+  });
+
+  it('leaves marks, numbers and laughter where they are', () => {
+    expect(romajiToKana('⟦1⟧ yabai 100 lol')).toBe('⟦1⟧ やばい 100 lol');
+  });
+
+  it.each(['kore wa clip desu', 'hola amigos', 'すごい', '', '123', 'lol', 'nani constructor'])('refuses %s', (text) => {
+    expect(romajiToKana(text)).toBeUndefined();
+  });
+});
+
+describe('readsAsRomaji', () => {
+  it.each(['nani kore yabai', 'mada owaranai no', 'hai wakarimashita', 'sono neko wa kawaii', 'tanoshikatta yo', 'arigato', 'arigato lol', 'gomen nasai',
+    'kore yabaiiii', 'arigatō', 'arigato\u0304', 'hontō desu ka', 'kyō wa samui', 'ohayooo', 'meccha kowai', 'kinyoubi desu', 'kawaiiii desu', 'oishiii desu',
+    // Two sure or shared words carry one that no list has.
+    'fujisan wa totemo yabai', 'kono okashi wa nani'])('takes %s', (text) => {
+    expect(readsAsRomaji(text)).toBe(true);
+  });
+
+  // Japanese syllables from end to end, and not Japanese.
+  it.each([
+    'sono io', 'ma dai', 'koko ajan', 'hakka minna', 'sore ini', 'kare kare', 'ano ginagawa niya', 'so kawaii', 'ima go',
+    'bu ne suru', 'naruto uzumaki', 'nani', 'no motto',
+    'na boku', 'wa doe je', 'meri nani', 'gomen amigo', 'minta no wa', 'nani lol', 'NANI hahaha', 'yabai lol',
+    'arigato amigo', 'arigato mano', 'tadaima amigo',
+    // One sure word, and beside it words that are not known Japanese.
+    'one more desu', 'mi mano desu', 'mi amo omae', 'one more desu desu', 'nooo yabai',
+    'one more yabai desu', 'mi amo omae desu', 'nanti sore wa aku ya', 'tadi sore wa aku', 'nani wa timu hii',
+    // "no" is the Spanish or English word.
+    'no yabai', 'no onegai',
+  ])('leaves %s', (text) => {
+    expect(readsAsRomaji(text)).toBe(false);
+  });
+});

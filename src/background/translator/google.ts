@@ -1,6 +1,7 @@
 import { GOOGLE_CLIENTS, GOOGLE_MULTI_ENDPOINT, PROVIDER_ENDPOINTS } from '~/shared/constants';
 import { ConcurrencyQueue } from '../queue';
 import { createMetrics } from '~/shared/metrics';
+import { readsAsRomaji, romajiToKana } from '~/shared/romaji';
 import type { TranslationRequest } from '~/shared/types';
 import { ProviderError, type ProviderContext, type ProviderResult, type TranslationProvider } from './types';
 
@@ -24,11 +25,23 @@ function googleLangCode(code: string): string {
   return GOOGLE_CODES[code.toLowerCase()] ?? code.toLowerCase();
 }
 
+/**
+ * Google's bare `pt` writes Brazilian ("ônibus", "banheiro", "gol"), and our `pt` is Portugal.
+ * Measured on both endpoints and both clients: `pt-PT` answers "autocarro", "casa de banho",
+ * "golo", and only in that case: `pt-pt` answers Brazilian. As a source, `pt` reads both.
+ */
+function googleTargetCode(code: string): string {
+  return code.toLowerCase() === 'pt' ? 'pt-PT' : googleLangCode(code);
+}
+
+/** A 200 with no translation in it: a soft block when nothing else answers, else a fact about that line. */
+class BlankAnswer extends ProviderError {}
+
 async function tryWithClient(req: TranslationRequest, client: string, signal?: AbortSignal): Promise<ProviderResult> {
   const url = new URL(PROVIDER_ENDPOINTS.google);
   url.searchParams.set('client', client);
   url.searchParams.set('sl', req.sourceLangHint ? googleLangCode(req.sourceLangHint) : 'auto');
-  url.searchParams.set('tl', googleLangCode(req.targetLang));
+  url.searchParams.set('tl', googleTargetCode(req.targetLang));
   url.searchParams.set('dt', 't');
   url.searchParams.set('q', req.text);
 
@@ -55,7 +68,7 @@ async function tryWithClient(req: TranslationRequest, client: string, signal?: A
 
   const segments = data[0];
   if (!Array.isArray(segments) || segments.length === 0) {
-    throw new ProviderError('google', 'rate_limit', 'Google: empty segments (soft block)');
+    throw new BlankAnswer('google', 'rate_limit', 'Google: empty segments (soft block)');
   }
 
   const translated = segments
@@ -63,11 +76,33 @@ async function tryWithClient(req: TranslationRequest, client: string, signal?: A
     .join('');
 
   if (!translated.trim()) {
-    throw new ProviderError('google', 'rate_limit', 'Google: blank translation (soft block)');
+    throw new BlankAnswer('google', 'rate_limit', 'Google: blank translation (soft block)');
   }
 
   const detected = typeof data[2] === 'string' ? data[2] : 'auto';
   return { translatedText: translated, detectedLang: detected };
+}
+
+/** Worth asking the other client at once: a throttle, or a server error, which is gone on the next request. */
+function otherClientMayAnswer(err: unknown): boolean {
+  return err instanceof ProviderError && (err.code === 'rate_limit' || err.code.startsWith('http_5'));
+}
+
+/**
+ * Japanese typed in Latin letters goes out in kana. As typed, Google hands it back
+ * ("kore wa kateru") or takes it for another language ("ohayou" came back as "oh you").
+ */
+function inKana(req: TranslationRequest): TranslationRequest {
+  if ((req.sourceLangHint && req.sourceLangHint !== 'ja') || !readsAsRomaji(req.text)) return req;
+  return { ...req, text: romajiToKana(req.text) ?? req.text, sourceLangHint: 'ja' };
+}
+
+const lettersOf = (text: string): string => text.replace(/\P{L}+/gu, '');
+
+/** Kana handed back untranslated are not what the chatter typed: the line comes back as it was, like any other Google leaves. */
+function asTyped(req: TranslationRequest, res: ProviderResult): ProviderResult {
+  const sent = inKana(req).text;
+  return sent !== req.text && lettersOf(res.translatedText) === lettersOf(sent) ? { ...res, translatedText: req.text } : res;
 }
 
 // Smart client rotation: on rate-limit, immediately retry with the alternate
@@ -77,10 +112,15 @@ async function call(req: TranslationRequest, ctx: ProviderContext): Promise<Prov
   try {
     return await tryWithClient(req, primary, ctx.signal);
   } catch (err: unknown) {
-    if (err instanceof ProviderError && err.code === 'rate_limit') {
+    if (otherClientMayAnswer(err)) {
       // Try the other client before giving up.
       const fallback = GOOGLE_CLIENTS.find((c) => c !== primary) ?? primary;
-      if (fallback !== primary) return tryWithClient(req, fallback, ctx.signal);
+      if (fallback !== primary) {
+        return tryWithClient(req, fallback, ctx.signal).catch((second: unknown) => {
+          // A refusal stays one, whatever blank the other client then gave.
+          throw second instanceof BlankAnswer ? err : second;
+        });
+      }
     }
     throw err;
   }
@@ -125,7 +165,7 @@ async function multiWithClient(reqs: TranslationRequest[], client: string, signa
   const url = new URL(GOOGLE_MULTI_ENDPOINT);
   url.searchParams.set('client', client);
   url.searchParams.set('sl', sl ? googleLangCode(sl) : 'auto');
-  url.searchParams.set('tl', googleLangCode(first.targetLang));
+  url.searchParams.set('tl', googleTargetCode(first.targetLang));
   // POST: forty lines of non-Latin chat percent-encode past what a URL carries.
   const body = new URLSearchParams();
   for (const r of reqs) body.append('q', r.text);
@@ -173,7 +213,7 @@ async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Prom
       out = await multiWithClient(reqs, primary, ctx.signal);
     } catch (err: unknown) {
       const fallback = GOOGLE_CLIENTS.find((c) => c !== primary) ?? primary;
-      if (!(err instanceof ProviderError && err.code === 'rate_limit') || fallback === primary) throw err;
+      if (!otherClientMayAnswer(err) || fallback === primary) throw err;
       out = await multiWithClient(reqs, fallback, ctx.signal);
     }
   } catch (err: unknown) {
@@ -202,6 +242,7 @@ async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Prom
  * refusal used to reject the answered lines with it. Nothing answered is a failure.
  * Throttling is reported only when every line is asked alone (`base` empty): beside
  * a group reply that just came back, one refused line says nothing about Google.
+ * A blank answer is no refusal either: all of them blank is the failure above.
  */
 async function perLine(
   reqs: TranslationRequest[],
@@ -217,7 +258,7 @@ async function perLine(
       pool.add(async () => {
         results[i] = await call(reqs[i]!, ctx).catch((err: unknown) => {
           refused = err instanceof Error ? err : new ProviderError('google', 'unknown', String(err));
-          const throttled = base.length === 0 && err instanceof ProviderError && err.code === 'rate_limit' ? err : undefined;
+          const throttled = base.length === 0 && err instanceof ProviderError && err.code === 'rate_limit' && !(err instanceof BlankAnswer) ? err : undefined;
           return { translatedText: '', detectedLang: 'auto', throttled };
         });
       }),
@@ -232,6 +273,6 @@ export const googleProvider: TranslationProvider = {
   requiresKey: false,
   supportsBatch: true,
   isConfigured: () => true,
-  translate: call,
-  translateBatch: batchCall,
+  translate: async (req, ctx) => asTyped(req, await call(inKana(req), ctx)),
+  translateBatch: async (reqs, ctx) => (await batchCall(reqs.map(inKana), ctx)).map((res, i) => asTyped(reqs[i]!, res)),
 };

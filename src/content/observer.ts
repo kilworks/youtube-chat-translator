@@ -58,7 +58,7 @@ export class ChatObserver {
   private listObserver: MutationObserver | undefined;
   private containerWatcher: MutationObserver | undefined;
   private container: Element | undefined;
-  /** Outlives a reset on the same list: read again then, "at the end" is wrong while the translations are out. */
+  /** Outlives a reset or a hidden tab on the same list: read again then, "at the end" is wrong while the translations are out, or once one landed. */
   private followed: { list: Element; stop: () => void } | undefined;
   private pollHandle: ReturnType<typeof setTimeout> | undefined;
   private misses = 0;
@@ -71,10 +71,19 @@ export class ChatObserver {
   /** Deleted lines kept on screen, when the reader asked for it. */
   private kept: KeptLines | undefined;
 
-  constructor(cb: Callback, attachWhenHidden: () => boolean = () => false, kept?: KeptLines) {
+  /** A row with no new words to read (a lone emote, a deleted line, one read again unchanged). True back: read it as a new message all the same. */
+  private onUntold: ((row: Element, deleted: boolean) => boolean | void) | undefined;
+
+  constructor(
+    cb: Callback,
+    attachWhenHidden: () => boolean = () => false,
+    kept?: KeptLines,
+    onUntold?: (row: Element, deleted: boolean) => boolean | void,
+  ) {
     this.cb = cb;
     this.attachWhenHidden = attachWhenHidden;
     this.kept = kept;
+    this.onUntold = onUntold;
   }
 
   start(): void {
@@ -83,9 +92,14 @@ export class ChatObserver {
     this.tryAttach();
   }
 
-  stop(): void {
+  /** The tab is hidden: the list is still followed, a translation asked before can land under its last line. */
+  pause(): void {
     this.running = false;
     this.detach();
+  }
+
+  stop(): void {
+    this.pause();
     this.followed?.stop();
     this.followed = undefined;
   }
@@ -236,6 +250,7 @@ export class ChatObserver {
       this.kept?.keepHere(row, target, extractUsername(row));
       removeAllArtifacts(target);
       row.setAttribute(PROCESSED_MARK, `${INSTANCE}:deleted`);
+      this.onUntold?.(row, true);
       return;
     }
     this.watchDeletion(row);
@@ -253,6 +268,7 @@ export class ChatObserver {
       // toward dom.row.seen means the message selectors stopped matching, which
       // is exactly what a Kick markup change looks like from in here.
       if (__KT_METRICS__) metrics.count('dom.row.textEmpty');
+      this.onUntold?.(row, false);
       return;
     }
     const username = extractUsername(row) ?? '';
@@ -266,6 +282,11 @@ export class ChatObserver {
     if (prev === mark) {
       // Read before a pause, which forgets every line: known again, or its deletion would keep nothing.
       this.kept?.rememberAgain(row, text, username);
+      // Its emotes are not in the mark: one drawn after the words may be blocked. Hidden for one that
+      // is gone, the same words were never translated: they go as a new message.
+      if (this.onUntold?.(row, false) === true) {
+        this.cb({ rowElement: row, injectionTarget: pickInjectionTarget(row), id, text, usernameGuess: username || undefined });
+      }
       return;
     }
     if (prev !== null) this.clearLine(row);

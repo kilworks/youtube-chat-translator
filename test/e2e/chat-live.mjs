@@ -163,6 +163,7 @@ for (const scheme of ['dark', 'light']) {
                   showProviderBadge: false,
                 },
                 () => undefined,
+                said, // brings the report flag, whose width counts in the density
               );
             }
           }
@@ -188,8 +189,78 @@ for (const scheme of ['dark', 'light']) {
   }
 }
 
+// The report flag must be there to press, in every style and wherever the line ends. YouTube cuts a row at its edges and
+// lays its own menu over the last 32px of the one in use. Read on a live, 2026-12-26: under the pointer the row turns
+// `overflow: visible` and `contain` still cuts it, with the keyboard it stays `hidden`. And the flag costs nothing: a
+// row is as tall with it as without.
+const FLAG_LINES = Array.from({ length: 70 }, (_, n) => 'il '.repeat(n + 1).trim());
+// With a mouse, whatever the browser says of itself: Chromium has none with `--headless=new`, and one without it.
+const FLAG_PAGE = PAGE('dark').replaceAll('(hover: hover)', 'all').replaceAll('(hover: none)', 'not all');
+const flags = [];
+for (const [use, overflow] of [['pointer', 'visible'], ['keyboard', 'hidden']]) {
+  for (const showOriginal of [true, false]) {
+    const page = await browser.newPage({ viewport: { width: 440, height: 6000 } });
+    await page.setContent(FLAG_PAGE);
+    await page.addStyleTag({
+      content: `.chat{block-size:auto;width:400px}
+        yt-live-chat-text-message-renderer{position:relative;overflow:${overflow};contain:content;padding:4px 24px}
+        #menu{display:block;position:absolute;inset:0 0 0 auto;width:32px}`,
+    });
+    const found = await page.evaluate(
+      ({ lines, html, styles, showOriginal }) => {
+        const { inject, applyShowOriginal, pickInjectionTarget } = window.Injector;
+        applyShowOriginal(showOriginal);
+        const draw = (displayStyle, original) => {
+          document.body.innerHTML = `<div class="chat">${html.repeat(lines.length)}</div>`;
+          const rows = [...document.querySelectorAll('yt-live-chat-text-message-renderer')];
+          for (const [i, translatedText] of lines.entries()) {
+            inject(
+              pickInjectionTarget(rows[i]),
+              { messageId: String(i), translatedText, detectedLang: 'es', provider: 'google', cached: false },
+              { displayStyle, showOriginal, showSourceBadge: true, showProviderBadge: false },
+              () => undefined,
+              original,
+            );
+          }
+          return rows;
+        };
+        const height = (row) => row.getBoundingClientRect().height;
+        // Up to 8px from its middle, on each side.
+        const answers = (el) => {
+          const b = el.getBoundingClientRect();
+          const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
+          return [[-8, 0], [8, 0], [0, -8], [0, 8]].every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) === el);
+        };
+        return styles.map((displayStyle) => {
+          const bare = draw(displayStyle, undefined).map(height);
+          const rows = draw(displayStyle, 'hola');
+          return {
+            displayStyle,
+            oneLine: rows.filter((r) => height(r) < 40).length,
+            flag: rows.filter((r) => !answers(r.querySelector('.kt-report'))).length,
+            arrow: rows.filter((r) => !answers(r.querySelector('.kt-retry'))).length,
+            taller: rows.filter((r, i) => height(r) !== bare[i]).length,
+            // Words under the arrow, where both are on the same line.
+            covered: rows.map((r) => {
+              const arrow = r.querySelector('.kt-retry').getBoundingClientRect();
+              const words = [...r.querySelector('.kt-retry').previousElementSibling.getClientRects()].at(-1);
+              return words.bottom > arrow.top + 8 ? Math.max(0, Math.round(words.right - arrow.left)) : 0;
+            }),
+          };
+        });
+      },
+      { lines: FLAG_LINES, html: messageRow('hola'), styles: ['below', 'inline', 'replace'], showOriginal },
+    );
+    for (const f of found) flags.push({ use, showOriginal, ...f });
+    await page.close();
+  }
+}
+
 await browser.close();
 for (const r of report) console.log(r.name, JSON.stringify(r.measured));
+for (const { covered, ...f } of flags) {
+  console.log('report flag', JSON.stringify({ ...f, covered: covered.filter(Boolean).length, most: Math.max(...covered) }));
+}
 
 // The density claim, asserted rather than narrated: hiding the original must
 // pack more messages into the same window, not fewer. A fix that made rows
@@ -257,6 +328,20 @@ for (const scheme of ['dark', 'light']) {
       `${scheme}/erreur: rangee a ${err}px contre ${bare}px nue, x${(err / bare).toFixed(2)}`,
     );
   }
+}
+
+for (const { use, displayStyle, showOriginal, oneLine, flag, arrow, taller, covered } of flags) {
+  const where = `${displayStyle}${showOriginal ? '' : ', original hidden'}, ${use}`;
+  const of = `of ${FLAG_LINES.length} rows`;
+  if (flag) failures.push(`${where}: the report flag is out of reach on ${flag} ${of}`);
+  if (arrow) failures.push(`${where}: the retry arrow is out of reach on ${arrow} ${of}`);
+  if (taller) failures.push(`${where}: the report flag makes ${taller} ${of} taller`);
+  // Stepping back from the menu hides the last letters of a line under the pointer: a few, on a few lines.
+  const hidden = covered.filter(Boolean).length;
+  if (use === 'pointer' && (hidden > FLAG_LINES.length / 5 || Math.max(...covered) > 26)) {
+    failures.push(`${where}: the buttons cover the words on ${hidden} ${of}, by up to ${Math.max(...covered)}px`);
+  }
+  if (!oneLine && !(displayStyle === 'below' && showOriginal)) failures.push(`${where}: no row of one line was measured`);
 }
 
 if (failures.length) {

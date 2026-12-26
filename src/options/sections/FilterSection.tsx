@@ -6,6 +6,8 @@ import { resolveUiLocale } from '~/shared/i18n';
 import { useT } from '~/shared/i18nContext';
 import { Check } from '../components/Check';
 import { flagClass } from '~/shared/flags';
+import { handleFromEntry, liveFromEntry } from '~/content/platform/youtube';
+import { splitWords } from '~/shared/normalize';
 import { ignoredGlossaryLines } from '~/shared/glossary';
 import { numberField } from '../numberField';
 
@@ -16,19 +18,26 @@ interface Props {
   stats?: UsageStats;
 }
 
-/**
- * Names (channels, users, bots): a channel is the number in its address, so space, comma and
- * line break all separate; "@" pasted from chat is dropped; case folded.
- */
+/** A name holds no space and no comma: both separate, like a line break. */
+const entries = (v: string): string[] => v.split(/[\s,]+/);
+
+/** Handles (users, bots): "@" pasted from chat is dropped, a pasted address leaves its handle; case folded. */
 export function toNames(v: string): string[] {
-  return v
-    .split(/[\s,]+/)
-    .map((s) => s.trim().replace(/^@/, '').toLowerCase())
+  return entries(v)
+    .map((s) => handleFromEntry(s).toLowerCase())
     .filter(Boolean);
 }
 
+/** Lives, by video ID: a pasted address leaves it. Its case is kept, it is part of the ID. */
+export function toLives(v: string): string[] {
+  return entries(v).map(liveFromEntry).filter(Boolean);
+}
+
+/** Blocked words and phrases: one per line, or several with commas between them. */
+const toWords = (v: string): string[] => toLines(v).flatMap(splitWords);
+
 /**
- * Keywords and glossary rules: one per LINE, spaces and case kept. Splitting
+ * Glossary rules, and blocked words before their commas: one per LINE, spaces and case kept. Splitting
  * on spaces too made "good game" two keywords and a glossary rule with a space
  * unwritable, and lowercasing ate the case of every replacement.
  */
@@ -42,7 +51,7 @@ export function toLines(v: string): string[] {
 export function FilterSection({ settings, onPatch, stats }: Props) {
   const t = useT();
   const namesNote = useId();
-  const [langQuery, setLangQuery] = useState('');
+  const readLangsTitle = useId();
   // Localised and collated for the interface language the user chose,
   // not the one their browser happens to run in.
   const langs = useMemo(() => sortedLanguages(resolveUiLocale(settings.uiLang)), [settings.uiLang]);
@@ -57,12 +66,6 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
   // filtre juste au-dessus est ce qui sert a aller vite.
   const vues = stats?.byLang ?? {};
 
-  const shown = useMemo(() => {
-    const fold = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const q = fold(langQuery.trim());
-    if (!q) return langs;
-    return langs.filter((l) => fold(l.name).includes(q) || fold(l.code).includes(q));
-  }, [langs, langQuery]);
   return (
     <>
       <section class="kt-card space-y-3">
@@ -71,6 +74,7 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
           checked={settings.ignoreEnglish}
           onChange={(v) => onPatch({ ignoreEnglish: v })}
           label={t('Skip messages already in target language')}
+          hint={t('When off, lines clearly in your language are still skipped. Only the doubtful ones may be translated.')}
         />
         <ToggleRow
           checked={settings.ignoreBots}
@@ -111,6 +115,24 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
       </section>
 
       <section class="kt-card space-y-3">
+        <h2 id={readLangsTitle} class="kt-section">
+          {t('Languages I already read')}
+        </h2>
+        <p class="text-xs text-kick-muted">
+          {t('Messages in these languages stay as they are. Everything else is translated.')}
+        </p>
+        <div role="group" aria-labelledby={readLangsTitle} class="space-y-3">
+          <LangPicker
+            langs={langs}
+            seen={vues}
+            picked={settings.readLangs}
+            onChange={(v) => onPatch({ readLangs: v })}
+            list={t('Languages I already read')}
+          />
+        </div>
+      </section>
+
+      <section class="kt-card space-y-3">
         {/* The popup's allowlist line links here (#filters-langs). */}
         <h2 id="filters-langs" tabIndex={-1} class="kt-section scroll-mt-4 focus:outline-hidden">
           {t('Source languages allowlist')}
@@ -127,73 +149,18 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
             ? t('Nothing picked: every language is translated.')
             : `${settings.sourceLangAllowlist.length} ${t('picked: everything else is left alone.')}`}
         </p>
-        {/* 42 languages behind a scrollbar is the same problem the chip's list
-            had, and it takes the same answer: type two letters instead of
-            walking the list. Matching covers the ISO code as well as the name,
-            since the names render in the interface language. */}
-        <input
-          type="text"
-          class="kt-input"
-          aria-label={t('Filter languages')}
-          placeholder={t('Filter languages')}
-          value={langQuery}
-          onInput={(e) => setLangQuery((e.target as HTMLInputElement).value)}
-        />
         {/* lucide check, verbatim from the kit's icons.js. */}
         <svg width="0" height="0" class="absolute" aria-hidden="true">
           <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 6 9 17l-5-5" />
           </symbol>
         </svg>
-        {/* A set, not a list of settings: toggle chips read as "include this
-            one", where a row of OFF switches read as "not translated". */}
-        <div class="grid grid-cols-3 gap-2">
-          {shown.length === 0 && (
-            <p role="status" class="col-span-3 py-2 text-xs text-kick-muted">
-              {t('No language matches')}
-            </p>
-          )}
-          {shown.map((l) => {
-            const checked = settings.sourceLangAllowlist.includes(l.code);
-            return (
-              <button
-                key={l.code}
-                type="button"
-                aria-pressed={checked}
-                title={l.name}
-                class={`flex min-h-8 min-w-0 items-center gap-2 rounded border px-2 py-1 text-start text-xs transition-colors duration-150 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kick-primary ${
-                  checked
-                    ? 'border-kick-primary bg-kick-primary/15 text-kick-text'
-                    : 'border-kick-stroke text-kick-muted hover:bg-kick-dark/40'
-                }`}
-                onClick={() => {
-                  const next = new Set(settings.sourceLangAllowlist);
-                  if (next.has(l.code)) next.delete(l.code);
-                  else next.add(l.code);
-                  onPatch({ sourceLangAllowlist: [...next] });
-                }}
-              >
-                {flagClass(l.code) ? (
-                  <span class={`${flagClass(l.code)!} shrink-0`} aria-hidden="true" />
-                ) : (
-                  <span class="shrink-0 font-mono text-xs tracking-wider">{l.code.toUpperCase()}</span>
-                )}
-                <span class="truncate">{l.name}</span>
-                {/* What this language actually amounted to in the chat. */}
-                {(vues[l.code] ?? 0) > 0 && (
-                  // A bare number after the name read as part of it ("Japanese 12"): sighted readers
-                  // get it, the name stays the name. The same counts are on the Activity tab.
-                  <span aria-hidden="true" class="ms-auto shrink-0 tabular-nums text-xs text-kick-primary">{vues[l.code]}</span>
-                )}
-                {checked && (
-                  <svg class={`h-4 w-4 shrink-0 text-kick-primary ${(vues[l.code] ?? 0) > 0 ? '' : 'ms-auto'}`} aria-hidden="true">
-                    <use href="#i-check" />
-                  </svg>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <LangPicker
+          langs={langs}
+          seen={vues}
+          picked={settings.sourceLangAllowlist}
+          onChange={(v) => onPatch({ sourceLangAllowlist: v })}
+        />
       </section>
 
       <section class="kt-card space-y-3">
@@ -212,7 +179,7 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
             label={t('Channel allowlist (only translate on these)')}
             placeholder={t('one video ID per line (from its address, after v=)')}
             value={settings.whitelistChannels}
-            parse={toNames}
+            parse={toLives}
             onCommit={(v) => onPatch({ whitelistChannels: v })}
           />
           <ListField
@@ -221,7 +188,7 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
             label={t('Channel blocklist')}
             placeholder={t('one video ID per line (from its address, after v=)')}
             value={settings.blacklistChannels}
-            parse={toNames}
+            parse={toLives}
             onCommit={(v) => onPatch({ blacklistChannels: v })}
           />
           <ListField
@@ -233,13 +200,18 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
             parse={toNames}
             onCommit={(v) => onPatch({ blacklistUsers: v })}
           />
+          <ToggleRow
+            checked={settings.hideBlockedUsers}
+            onChange={(v) => onPatch({ hideBlockedUsers: v })}
+            label={t('Hide messages from blocked users')}
+          />
           <ListField
             id="kt-blocked-keywords"
             label={t('Hide messages containing')}
             placeholder={t('one keyword per line, e.g. !fish')}
-            help={t('Each line is one word or phrase.')}
+            help={`${t('One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.')} ${t('Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*')}`}
             value={settings.blockedKeywords}
-            parse={toLines}
+            parse={toWords}
             onCommit={(v) => onPatch({ blockedKeywords: v })}
           />
         </div>
@@ -269,6 +241,98 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
           </p>
         )}
       </section>
+    </>
+  );
+}
+
+/** The languages as toggle chips behind a filter field: one picker per list that holds languages. */
+function LangPicker({
+  langs,
+  seen,
+  picked,
+  onChange,
+  list,
+}: {
+  langs: ReturnType<typeof sortedLanguages>;
+  seen: Record<string, number>;
+  picked: string[];
+  onChange: (v: string[]) => void;
+  /** Added to every name in the second picker of the page, or two buttons would both be called "Spanish". */
+  list?: string;
+}) {
+  const t = useT();
+  const named = (name: string): string | undefined => list && `${name}, ${list}`;
+  const [langQuery, setLangQuery] = useState('');
+  const shown = useMemo(() => {
+    const fold = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const q = fold(langQuery.trim());
+    if (!q) return langs;
+    return langs.filter((l) => fold(l.name).includes(q) || fold(l.code).includes(q));
+  }, [langs, langQuery]);
+  return (
+    <>
+      {/* 42 languages behind a scrollbar is the same problem the chip's list
+          had, and it takes the same answer: type two letters instead of
+          walking the list. Matching covers the ISO code as well as the name,
+          since the names render in the interface language. */}
+      <input
+        type="text"
+        class="kt-input"
+        aria-label={named(t('Filter languages')) ?? t('Filter languages')}
+        placeholder={t('Filter languages')}
+        value={langQuery}
+        onInput={(e) => setLangQuery((e.target as HTMLInputElement).value)}
+      />
+      {/* A set, not a list of settings: toggle chips read as "include this
+          one", where a row of OFF switches read as "not translated". */}
+      <div class="grid grid-cols-3 gap-2">
+        {shown.length === 0 && (
+          <p role="status" class="col-span-3 py-2 text-xs text-kick-muted">
+            {t('No language matches')}
+          </p>
+        )}
+        {shown.map((l) => {
+          const checked = picked.includes(l.code);
+          return (
+            <button
+              key={l.code}
+              type="button"
+              aria-pressed={checked}
+              aria-label={named(l.name)}
+              title={l.name}
+              class={`flex min-h-8 min-w-0 items-center gap-2 rounded border px-2 py-1 text-start text-xs transition-colors duration-150 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kick-primary ${
+                checked
+                  ? 'border-kick-primary bg-kick-primary/15 text-kick-text'
+                  : 'border-kick-stroke text-kick-muted hover:bg-kick-dark/40'
+              }`}
+              onClick={() => {
+                const next = new Set(picked);
+                if (next.has(l.code)) next.delete(l.code);
+                else next.add(l.code);
+                onChange([...next]);
+              }}
+            >
+              {flagClass(l.code) ? (
+                <span class={`${flagClass(l.code)!} shrink-0`} aria-hidden="true" />
+              ) : (
+                <span class="shrink-0 font-mono text-xs tracking-wider">{l.code.toUpperCase()}</span>
+              )}
+              <span class="truncate">{l.name}</span>
+              {/* What this language actually amounted to in the chat. */}
+              {(seen[l.code] ?? 0) > 0 && (
+                // A bare number after the name read as part of it ("Japanese 12"): sighted readers
+                // get it, the name stays the name. The same counts are on the Activity tab.
+                <span aria-hidden="true" class="ms-auto shrink-0 tabular-nums text-xs text-kick-primary">{seen[l.code]}</span>
+              )}
+              {checked && (
+                <svg class={`h-4 w-4 shrink-0 text-kick-primary ${(seen[l.code] ?? 0) > 0 ? '' : 'ms-auto'}`} aria-hidden="true">
+                  <use href="#i-check" />
+                </svg>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </>
   );
 }
@@ -383,14 +447,16 @@ function ToggleRow({
   checked,
   onChange,
   label,
+  hint,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: string;
+  hint?: string;
 }) {
   return (
     <div class="kt-setting">
-      <Check checked={checked} onChange={onChange} label={label} reverse />
+      <Check checked={checked} onChange={onChange} label={label} hint={hint} reverse />
     </div>
   );
 }

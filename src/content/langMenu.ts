@@ -110,6 +110,16 @@ export function matchesQuery(name: string, code: string, query: string, native =
   return fold(name).includes(q) || fold(code).includes(q) || fold(native).includes(q);
 }
 
+/**
+ * The key belongs to an input method: Tab and the arrows walk its suggestions, Enter confirms one,
+ * Escape drops it. Chrome still names the key then, but gives it the code 229. Not `isComposing`, true
+ * as well for the last Korean or Vietnamese word, which stays open until the next key: a key the method
+ * gives back comes again after the word closes, with its own code (macOS), or only so (Linux).
+ */
+export function imeHasKey(e: Pick<KeyboardEvent, 'keyCode'>): boolean {
+  return e.keyCode === 229;
+}
+
 /** Text in its own direction, isolated from the line around it. */
 export function isolated(text: string): HTMLElement {
   const bdi = document.createElement('bdi');
@@ -431,6 +441,7 @@ export function fillLangMenu(
 
   search.addEventListener('input', applyFilter);
   search.addEventListener('keydown', (e) => {
+    if (imeHasKey(e)) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       visible()[0]?.focus();
@@ -493,8 +504,9 @@ export function fillLangMenu(
   if (prevEsc) menu.removeEventListener('keydown', prevEsc);
   const onEsc = (e: KeyboardEvent): void => {
     if (e.key === 'Escape') {
-      e.preventDefault();
       e.stopPropagation();
+      if (imeHasKey(e)) return;
+      e.preventDefault();
       close();
     }
   };

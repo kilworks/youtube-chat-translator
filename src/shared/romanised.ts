@@ -1,3 +1,5 @@
+import { readsAsRomaji } from './romaji';
+
 /**
  * Les langues ecrites en lettres latines qui ne s'ecrivent pas ainsi.
  *
@@ -168,7 +170,9 @@ export function romanisedLanguage(text: string): string | undefined {
   if (vote) return vote;
 
   const gagnantes = [...faibles].filter(([, vus]) => vus.size >= 2);
-  return gagnantes.length === 1 ? gagnantes[0]?.[0] : undefined;
+  if (gagnantes.length > 0) return gagnantes.length === 1 ? gagnantes[0]?.[0] : undefined;
+  // Le japonais, par ses syllabes : sans cela `kanojo wa ongaku ga suki` partait en italien.
+  return readsAsRomaji(text) ? 'ja' : undefined;
 }
 
 /** Pour les tests et pour qui veut auditer la table plutot que la croire. */

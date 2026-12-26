@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { COMMON_BOTS } from '~/shared/bots';
 import { defaultSettings } from '~/shared/settings';
+import { splitWords } from '~/shared/normalize';
 import {
+  channelBlockedBy,
   chatLength,
   hasBlockedKeyword,
+  isHiddenUser,
   isKeyboardSmash,
   isNoise,
+  isReadLang,
   isSameLanguageAsTarget,
   shouldDropBySourceLang,
   shouldDropByUserOrChannel,
@@ -39,6 +43,16 @@ describe('shouldDropByUserOrChannel', () => {
     expect(shouldDropByUserOrChannel({ username: 'someone', channel: 'foo', isBot: false }, s)).toBe(
       'channel_not_whitelisted',
     );
+  });
+
+  // Kick writes "_" as "-" in the address of recent channels and keeps it in older ones (2026-12-24).
+  it('knows a channel by its name when the address has "-" for "_", and the other way round', () => {
+    const on = { ...defaultSettings(), whitelistChannels: ['some_name'] };
+    expect(channelBlockedBy(on, 'some-name')).toBeUndefined();
+    expect(channelBlockedBy(on, 'some_name')).toBeUndefined();
+    expect(channelBlockedBy(on, 'somename')).toBe('channel_not_whitelisted');
+    expect(channelBlockedBy({ ...defaultSettings(), blacklistChannels: ['some_name'] }, 'some-name')).toBe('channel_blacklisted');
+    expect(channelBlockedBy({ ...defaultSettings(), blacklistChannels: ['some-name'] }, 'some_name')).toBe('channel_blacklisted');
   });
 
   it('passes by default', () => {
@@ -378,5 +392,306 @@ describe('Cantonese stream', () => {
   it('does not skip a Han-only line the engine calls Chinese', () => {
     expect(skipOnVerdictForStream('zh', 'zh-tw', true, han, undefined, 'zh', false)).toBe(true);
     expect(skipOnVerdictForStream('zh', 'zh-tw', true, han, undefined, 'zh', true)).toBe(false);
+  });
+});
+
+// Spammers write round a blocked word: a letter held, a digit or a sign for a letter, a tail of digits.
+describe('hasBlockedKeyword, a word in disguise', () => {
+  const hides = (word: string, text: string) => hasBlockedKeyword(text, { ...defaultSettings(), blockedKeywords: [word] });
+  const taken: [string, string[]][] = [
+    ['fish', ['fiiish', 'FIIISH', 'f1sh', 'f!sh', 'fish22', 'go f1shhh now']],
+    ['casino', ['c@sino', 'casinò', 'CASINÒ', 'casino777', 'c4s1n0', '$ casin0!', 'casinooooo']],
+    ['viewbot*', ['viewbots', 'viewbotting', 'viewbot', 'v1ewbotting']],
+    ['good game', ['g00d game', 'good gaaame', 'good game2']],
+    ['!fish', ['!f1sh', '!fiiish']],
+    ['bat', ['baaat', 'battt']],
+    ['loss', ['l0ss', '1oss', 'losssss']],
+    ['spam*', ['spammer', '$pamming']],
+    ['バカ', ['このバカ野郎']],
+    ['777', ['win 777 now']],
+  ];
+  for (const [word, lines] of taken) for (const l of lines) it(`${word} takes "${l}"`, () => expect(hides(word, l)).toBe(true));
+
+  const left: [string, string[]][] = [
+    // Twice is another word, three times is the same one held.
+    ['bat', ['baat', 'b4t', 'bát', 'bat2', 'batman']],
+    ['rat', ['congrats', 'pirate', 'r4t']],
+    // Not one real letter left: a score, a year, a price.
+    ['loss', ['1055', '1 055', 'lose']],
+    ['bill', ['8111']],
+    ['taxi', ['tax!', 'no tax! today']],
+    ['fish', ['fisherman', 'selfish', 'fiish']],
+    // An accent the reader typed is a letter they asked for.
+    ['schön', ['schon']],
+    ['viewbot*', ['review', 'myviewbots']],
+    // Too short a start would take half the chat: the star is then a plain character.
+    ['a*', ['anything', 'a']],
+    ['*', ['anything']],
+    ['777', ['7777', 'lll']],
+  ];
+  for (const [word, lines] of left) for (const l of lines) it(`${word} leaves "${l}"`, () => expect(hides(word, l)).toBe(false));
+
+  it('keeps a short start with its star as it was typed', () => {
+    expect(hides('a*', 'you a* there')).toBe(true);
+  });
+
+  it('reads the longest line in no time, whatever the word', () => {
+    const t0 = performance.now();
+    for (const line of ['1'.repeat(500), 'il'.repeat(250), 'i'.repeat(500), 'o0'.repeat(250)]) {
+      for (const word of ['illillillil', 'oooooooo', 'illicit illicit', 'lililili*']) hides(word, line);
+    }
+    expect(performance.now() - t0).toBeLessThan(500);
+  });
+});
+
+describe('hasBlockedKeyword, what a disguise is not', () => {
+  const hides = (word: string, text: string) => hasBlockedKeyword(text, { ...defaultSettings(), blockedKeywords: [word] });
+  it('counts the letters before a star on the starred word, not on the whole entry', () => {
+    expect(hides('what the f***', 'what the first one')).toBe(false);
+    expect(hides('what the f***', 'what the f*** man')).toBe(true);
+    expect(hides('free view*', 'free viewers here')).toBe(true);
+  });
+  it('takes an at sign at the start of a word for a name', () => {
+    expect(hides('alex', '@lex hello')).toBe(false);
+    expect(hides('free alex', 'free @lex')).toBe(false);
+    expect(hides('alex', '@alex hello')).toBe(true);
+    expect(hides('casino', 'c@sino')).toBe(true);
+  });
+  // A name is somebody else's word: only the very word blocked, and the whole name.
+  it('takes in a name after an at sign only the exact word', () => {
+    for (const text of ['@king99 gg', '@k1ng gg', '@kiiing gg', '@king_gg hi', '@the_king hi', 'gg @KING99']) expect(hides('king', text), text).toBe(false);
+    for (const text of ['@king gg', 'gg @King!', '@king99 the king', 'k1ng', 'king99']) expect(hides('king', text), text).toBe(true);
+    expect(hides('@king', '@king99')).toBe(false);
+    expect(hides('@king', '@king')).toBe(true);
+    expect(hides('shi*', '@shirley hi')).toBe(false);
+    expect(hides('casino', 'c@sino99')).toBe(true);
+    // An at sign after another sign is one more letter of the disguise.
+    expect(hides('assault', 'a$$@ult')).toBe(true);
+    expect(hides('salope', '$@lope')).toBe(true);
+    // The rest of a phrase may still be disguised, and a star typed after a name is for names.
+    expect(hides('free @king', 'fr33 @king')).toBe(true);
+    expect(hides('free @king', 'fr33 @king99')).toBe(false);
+    expect(hides('@viewbot*', 'follow @viewbot_12')).toBe(true);
+    expect(hides('@viewbot*', 'follow @v1ewbot_12')).toBe(false);
+    expect(hides('viewbot*', 'follow @viewbot_12')).toBe(false);
+  });
+  it('takes one star at the end for a joker, and several for the word as it was typed', () => {
+    expect(hides('bit**', '100 bits thanks')).toBe(false);
+    expect(hides('shi**', 'nice shirt')).toBe(false);
+    expect(hides('bit**', 'you bit** go')).toBe(true);
+    expect(hides('shi*', 'nice shirt')).toBe(true);
+  });
+  it('takes a bang or a bar at the start of a word for a command or a sign, not an i', () => {
+    expect(hides('ideal', '!deal')).toBe(false);
+    expect(hides('ideal', 'type !deal now')).toBe(false);
+    expect(hides('ideal', '|deal')).toBe(false);
+    expect(hides('ideal', '1deal')).toBe(true);
+    expect(hides('ideal', 'ideal')).toBe(true);
+    expect(hides('fish', 'f!sh')).toBe(true);
+  });
+  it('asks for as many held letters as were typed', () => {
+    expect(hides('kkkkk', 'kkk')).toBe(false);
+    expect(hides('kkkkk', 'kkkkkkk')).toBe(true);
+    expect(hides('kkk', 'kkkkk')).toBe(true);
+  });
+  it('sticks digits to a letter, not to a digit', () => {
+    expect(hides('level1', 'level10')).toBe(false);
+    expect(hides('level1', 'level1 lol')).toBe(true);
+    expect(hides('level1*', 'level10')).toBe(true);
+    expect(hides('casino', 'casino777')).toBe(true);
+    expect(hides('मुस्कुराती', 'मुस्कुराती99')).toBe(true);
+  });
+  it('wants a real letter in each disguised word', () => {
+    expect(hides('loss gg', '1055 gg')).toBe(false);
+    expect(hides('good loss', 'good 1055')).toBe(false);
+    expect(hides('bill loss', '8111 l0ss')).toBe(false);
+    expect(hides('bill loss', 'b1ll l0ss')).toBe(true);
+  });
+  it('stars shorter words where one sign says more', () => {
+    expect(hides('광고*', '광고')).toBe(true);
+    expect(hides('광고*', '광고입니다 여러분')).toBe(true);
+    expect(hides('광*', '광고')).toBe(false);
+    expect(hides('草*', '草生える')).toBe(true);
+    expect(hides('广告*', '看广告吧')).toBe(true);
+    expect(hides('ad*', 'adam')).toBe(false);
+  });
+  it('reads an accent written as a character of its own', () => {
+    for (const word of ['casino', 'casinò', 'casinò'.normalize('NFD')]) {
+      for (const text of ['casinò', 'casinò'.normalize('NFD')]) expect(hides(word, `il ${text} online`)).toBe(true);
+    }
+  });
+});
+
+describe('names pasted as addresses', () => {
+  const s = { ...defaultSettings(), ignoreBots: true };
+  const by = (username: string, over: Partial<typeof s>) => shouldDropByUserOrChannel({ username, channel: 'foo_bar', isBot: false }, { ...s, ...over });
+  // Lists saved before addresses were understood hold them as they were typed.
+  it('match in every list already saved', () => {
+    expect(channelBlockedBy({ ...s, blacklistChannels: ['kick.com/foo_bar'] }, 'foo_bar')).toBe('channel_blacklisted');
+    expect(channelBlockedBy({ ...s, whitelistChannels: ['https://www.twitch.tv/foo_bar'] }, 'foo_bar')).toBeUndefined();
+    expect(by('Eve_1', { blacklistUsers: ['https://kick.com/eve-1'] })).toBe('user_blacklisted');
+    expect(by('Eve_1', { extraBots: ['twitch.tv/eve_1'] })).toBe('bot');
+  });
+  it('do not match someone else, nor a line whose author is unknown', () => {
+    expect(by('eve', { blacklistUsers: ['kick.com/adam'] })).toBeUndefined();
+    expect(by('', { blacklistUsers: ['kick.com/category/x', ''] })).toBeUndefined();
+  });
+});
+
+describe('isHiddenUser', () => {
+  it('needs both the option and the name', () => {
+    const s = { ...defaultSettings(), blacklistUsers: ['eve'] };
+    expect(isHiddenUser('eve', s)).toBe(false);
+    expect(isHiddenUser('Eve', { ...s, hideBlockedUsers: true })).toBe(true);
+    expect(isHiddenUser('adam', { ...s, hideBlockedUsers: true })).toBe(false);
+  });
+});
+
+describe('language lists and variants', () => {
+  const allow = (code: string) => ({ ...defaultSettings(), sourceLangAllowlist: [code] });
+  // The detector says "pt" for both Portuguese: "pt-br" alone let no Portuguese line through.
+  it('the allowlist takes every variant of a language it names', () => {
+    for (const [picked, said] of [['pt-br', 'pt'], ['pt', 'pt-br'], ['zh', 'zh-tw'], ['zh-tw', 'zh']] as const) {
+      expect(shouldDropBySourceLang(said, allow(picked))).toBeUndefined();
+    }
+    expect(shouldDropBySourceLang('es', allow('pt-br'))).toBe('lang_not_allowed');
+  });
+  it('a language nobody could name is not outside the allowlist', () => {
+    expect(shouldDropBySourceLang(undefined, allow('ja'))).toBeUndefined();
+    expect(shouldDropBySourceLang('auto', allow('ja'))).toBeUndefined();
+  });
+  it('the languages already read: one Portuguese, two written Chinese', () => {
+    const read = (code: string) => ({ ...defaultSettings(), readLangs: [code] });
+    expect(isReadLang('pt', read('pt-br'))).toBe(true);
+    expect(isReadLang('zh-tw', read('zh'))).toBe(false);
+    expect(isReadLang('es', read('es'))).toBe(true);
+    expect(isReadLang(undefined, read('es'))).toBe(false);
+    expect(isReadLang('es', defaultSettings())).toBe(false);
+  });
+});
+
+describe('hasBlockedKeyword, several words on one line', () => {
+  const hides = (entry: string, text: string) => hasBlockedKeyword(text, { ...defaultSettings(), blockedKeywords: [entry] });
+
+  it('takes each side of a comma as a word of its own', () => {
+    for (const entry of ['fish, spam', 'fish,spam', ' fish , , spam,', 'fish، spam', 'fish，spam', 'fish、spam']) {
+      expect(hides(entry, 'go fish now'), entry).toBe(true);
+      expect(hides(entry, 'this is spam'), entry).toBe(true);
+      expect(hides(entry, 'hello, you'), entry).toBe(false);
+    }
+    expect(hides('good game, viewbot*', 'viewbots here')).toBe(true);
+    expect(hides('good game, viewbot*', 'good luck')).toBe(false);
+  });
+
+  it('keeps the comma of a number', () => {
+    expect(hides('10,000 viewers', 'get 10,000 viewers')).toBe(true);
+    expect(hides('10,000 viewers', 'top 10')).toBe(false);
+  });
+
+  it('cuts a line that holds an emoji, and keeps the emoji as an entry', () => {
+    const entry = 'fish, \u{1F41F}, spam';
+    expect(hides(entry, 'go fish now')).toBe(true);
+    expect(hides(entry, 'this is spam')).toBe(true);
+    expect(hides(entry, 'look \u{1F41F}')).toBe(true);
+    expect(hides(entry, 'hello, you')).toBe(false);
+    expect(splitWords(entry)).toEqual(['fish', '\u{1F41F}', 'spam']);
+    expect(splitWords('fish, :,)')).toEqual(['fish']);
+  });
+
+  it('cuts at a comma between words with digits, and keeps it only in a number in groups of three', () => {
+    expect(splitWords('bet365,1xbet')).toEqual(['bet365', '1xbet']);
+    expect(hides('bet365,1xbet', 'try 1xbet now')).toBe(true);
+    expect(splitWords('10,000 viewers')).toEqual(['10,000 viewers']);
+    expect(splitWords('1,000,000')).toEqual(['1,000,000']);
+    expect(splitWords('bet365,1xbet,casino777')).toEqual(['bet365', '1xbet', 'casino777']);
+  });
+
+  it('keeps a decimal comma, which cut would block every bare number', () => {
+    expect(splitWords('odds 2,5')).toEqual(['odds 2,5']);
+    expect(hides('odds 2,5', 'top 5 plays')).toBe(false);
+    expect(splitWords('3,5, spam')).toEqual(['3,5', 'spam']);
+  });
+
+  it('keeps a number with a full-width or Arabic comma, and still cuts at the enumeration comma', () => {
+    expect(splitWords('10\uFF0C000 viewers')).toEqual(['10\uFF0C000 viewers']);
+    expect(hides('10\uFF0C000 viewers', 'top 10')).toBe(false);
+    expect(splitWords('\u0661\u0660\u060C\u0660\u0660\u0660')).toEqual(['\u0661\u0660\u060C\u0660\u0660\u0660']);
+    expect(splitWords('fish\uFF0Cspam')).toEqual(['fish', 'spam']);
+    expect(splitWords('10\u3001000')).toEqual(['10', '000']);
+  });
+
+  it('keeps a word made of symbols, and drops only punctuation alone', () => {
+    expect(splitWords('fish, $$$')).toEqual(['fish', '$$$']);
+    expect(splitWords('spam, \u2605')).toEqual(['spam', '\u2605']);
+    expect(splitWords('fish, :, )')).toEqual(['fish']);
+    expect(splitWords(':,)')).toEqual([':,)']);
+  });
+
+  it('keeps a flag as an entry', () => {
+    expect(splitWords('spam, \u{1F1F7}\u{1F1FA}')).toEqual(['spam', '\u{1F1F7}\u{1F1FA}']);
+    expect(splitWords('\u{1F1F7}\u{1F1FA}, \u{1F1FA}\u{1F1E6}')).toEqual(['\u{1F1F7}\u{1F1FA}', '\u{1F1FA}\u{1F1E6}']);
+    expect(hides('spam, \u{1F1F7}\u{1F1FA}', 'go \u{1F1F7}\u{1F1FA}')).toBe(true);
+  });
+
+  it('hides nothing for a line of commas alone', () => {
+    expect(hides(' , ,', 'hello, you')).toBe(false);
+  });
+});
+
+describe('hasBlockedKeyword, the same letters written otherwise', () => {
+  const hides = (word: string, text: string) => hasBlockedKeyword(text, { ...defaultSettings(), blockedKeywords: [word] });
+
+  it('finds in capitals a word whose capitals are other letters', () => {
+    expect(hides('scheiße', 'SO EINE SCHEISSE')).toBe(true);
+    expect(hides('sıkıcı', 'BU ÇOK SIKICI')).toBe(true);
+    expect(hides('spaß', 'SPASS*')).toBe(true);
+  });
+
+  it('finds a word that has both a ß and a real ss', () => {
+    expect(hides('große klasse', 'GROSSE KLASSE')).toBe(true);
+    expect(hides('große klasse', 'das ist GROSSE klasse')).toBe(true);
+    expect(hides('schlossstraße', 'SCHLOSSSTRASSE 5')).toBe(true);
+    expect(hides('schussgröße', 'SCHUSSGRÖSSE')).toBe(true);
+    expect(hides('fußstapfen', 'FUSSSTAPFEN')).toBe(true);
+    expect(hides('große klasse', 'GROSE KLASSE')).toBe(false);
+    expect(hides('spaß', 'SPASSS')).toBe(false);
+  });
+
+  it('still takes small letters for what they are', () => {
+    expect(hides('scheiße', 'so eine scheisse')).toBe(false);
+    expect(hides('sık', 'sik')).toBe(false);
+    expect(hides('sikici', 'BU ÇOK SIKICI')).toBe(true);
+  });
+
+  it('does not cut an emoticon at its comma, whose signs are in half the chat', () => {
+    expect(hides(':,)', 'see you there :)')).toBe(false);
+    expect(hides(':,)', 'what a game :,)')).toBe(true);
+    expect(hides(':,(', 'really?: (yes)')).toBe(false);
+    expect(hides('fish, spam,', 'no spam here')).toBe(true);
+  });
+
+  it('keeps Korean letters typed one by one apart', () => {
+    expect(hides('ㅋㅋ*', 'ㅋㅋㅠㅠ')).toBe(true);
+    expect(hides('아ㅋㅋ*', '아ㅋㅋㅏ')).toBe(true);
+  });
+
+  it('finds a word in the bold or wide letters spammers paste', () => {
+    expect(hides('casino', 'best 𝗖𝗮𝘀𝗶𝗻𝗼 here')).toBe(true);
+    expect(hides('casino', 'best ｃａｓｉｎｏ here')).toBe(true);
+    expect(hides('バカ', 'ﾊﾞｶ')).toBe(true);
+    expect(hides('casino', 'best 𝗽𝗶𝘇𝘇𝗮 here')).toBe(false);
+  });
+
+  it('takes a sign beside a word for a sign, not for letters', () => {
+    for (const line of ['casino™', '´casino´', '¨casino¨']) expect(hides('casino', line)).toBe(true);
+  });
+
+  it('leaves the names after an at sign as they are', () => {
+    for (const line of ['@KING_SIKICI hi', '@SIKICI_99 hi']) expect(hides('sıkıcı', line)).toBe(false);
+    for (const line of ['@SPASS_99 hi', '@MISS_SPASS hi']) expect(hides('spaß', line)).toBe(false);
+  });
+
+  it('forgets the characters nobody sees in a word copied from the chat', () => {
+    expect(hides('ca\u00ADsino\u200B', 'best casino')).toBe(true);
   });
 });

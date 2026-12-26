@@ -33,6 +33,7 @@ describe('laughter and emoji at the ends of a real line', () => {
     ['z gorączką na sor karetką xddd', 'z gorączką na sor karetką'],
     ['jajajaja como te explico que es Roblox', 'como te explico que es Roblox'],
     ['สบายเลยดิคิม 555555', 'สบายเลยดิคิม'],
+    ['主播太好笑了 2333', '主播太好笑了'],
     ['الي يكتب ٦٧ ههه', 'الي يكتب ٦٧'],
     ['hyy devathe 👋🏻', 'hyy devathe'],
     ['GATA ONLY🔥', 'GATA ONLY'],
@@ -40,7 +41,7 @@ describe('laughter and emoji at the ends of a real line', () => {
     ['cual copia? es inspirado en xD', 'cual copia? es inspirado en'],
   ])('%s -> %s', (input, out) => expect(trimForEngine(input)).toBe(out));
 
-  it.each(['NO VAS A JUGAR AL NUEVO COD ????', '10 ضغط', 'Такую мне на дом ))', 'xd', 'jajaja', 'yo y tu'])(
+  it.each(['NO VAS A JUGAR AL NUEVO COD ????', '10 ضغط', 'Такую мне на дом ))', 'xd', 'jajaja', 'yo y tu', 'donated 555', '2333 gold'])(
     '%s is left alone',
     (t) => expect(trimForEngine(t)).toBe(t),
   );

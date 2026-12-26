@@ -171,6 +171,50 @@ describe('googleProvider per-message fallback', () => {
   });
 });
 
+/** Measured on the live service: as typed, romaji comes back untouched even with `sl=ja`; in kana it is translated. */
+describe('googleProvider and Japanese in Latin letters', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('sends a line alone in kana, as Japanese, in one request', async () => {
+    const seen: Seen[] = [];
+    fakeGoogle(seen);
+    await googleProvider.translate(req('1', 'kore wa kateru'), ctx);
+    expect(seen).toEqual([{ method: 'GET', path: 'single', sl: 'ja', q: ['これはかてる'] }]);
+  });
+
+  it('sends it in kana inside a batch and leaves the other lines as typed', async () => {
+    const seen: Seen[] = [];
+    fakeGoogle(seen);
+    const out = await googleProvider.translateBatch!([req('1', 'nani kore yabai'), req('2', 'so kawaii')], ctx);
+    expect(seen.map((s) => [s.sl, s.q])).toEqual([['auto', ['なにこれやばい', 'so kawaii']]]);
+    expect(out[0]!.detectedLang).toBe('ja');
+  });
+
+  it('gives the line back as typed when the kana come back untranslated', async () => {
+    globalThis.fetch = vi.fn(async (url: unknown) =>
+      String(url).includes('translate_a/t')
+        ? Response.json([['なにこれ やばい。', 'ja'], ['hola', 'en']])
+        : Response.json([[['これは かてる']], null, 'ja']),
+    ) as unknown as typeof fetch;
+    const alone = await googleProvider.translate(req('1', 'kore wa kateru'), ctx);
+    expect(alone).toMatchObject({ translatedText: 'kore wa kateru', detectedLang: 'ja' });
+    const out = await googleProvider.translateBatch!([req('1', 'nani kore yabai'), req('2', 'hello')], ctx);
+    expect(out.map((r) => r.translatedText)).toEqual(['nani kore yabai', 'hola']);
+  });
+
+  it('keeps a line as typed when a word is not Japanese, or when another source is asked for', async () => {
+    const seen: Seen[] = [];
+    fakeGoogle(seen);
+    await googleProvider.translate(req('1', 'arigatou for the stream'), ctx);
+    await googleProvider.translate(req('2', 'kore wa kateru', 'pt'), ctx);
+    await googleProvider.translate(req('3', 'arigatou amigo'), ctx);
+    expect(seen.map((s) => [s.sl, s.q[0]])).toEqual([['auto', 'arigatou for the stream'], ['pt', 'kore wa kateru'], ['auto', 'arigatou amigo']]);
+  });
+});
+
 describe('googleProvider language codes', () => {
   const originalFetch = globalThis.fetch;
   afterEach(() => {
@@ -191,5 +235,74 @@ describe('googleProvider language codes', () => {
       {} as never,
     );
     expect(seen.map((x) => x.sl)).toEqual(['yue']);
+  });
+});
+
+/** Seen live: one HTTP 500 among 57 answers, MyMemory over its daily quota, and four lines in a row failed. */
+describe('googleProvider on a server error', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  /** The first request gets `status`, the next ones an answer. Returns the clients asked. */
+  function failsOnce(status: number): (string | null)[] {
+    const clients: (string | null)[] = [];
+    globalThis.fetch = vi.fn(async (url: unknown) => {
+      const u = new URL(String(url));
+      clients.push(u.searchParams.get('client'));
+      if (clients.length === 1) return new Response('', { status });
+      return new Response(JSON.stringify(u.pathname.endsWith('/t') ? [['un', 'de'], ['deux', 'de']] : [[['un']], null, 'de']), { status: 200 });
+    }) as unknown as typeof fetch;
+    return clients;
+  }
+
+  it('asks the other client for the line', async () => {
+    const clients = failsOnce(500);
+    expect((await googleProvider.translate(req('1', 'eins'), ctx)).translatedText).toBe('un');
+    expect(new Set(clients).size).toBe(2);
+  });
+
+  it('asks the other client for the group', async () => {
+    const clients = failsOnce(503);
+    const out = await googleProvider.translateBatch!([req('1', 'eins'), req('2', 'zwei')], ctx);
+    expect(out.map((r) => r.translatedText)).toEqual(['un', 'deux']);
+    expect(new Set(clients).size).toBe(2);
+  });
+
+  it('does not repeat a request Google calls wrong', async () => {
+    const clients = failsOnce(400);
+    await expect(googleProvider.translate(req('1', 'eins'), ctx)).rejects.toMatchObject({ code: 'http_400' });
+    expect(clients).toHaveLength(1);
+  });
+});
+
+describe('the two Portugueses', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  async function asked(targetLang: string, sourceLangHint?: string): Promise<(string | null)[]> {
+    const seen: (string | null)[] = [];
+    globalThis.fetch = vi.fn(async (url: unknown) => {
+      const u = new URL(String(url));
+      seen.push(u.searchParams.get('sl'), u.searchParams.get('tl'));
+      return new Response(JSON.stringify(u.pathname.endsWith('/single') ? [[['a', 'x']], null, 'en'] : [['a', 'en'], ['b', 'en']]), { status: 200 });
+    }) as unknown as typeof fetch;
+    const req = (messageId: string) => ({ messageId, text: `line ${messageId}`, targetLang, sourceLangHint });
+    await googleProvider.translate(req('1'), ctx);
+    await googleProvider.translateBatch!([req('1'), req('2')], ctx);
+    return seen;
+  }
+
+  // The bare `pt` answers in Brazilian, and so does `pt-pt`: the case matters.
+  it('asks for European Portuguese by its own tag, alone and in a group', async () => {
+    expect(await asked('pt')).toEqual(['auto', 'pt-PT', 'auto', 'pt-PT']);
+  });
+
+  it('keeps Brazilian as it was, and one tag for both as a source', async () => {
+    expect(await asked('pt-br')).toEqual(['auto', 'pt', 'auto', 'pt']);
+    expect(await asked('en', 'pt')).toEqual(['pt', 'en', 'pt', 'en']);
   });
 });

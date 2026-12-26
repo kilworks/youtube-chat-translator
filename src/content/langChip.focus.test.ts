@@ -75,3 +75,25 @@ describe('chip menu focus', () => {
     expect(document.activeElement).not.toBe(chip);
   });
 });
+
+describe('a key the input method has, in the search', () => {
+  it('leaves Enter, Escape and the arrows to it', () => {
+    const { picks } = open();
+    const input = document.querySelector<HTMLInputElement>('.kt-chip-search')!;
+    for (const key of ['Enter', 'Escape', 'ArrowDown']) {
+      const e = new KeyboardEvent('keydown', { key, keyCode: 229, isComposing: true, bubbles: true, cancelable: true });
+      input.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(false);
+    }
+    expect(picks).toEqual([]);
+    expect(document.activeElement).toBe(input);
+    expect(document.querySelector<HTMLElement>('.kt-chip-menu')!.hidden).toBe(false);
+  });
+
+  it('picks on the Enter it gives back, in Korean or Vietnamese', () => {
+    const { picks } = open();
+    const input = document.querySelector<HTMLInputElement>('.kt-chip-search')!;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, isComposing: true, bubbles: true, cancelable: true }));
+    expect(picks).toHaveLength(1);
+  });
+});

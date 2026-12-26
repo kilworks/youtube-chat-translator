@@ -17,7 +17,6 @@
 .nojekyll
 .nvmrc
 .prettierrc
-LICENSE
 docs/HANDOFF-lang-matrix.md
 docs/STREAM-LEXICON.md
 eslint.config.js
@@ -52,9 +51,14 @@ src/background/translator/mymemory.ts
 src/background/translator/types.ts
 src/content/abbreviations.test.ts
 src/content/abbreviations.ts
+src/content/bidi.test.ts
+src/content/bidi.ts
 src/content/botCommand.test.ts
 src/content/botCommand.ts
+src/content/chatSlang.test.ts
+src/content/chatSlang.ts
 src/content/composeHint.test.ts
+src/content/emojiFlood.test.ts
 src/content/engineMode.combos.test.ts
 src/content/filters.test.ts
 src/content/filters.ts
@@ -108,6 +112,8 @@ src/content/i18n/zh-tw.ts
 src/content/i18n/zh.ts
 src/content/kept.test.ts
 src/content/kept.ts
+src/content/keptWords.test.ts
+src/content/keptWords.ts
 src/content/langChat.test.ts
 src/content/langChat10.test.ts
 src/content/langChat11.test.ts
@@ -170,7 +176,9 @@ src/content/normalizeElongation.test.ts
 src/content/nozod.test.ts
 src/content/pipeline.channel.test.ts
 src/content/pipeline.cloud.test.ts
+src/content/pipeline.filters.test.ts
 src/content/pipeline.glossary.test.ts
+src/content/pipeline.links.test.ts
 src/content/pipeline.local.test.ts
 src/content/pipeline.test.ts
 src/content/pipeline.ts
@@ -224,6 +232,8 @@ src/shared/laughter.test.ts
 src/shared/laughter.ts
 src/shared/lid/model.test.ts
 src/shared/lid/model.ts
+src/shared/links.test.ts
+src/shared/links.ts
 src/shared/locales.test.ts
 src/shared/logger.ts
 src/shared/metrics.persist.test.ts
@@ -231,6 +241,8 @@ src/shared/metrics.test.ts
 src/shared/metrics.ts
 src/shared/normalize.test.ts
 src/shared/normalize.ts
+src/shared/romaji.test.ts
+src/shared/romaji.ts
 src/shared/romanised.test.ts
 src/shared/romanised.ts
 src/shared/settings.test.ts
@@ -244,6 +256,7 @@ src/shared/types.ts
 src/shared/uiLocaleMatch.ts
 src/shared/version.test.ts
 src/shared/version.ts
+src/test/emojiFlood.ts
 src/test/lidSetup.ts
 test/audits/audit_content_strings.py
 test/audits/audit_da.py
@@ -270,6 +283,7 @@ test/e2e/compose-kick-live.mjs
 test/e2e/compose-live.mjs
 test/e2e/compose-scenarios.mjs
 test/e2e/da-surfaces.mjs
+test/e2e/emoji-flood.mjs
 test/e2e/emote-survival.mjs
 test/e2e/feuille.mjs
 test/e2e/flag-render.mjs
@@ -328,3 +342,8 @@ test/e2e/unanimite.mjs
 test/e2e/variante.mjs
 tsconfig.json
 vite.config.ts
+src/shared/report.ts
+src/shared/report.test.ts
+src/content/report.ts
+src/content/report.test.ts
+src/options/sections/HelpSection.tsx

@@ -160,6 +160,35 @@ describe('worker start with a DeepL key on the device', () => {
   });
 });
 
+describe('an expression the extension answers itself', () => {
+  // The link travels in the line now: it hid the expression from the table, and the line went to an engine.
+  it('is found beside a link, which keeps its place', async () => {
+    const { ask } = await loadWorker({}, {});
+    await settle();
+    for (const [text, shown] of [
+      ['merci', 'ありがとう'],
+      ['merci youtu.be/AbC', 'ありがとう youtu.be/AbC'],
+      ['youtu.be/AbC merci', 'youtu.be/AbC ありがとう'],
+      ['youtu.be/a youtu.be/b merci !', 'youtu.be/a youtu.be/b ありがとう !'],
+    ]) {
+      const res = await ask({ type: 'translate', payload: { messageId: 'm', text: text!, targetLang: 'ja' } }, YOUTUBE_TAB);
+      expect(res, text).toMatchObject({ payload: { ok: true, result: { translatedText: shown, provider: 'local' } } });
+    }
+  });
+});
+
+describe('an expression with a sign or words after its link', () => {
+  // The link was moved behind them: "ありがとう ! youtu.be/AbC".
+  it('is left to the engines, which keep the place of the link', async () => {
+    for (const text of ['merci youtu.be/AbC!', 'good youtu.be/AbC morning']) {
+      const { ask } = await loadWorker({}, {});
+      await settle();
+      const res = await ask({ type: 'translate', payload: { messageId: 'm', text, targetLang: 'ja' } }, YOUTUBE_TAB);
+      expect(res, text).not.toMatchObject({ payload: { ok: true, result: { provider: 'local' } } });
+    }
+  });
+});
+
 describe('storage is closed to content scripts', () => {
   const stored = { [STORAGE_KEY_SETTINGS]: { providerOrder: ['deepl', 'google'] } };
   const key = { [STORAGE_KEY_DEEPL_KEY]: 'secret-key:fx' };
@@ -284,6 +313,33 @@ describe('a slow cache warm-up', () => {
   });
 });
 
+// The worker kept DeepL on its five-minute rest after the key that earned it was replaced.
+describe('correcting a refused DeepL key', () => {
+  it('puts DeepL back in the chain once the new key is typed', async () => {
+    const { ask } = await loadWorker(
+      { [STORAGE_KEY_SETTINGS]: { providerOrder: ['deepl', 'google'], engineModeMoved: true, targetLang: 'fr' } },
+      { [STORAGE_KEY_DEEPL_KEY]: 'wrong:fx' },
+    );
+    await settle();
+    vi.stubGlobal('fetch', async (url: string) =>
+      new URL(url).hostname.endsWith('.deepl.com')
+        ? new Response('', { status: 403 })
+        : new Response(JSON.stringify([[['bonjour', 'hello', null, null, 10]], null, 'en']), { status: 200 }),
+    );
+    const cooldown = async (): Promise<number | undefined> => {
+      const res = await ask({ type: 'providers.status' }, OPTIONS_PAGE);
+      return res.type === 'providers' ? res.payload.find((p) => p.id === 'deepl')?.cooldownLeftSec : undefined;
+    };
+    await ask({ type: 'translate', payload: { messageId: '1', text: 'hello there friend', targetLang: 'fr', noCache: true } }, OPTIONS_PAGE);
+    expect(await cooldown()).toBeGreaterThan(0);
+    await ask({ type: 'settings.set', payload: { debug: false } }, OPTIONS_PAGE);
+    expect(await cooldown(), 'another setting changes nothing').toBeGreaterThan(0);
+    await ask({ type: 'settings.set', payload: { deeplApiKey: 'right:fx' } }, OPTIONS_PAGE);
+    expect(await cooldown(), 'still typing').toBeGreaterThan(0);
+    await vi.waitFor(async () => expect(await cooldown()).toBe(0), { timeout: 3_000 });
+  });
+});
+
 describe('cache housekeeping', () => {
   it('schedules the daily prune at start', async () => {
     const { alarms } = await loadWorker({}, {});
@@ -397,5 +453,47 @@ describe('on-device only', () => {
       expect(fetched).toEqual([]);
       expect((res as { payload: { error?: { code: string } } }).payload.error?.code).toBe('disabled');
     }
+  });
+});
+
+/** The phrase table answers without a service: the language of its row is all that names the line. */
+describe('a line the phrase table answers', () => {
+  const tr = async (text: string, extra: Record<string, unknown> = {}) => {
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { engineModeMoved: true } }, {});
+    await settle();
+    const res = (await ask({ type: 'translate', payload: { messageId: 'm', text, targetLang: 'ja', channel: 'c', ...extra } } as RuntimeMessage, YOUTUBE_TAB)) as {
+      payload: { ok: boolean; result?: { detectedLang: string; provider: string } };
+    };
+    return res.payload.result;
+  };
+
+  it('names the language its row is written in', async () => {
+    expect(await tr('good game!')).toMatchObject({ provider: 'local', detectedLang: 'en' });
+    expect(await tr('merci')).toMatchObject({ provider: 'local', detectedLang: 'fr' });
+    // A hint may be only what the stream supposed: the row knows better.
+    expect(await tr('good game', { sourceLangHint: 'ja' })).toMatchObject({ detectedLang: 'en' });
+  });
+
+  it('names none for a row written in the language the reader reads', async () => {
+    expect(await tr('arigatou')).toMatchObject({ provider: 'local', translatedText: 'ありがとう', detectedLang: 'auto' });
+  });
+
+  it('names none for a row written in several languages, and keeps a language the page already named', async () => {
+    expect(await tr('bravo')).toMatchObject({ provider: 'local', detectedLang: 'auto' });
+    expect(await tr('bravo', { sourceLangHint: 'it' })).toMatchObject({ detectedLang: 'it' });
+  });
+});
+
+describe('the DeepL allowance', () => {
+  // Kept 30 s to spare DeepL, whatever the key: the second account showed the first one's numbers.
+  it('is asked again when the key changes', async () => {
+    const { ask } = await loadWorker({}, { [STORAGE_KEY_DEEPL_KEY]: 'first:fx' });
+    vi.stubGlobal('fetch', async (_url: string, init: { headers: { Authorization: string } }) => ({
+      ok: true,
+      json: async () => ({ character_count: init.headers.Authorization.includes('first') ? 1 : 2, character_limit: 500_000 }),
+    }));
+    expect(await ask({ type: 'deepl.usage' }, OPTIONS_PAGE)).toMatchObject({ payload: { count: 1 } });
+    await ask({ type: 'settings.set', payload: { deeplApiKey: 'second:fx' } }, OPTIONS_PAGE);
+    expect(await ask({ type: 'deepl.usage' }, OPTIONS_PAGE)).toMatchObject({ payload: { count: 2 } });
   });
 });

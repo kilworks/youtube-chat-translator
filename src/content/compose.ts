@@ -10,7 +10,7 @@
  * input listener is passive and the heavy work is fully off the keystroke path.
  */
 import type { Settings } from '~/shared/settings';
-import { withFavorite } from '~/shared/languages';
+import { ownLangToAsk, resolveTargetLang, withFavorite } from '~/shared/languages';
 import { rootLogger } from '~/shared/logger';
 import { detectExtensions } from './platform';
 import { countUsage } from './usage';
@@ -19,8 +19,9 @@ import { send } from '~/shared/messages';
 import { confidentLanguage, detectLanguageWithBrowser } from './langDetect';
 import { findComposer } from './selectors';
 import type { ChipHandlers, ChipState } from './langChip';
+import { imeHasKey } from './langMenu';
 import { mountLangChip, unmountLangChip, updateLangChip } from './langChip';
-import { memCache } from './memcache';
+import type { MemEntry } from './memcache';
 import {
   COMPOSE_DEBOUNCE_MS,
   COMPOSE_MAX_PER_MIN,
@@ -31,6 +32,7 @@ import {
   unmaskProtected,
   toucheEchange,
   sansEmotes,
+  splitCommand,
   rienAEchanger,
   motsPourMoteur,
   remettreEmotes,
@@ -52,6 +54,16 @@ import {
 
 const log = rootLogger.child('compose');
 const metrics = createMetrics('content');
+
+/** Drafts whose translation is kept, so going back to one asks nothing. */
+const DRAFTS_MAX = 100;
+/** How long a Cmd+Enter pressed over an open word waits for it to close. A choice, not a measure. */
+const OPEN_WORD_WAIT_MS = 1_500;
+/** And for the translation of what that word became, when it closed into other letters. */
+const ANSWER_WAIT_MS = 3_000;
+
+/** How long the preview waits for its second try. */
+const SECOND_TRY_MS = 1_500;
 
 export class ComposeController {
   private settings: Settings;
@@ -75,6 +87,27 @@ export class ComposeController {
     return `${value}${Array.from(c.querySelectorAll<HTMLImageElement>('img[alt]'), (i) => i.alt).join(',')}`;
   }
   private readonly onKeydown = (e: KeyboardEvent): void => this.handleKeydown(e);
+  /** The word an input method is still writing, empty once it closed. */
+  private openWord = '';
+  private readonly onCompose = (e: CompositionEvent): void => {
+    // Heard on the window: a word written in the page's other fields is none of ours.
+    if (!(e.target instanceof Node) || !this.composer?.contains(e.target)) return;
+    if (e.type !== 'compositionend') return void (this.openWord = e.data ?? '');
+    this.openWord = '';
+    if (!this.insertOnClose) return;
+    this.insertOnClose = false;
+    // After the editor wrote the closed word: it handles this event after our capture listener.
+    this.armInsert(0, () => this.insertClosedWord());
+  };
+  /** The caret left the box: inserting focuses it, and would take the caret back from where the person went. */
+  private readonly onFocusOut = (e: FocusEvent): void => {
+    if (!(e.relatedTarget instanceof Node) || !this.composer?.contains(e.relatedTarget)) this.cancelInsert();
+  };
+  /** A Cmd+Enter that waits for the open word to close, inserts then, or gives up. */
+  private insertTimer: ReturnType<typeof setTimeout> | undefined;
+  private insertOnClose = false;
+  /** What the box held once the word closed into other letters (pinyin into Han): its translation is on its way. */
+  private insertFor: string | undefined;
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
   private pollTimer: ReturnType<typeof setTimeout> | undefined;
   private polling = false;
@@ -82,8 +115,16 @@ export class ComposeController {
   private guardTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly seq = new Sequencer();
   private readonly limiter = new RateLimiter(COMPOSE_MAX_PER_MIN, 60_000);
+  /**
+   * Translations of this page's drafts, by their exact words. The caches of the chat fold case and the
+   * punctuation or emoji at the ends: from them, "hola 😂" was answered with the translation of "hola",
+   * and Tab took the emoji out of the box.
+   */
+  private readonly drafts = new Map<string, MemEntry>();
   /** Source text we last produced a preview for, drives dedup. */
   private lastSource: string | undefined;
+  /** Source text of the translation on its way, if any. */
+  private asking: string | undefined;
   /** Last translation shown, what a click inserts. */
   private lastTranslation = '';
   /** Channel's chat language (ISO-2) from Kick's API, the auto compose target. */
@@ -149,15 +190,57 @@ export class ComposeController {
     this.guard?.disconnect();
     this.guard = undefined;
     this.polling = false;
+    this.seq.next(); // an answer on its way may be in a language left behind before the next start
+    this.asking = undefined;
+    this.forgetOpenWord();
     this.detachComposer();
     unmountComposePreview();
     unmountLangChip();
+  }
+
+  private forgetOpenWord(): void {
+    this.openWord = '';
+    this.cancelInsert();
+  }
+
+  private armInsert(ms: number, then: () => void): void {
+    this.cancelInsert();
+    this.insertTimer = setTimeout(() => {
+      // Time is up for what was waiting: a press long forgotten must not insert.
+      this.cancelInsert();
+      then();
+    }, ms);
+  }
+
+  private cancelInsert(): void {
+    if (this.insertTimer) clearTimeout(this.insertTimer);
+    this.insertTimer = undefined;
+    this.insertOnClose = false;
+    this.insertFor = undefined;
+  }
+
+  private insertClosedWord(): void {
+    if (!this.composer) return;
+    const typed = readComposerText(this.composer).trim();
+    if (typed === this.lastSource) return void (isComposePreviewVisible() && this.handleInsert());
+    // The preview is of the open word: the press is for what it became, so wait for that translation.
+    this.armInsert(ANSWER_WAIT_MS, () => undefined);
+    this.insertFor = typed;
+    this.handleInsert();
+  }
+
+  /** Called once a preview is ready: the Cmd+Enter waiting on these words inserts it now. */
+  private insertIfAwaited(source: string): void {
+    if (this.insertFor !== source) return;
+    this.cancelInsert();
+    this.handleInsert();
   }
 
   updateSettings(next: Settings): void {
     const wasEnabled = this.settings.composeEnabled;
     const prevTarget = this.settings.composeTargetLang;
     const wasOff = this.previewOff();
+    const hadChip = this.settings.showComposerChip;
     this.settings = next;
     // Avant les sorties anticipees qui suivent : le marqueur doit suivre le
     // reglage meme quand l'apercu est simplement rallume ou eteint.
@@ -176,9 +259,19 @@ export class ComposeController {
       setComposeTargetLang(this.resolveTarget());
       this.lastSource = undefined;
       this.seq.next(); // an answer on its way is in the language left behind
+      this.asking = undefined;
       void this.evaluate();
     }
+    if (this.composer && next.showComposerChip !== hadChip) {
+      if (next.showComposerChip) mountLangChip(this.composer, this.chipState(), this.chipHandlers());
+      else unmountLangChip();
+    }
     this.syncChip();
+  }
+
+  /** A draft's key: its words, the language asked for, and the one read, which the second try is asked in (see ownLangToAsk). */
+  private draftKey(target: string, reads: string, body: string): string {
+    return `${target}\n${reads}\n${body}`;
   }
 
   /**
@@ -193,6 +286,7 @@ export class ComposeController {
       setComposeTargetLang(this.resolveTarget());
       this.lastSource = undefined;
       this.seq.next(); // an answer on its way is in the language left behind
+      this.asking = undefined;
       void this.evaluate();
     }
     this.syncChip();
@@ -240,6 +334,8 @@ export class ComposeController {
   }
 
   private bindComposer(composer: HTMLElement): void {
+    // The site may wipe the panel and keep the box: a word open there is still open.
+    if (composer !== this.composer) this.forgetOpenWord();
     this.detachComposer();
     this.composer = composer;
     composer.addEventListener('input', this.onInput);
@@ -250,13 +346,20 @@ export class ComposeController {
     // empty box then resolves to 'skip-empty' and the panel hides.
     composer.addEventListener('keyup', this.onInput);
     // Twitch's Slate cancels `beforeinput` and writes the DOM itself, so no `input`
-    // follows, and text that arrives without a key (a paste from the menu, dictation,
-    // a script) left the preview hidden until the next key (measured: 10 s, then up
-    // 796 ms after the next keyup). `beforeinput` is fired before Slate cancels it.
+    // follows, and text that arrives without a key (dictation, a script) left the
+    // preview hidden until the next key (measured: 10 s, then up 796 ms after the
+    // next keyup). `beforeinput` is fired before Slate cancels it.
     composer.addEventListener('beforeinput', this.onInput);
+    // Text pasted or cut with the mouse menu: no key, and an editor that cancels the event sends
+    // neither `input` nor `beforeinput` (measured on Lexical and Slate, not on YouTube's box).
+    composer.addEventListener('paste', this.onInput);
+    composer.addEventListener('cut', this.onInput);
+    composer.addEventListener('focusout', this.onFocusOut);
     // Capture on window: Kick's own listener on the box runs before a bubbling
     // one, and blurred the box on Escape before we could stop it (measured).
     window.addEventListener('keydown', this.onKeydown, true);
+    window.addEventListener('compositionupdate', this.onCompose, true);
+    window.addEventListener('compositionend', this.onCompose, true);
     // Kick's emote picker opens on a click, with no key to wake evaluate().
     window.addEventListener('click', this.onWindowClick, true);
     mountComposePreview(composer, this.resolveTarget(), {
@@ -278,8 +381,13 @@ export class ComposeController {
     unmountLangChip();
     this.composer?.removeEventListener('input', this.onInput);
     this.composer?.removeEventListener('keyup', this.onInput);
+    this.composer?.removeEventListener('focusout', this.onFocusOut);
     this.composer?.removeEventListener('beforeinput', this.onInput);
+    this.composer?.removeEventListener('paste', this.onInput);
+    this.composer?.removeEventListener('cut', this.onInput);
     window.removeEventListener('keydown', this.onKeydown, true);
+    window.removeEventListener('compositionupdate', this.onCompose, true);
+    window.removeEventListener('compositionend', this.onCompose, true);
     window.removeEventListener('click', this.onWindowClick, true);
     this.composer = undefined;
   }
@@ -340,7 +448,9 @@ export class ComposeController {
       return;
     }
     const trimmed = raw.trim();
-    const words = sansEmotes(trimmed);
+    // The engine, the cache and every comparison see the sentence; the command goes back in front as typed.
+    const { command, body } = splitCommand(trimmed) ?? { command: '', body: '' };
+    const words = sansEmotes(body);
     const target = this.resolveTarget();
     const detected = words ? await detectLanguageWithBrowser(words) : undefined;
     // Drop if the user kept typing while the service worker / browser detector answered.
@@ -363,17 +473,19 @@ export class ComposeController {
       // 'skip-unchanged' → the panel already shows the right thing, leave it.
       if (action !== 'skip-unchanged') {
         updateComposePreview({ kind: 'hidden' });
-        if (action === 'skip-empty') {
-          this.lastSource = undefined;
-          this.sessionCounted = false;
-        }
+        // The last text may come back, once a command is taken off or a word typed again: it must not read as unchanged.
+        this.lastSource = undefined;
+        if (action === 'skip-empty') this.sessionCounted = false;
       }
       return;
     }
 
     // Instant path: in-tab cache hit, zero network, no spinner.
-    const cached = memCache.get(trimmed, target);
-    if (cached && rienAEchanger(trimmed, cached.translatedText)) {
+    // Taken now: the settings may change while the answer is on its way.
+    const reads = resolveTargetLang(this.settings.targetLang);
+    const draftKey = this.draftKey(target, reads, body);
+    const cached = this.drafts.get(draftKey);
+    if (cached && rienAEchanger(body, cached.translatedText)) {
       this.lastSource = trimmed;
       updateComposePreview({ kind: 'hidden' });
       return;
@@ -381,15 +493,19 @@ export class ComposeController {
     if (cached) {
       setComposeThrottle(false);
       this.lastSource = trimmed;
-      this.lastTranslation = cached.translatedText;
-      updateComposePreview({ kind: 'ready', text: cached.translatedText, provider: cached.provider });
+      this.lastTranslation = command + cached.translatedText;
+      updateComposePreview({ kind: 'ready', text: this.lastTranslation, provider: cached.provider });
       countUsage('compose_preview');
       if (!this.sessionCounted) {
         this.sessionCounted = true;
         countUsage('compose_session');
       }
+      this.insertIfAwaited(trimmed);
       return;
     }
+
+    // A key that typed nothing (the release of Tab): the answer for this text is on its way.
+    if (trimmed === this.asking) return;
 
     if (!this.limiter.tryAcquire()) {
       log.debug('compose rate-limited, skipping network for now');
@@ -401,13 +517,17 @@ export class ComposeController {
     }
 
     const id = this.seq.next();
-    // Protect @handles and URLs from being translated/mangled in your own message,
+    // Protect @handles, URLs and FACEIT from being translated/mangled in your own message,
     // and send the words without the emotes (see motsPourMoteur).
-    const { masked, tokens } = maskProtected(motsPourMoteur(trimmed));
+    const sentence = motsPourMoteur(body);
+    const { masked, tokens } = maskProtected(sentence);
     updateComposePreview({ kind: 'loading' });
+    // The panel no longer shows the last text: coming back to it must bring its preview back, not read as unchanged.
+    this.lastSource = undefined;
+    this.asking = trimmed;
     try {
-      const res = await send({
-        type: 'translate',
+      const request = {
+        type: 'translate' as const,
         payload: {
           messageId: `compose:${id}`,
           text: masked,
@@ -421,34 +541,65 @@ export class ComposeController {
           sourceLangHint: confident,
           // Outgoing message -> prefer the polite register where supported (keigo for JA).
           formal: true,
+          // These very words, not a look-alike line of the chat (see drafts).
+          noCache: true,
+          skipCacheWrite: true,
         },
-      });
+      };
+      let res = await send(request);
+      // False when a second try was wanted and gave nothing: the first answer is shown, not kept.
+      let settled = true;
+      // Nobody named the language of a short line, and the engine's guess spells it out by sound: what
+      // the user reads is most often what they write. An answer that names a real language stands.
+      // Google only: the rule was measured on it, and DeepL's characters are given once.
+      if (!confident && res.type === 'translate.result' && res.payload.ok && res.payload.result.provider === 'google') {
+        const own = ownLangToAsk(words, res.payload.result.detectedLang, reads, target);
+        const still = this.seq.isCurrent(id) && this.composer && readComposerText(this.composer).trim() === trimmed;
+        settled = !(own && still);
+        if (own && still && this.limiter.tryAcquire()) {
+          // An extra: late, failed, from another engine, handed back or spelled out itself, it leaves the first answer in place.
+          const again = await Promise.race([
+            send({ ...request, payload: { ...request.payload, sourceLangHint: own } }).catch(() => undefined),
+            new Promise<undefined>((ok) => setTimeout(ok, SECOND_TRY_MS)),
+          ]);
+          if (again?.type === 'translate.result' && again.payload.ok && again.payload.result.provider === 'google') {
+            settled = true;
+            const said = again.payload.result.translatedText;
+            const bySound = target === 'ja' && /^[\p{Script=Katakana}\P{L}ー]+$/u.test(said);
+            if (!bySound && !rienAEchanger(masked, said)) res = again;
+          }
+        }
+      }
       // Drop stale responses (user kept typing) or ones for text that's since changed.
       if (!this.seq.isCurrent(id)) return;
       if (!this.composer || readComposerText(this.composer).trim() !== trimmed) return;
 
       if (res.type === 'translate.result' && res.payload.ok) {
         const r = res.payload.result;
-        const finalText = remettreEmotes(unmaskProtected(r.translatedText, tokens), trimmed);
+        const finalText = remettreEmotes(unmaskProtected(r.translatedText, tokens, sentence), body);
         setComposeThrottle(false);
-        memCache.set(trimmed, target, {
-          translatedText: finalText,
-          detectedLang: r.detectedLang,
-          provider: r.provider,
-        });
+        if (settled) {
+          if (this.drafts.size >= DRAFTS_MAX) this.drafts.delete(this.drafts.keys().next().value!);
+          this.drafts.set(draftKey, {
+            translatedText: finalText,
+            detectedLang: r.detectedLang,
+            provider: r.provider,
+          });
+        }
         this.lastSource = trimmed;
-        if (rienAEchanger(trimmed, finalText)) {
+        if (rienAEchanger(body, finalText)) {
           this.lastTranslation = '';
           updateComposePreview({ kind: 'hidden' });
           return;
         }
-        this.lastTranslation = finalText;
-        updateComposePreview({ kind: 'ready', text: finalText, provider: r.provider });
+        this.lastTranslation = command + finalText;
+        updateComposePreview({ kind: 'ready', text: this.lastTranslation, provider: r.provider });
         countUsage('compose_preview');
         if (!this.sessionCounted) {
           this.sessionCounted = true;
           countUsage('compose_session');
         }
+        this.insertIfAwaited(trimmed);
       } else {
         // No valid translation for the current text (provider failed, or a guard
         // rejected it), hide rather than leave a stale result from earlier text.
@@ -461,6 +612,8 @@ export class ComposeController {
         updateComposePreview({ kind: 'hidden' });
       }
       log.debug('compose translate failed', err);
+    } finally {
+      if (this.seq.isCurrent(id)) this.asking = undefined;
     }
   }
 
@@ -471,11 +624,14 @@ export class ComposeController {
     // The preview stays up through the debounce after a keystroke: inserting now
     // would swap the newer text for the translation of the older one. Translate
     // what is there instead; the key itself stays swallowed by the caller.
-    if (readComposerText(this.composer).trim() !== this.lastSource) {
+    const typed = readComposerText(this.composer).trim();
+    if (typed !== this.lastSource) {
+      if (typed === this.asking) return; // already on its way
       if (this.debounceTimer) clearTimeout(this.debounceTimer);
       void this.evaluate();
       return;
     }
+    this.cancelInsert(); // a click on the preview serves a press still waiting
     insertIntoComposer(this.composer, this.lastTranslation, this.settings.composeInsertMode);
     countUsage('compose_insert');
     noteComposeInserted();
@@ -495,10 +651,33 @@ export class ComposeController {
    * Tab as navigation at all times sets composeInsertKey to 'ctrl-enter'.
    */
   private handleKeydown(e: KeyboardEvent): void {
-    // Tab and Escape belong to the input method while it composes.
-    if (e.isComposing) return;
-    if (!isComposePreviewVisible()) return;
+    // The same press again, by someone who saw nothing happen yet: it must not call off the first one.
+    const again = this.insertTimer !== undefined && e.metaKey && e.key === 'Enter';
+    // Typing on means a waiting Cmd+Enter was not meant for the word that closes next.
+    if (e.key !== 'Meta') this.cancelInsert();
+    if (!isComposePreviewVisible() && !(again && this.asking !== undefined)) return;
     if (!(e.target instanceof Node) || !this.composer?.contains(e.target)) return;
+    if (imeHasKey(e)) {
+      // Kick blurs the box on Escape (below), YouTube was not measured: dropping a suggestion must not
+      // cost the caret. Nor may the insert key reach the site, which could send the line untranslated.
+      if (e.key === 'Escape' || toucheEchange(e, this.settings.composeInsertKey)) e.stopPropagation();
+      // Chrome on macOS sends a held key again only when the system binds it to an editing command, and
+      // Cmd+Enter has none: this press is the only one. An open word may close right after it, so wait for that.
+      // A Japanese or Chinese word still open then keeps its suggestions: inserting would mix with its text.
+      // A word open in letters, Hangul or a Vietnamese tone gets the translation once it closes, and
+      // never later than OPEN_WORD_WAIT_MS: a press long forgotten must not insert.
+      if (e.metaKey && e.key === 'Enter') {
+        e.preventDefault();
+        this.armInsert(60, () => {
+          // It may have closed into other letters already: the preview is then still of the open word.
+          if (!this.openWord) return void (isComposePreviewVisible() && this.insertClosedWord());
+          if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Bopomofo}]/u.test(this.openWord)) return;
+          this.armInsert(OPEN_WORD_WAIT_MS, () => undefined);
+          this.insertOnClose = true;
+        });
+      }
+      return;
+    }
     // Tab finishes an open completion list, not ours.
     if (e.key === 'Tab' && isSuggestionOpen()) return;
     // 7TV and BTTV complete a word into an emote on Tab ("Kap" + Tab gives
@@ -518,7 +697,8 @@ export class ComposeController {
     if (toucheEchange(e, this.settings.composeInsertKey)) {
       e.preventDefault();
       e.stopPropagation();
-      this.handleInsert();
+      if (again) this.insertClosedWord();
+      else this.handleInsert();
     } else if (e.key === 'Escape') {
       // Kick blurs the box on Escape: closing our preview must not cost the
       // user their caret (measured: focus left the composer).
@@ -533,6 +713,9 @@ export class ComposeController {
   private dismiss(): void {
     this.lastSource = this.composer ? readComposerText(this.composer).trim() : undefined;
     this.lastTranslation = '';
+    // An answer still on its way would bring the preview back.
+    this.seq.next();
+    this.asking = undefined;
     this.sessionCounted = false;
     updateComposePreview({ kind: 'hidden' });
   }

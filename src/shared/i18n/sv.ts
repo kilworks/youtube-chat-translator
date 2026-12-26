@@ -94,8 +94,7 @@ export const sv: Record<string, string> = {
     'Visa vilken tjänst som användes',
   'Enable compose preview':
     'Aktivera förhandsvisning',
-  'Translate what you type before sending. A live preview appears above the chat box; click it to drop the translation in. Uses the same engine and providers as incoming chat.':
-    'Översätt det du skriver innan du skickar. En förhandsvisning uppdateras ovanför chattfältet medan du skriver, och med ett klick lägger du in översättningen. Använder samma motor och tjänster som inkommande chatt.',
+  "Translate what you type before sending. A live preview appears above the chat box; click it to drop the translation in.": 'Översätt det du skriver innan du skickar. En förhandsvisning uppdateras ovanför chattfältet medan du skriver, och med ett klick lägger du in översättningen.',
   'Engine':
     'Motor',
   'Strategy':
@@ -112,6 +111,7 @@ export const sv: Record<string, string> = {
     'Lämna tomt för att översätta alla upptäckta språk. Välj specifika språk för att BARA översätta dem (t.ex. bara JA + KO).',
   'Skip messages already in target language':
     'Hoppa över meddelanden som redan är på målspråket',
+  "When off, lines clearly in your language are still skipped. Only the doubtful ones may be translated.": "När detta är av hoppas rader som tydligt är på ditt språk fortfarande över. Bara de osäkra kan översättas.",
   'Ignore common bot accounts (StreamElements, Nightbot, …)':
     'Ignorera vanliga botkonton (StreamElements, Nightbot, …)',
   'Channel allowlist (only translate on these)':
@@ -348,8 +348,6 @@ export const sv: Record<string, string> = {
     'Aldrig här',
   'No key yet, so DeepL is skipped and the chain moves on.':
     'Ingen nyckel än, så DeepL hoppas över och kedjan går vidare.',
-  'used this month':
-    'använt den här månaden',
   'messages translated':
     'översatta meddelanden',
   'served from cache':
@@ -383,6 +381,7 @@ export const sv: Record<string, string> = {
   'Ignored, write them as word -> replacement:': 'Ignoreras, skriv dem som ord -> ersättning:',
   'Stays on while the strategy is on-device only.': 'Förblir på så länge strategin bara är på enheten.',
   'On-device is off, so the cloud engines translate everything.': 'Översättning på enheten är avstängd, så molnmotorerna översätter allt.',
+  "What you type, the lines you translate again, and a few lines your device hands back untranslated still go to the cloud engines.": "Det du skriver, rader du översätter igen och några rader som enheten lämnar tillbaka oöversatta går fortfarande till molnmotorerna.",
   'Not used: the strategy above is on-device only.': 'Används inte: strategin ovan är bara på enheten.',
   'Tried in this order. One that fails is skipped for a while.': 'Provas i den här ordningen. En som fallerar hoppas över ett tag.',
   'Tried first, in this order. One that fails is skipped for a while. On-device steps in when they all fail.': 'Provas först, i den här ordningen. En som fallerar hoppas över ett tag. Översättning på enheten tar över om alla fallerar.',
@@ -398,8 +397,11 @@ export const sv: Record<string, string> = {
   'On-device: not in this browser': 'På enheten: inte i den här webbläsaren',
   'On-device first, cloud if needed': 'Först på enheten, molnet vid behov',
   'Cloud first, on-device if needed (recommended)': 'Först molnet, enheten vid behov (rekommenderas)',
+  "On-device only (incoming chat)": "Bara på enheten (inkommande chatt)",
   'On-device only (nothing sent online)': 'Bara på enheten (inget skickas online)',
+  "On-device only sends nothing online: the compose preview is off.": "\"Bara på enheten\" skickar inget online: förhandsvisningen när du skriver är avstängd.",
   'This browser cannot translate on your computer, so the cloud engines translate everything.': 'Den här webbläsaren kan inte översätta på din dator, så molnmotorerna översätter allt.',
+  "This browser cannot translate on your computer: with this strategy, incoming chat is not translated.": "Den här webbläsaren kan inte översätta på din dator: med den här strategin översätts inte inkommande chatt.",
   'On-device translates on your computer: free, fast, private, no daily limit. Each language is a one-time download: pick it below, or "Local" in the chat.': 'Översättning på enheten sker på din dator: gratis, snabbt, privat och utan dagsgräns. Varje språk laddas ned en gång: välj det nedan eller "Lokal" i chatten.',
   'Download languages →': 'Ladda ned språk →',
   'Ready': 'Redo',
@@ -408,7 +410,7 @@ export const sv: Record<string, string> = {
   'Paused': 'Pausad',
   'Show key': 'Visa nyckel',
   'Save DeepL for European languages': 'Spara DeepL till europeiska språk',
-  'DeepL is used only for European languages, where it is best. Other languages (Japanese, Arabic, Hindi...) use the free engines first, so your DeepL allowance lasts longer.': 'DeepL används bara för europeiska språk, där det är bäst. Andra språk (japanska, arabiska, hindi...) går först till de gratis motorerna, så din DeepL-kvot räcker längre.',
+  "What counts is the language you translate into. Into most European languages, DeepL keeps its place in the order above. Into any other (Japanese, Arabic, Hindi...), the free engines go first, so your DeepL allowance lasts longer.": "Det som räknas är språket du översätter till. Till de flesta europeiska språk behåller DeepL sin plats i ordningen ovan. Till alla andra (japanska, arabiska, hindi...) går de gratis motorerna först, så din DeepL-kvot räcker längre.",
   'Show the floating bar at the top of chat': 'Visa den flytande listen överst i chatten',
   'Clicking the preview': 'Klick på förhandsvisningen',
   'Puts it in the chat box': 'Lägger in den i chattfältet',
@@ -422,7 +424,7 @@ export const sv: Record<string, string> = {
   '{lang}, downloaded': '{lang}, nedladdad',
   '{lang}, not available': '{lang}, ej tillgänglig',
   'Spaces and commas also separate names.': 'Mellanslag och kommatecken skiljer också namn åt.',
-  'Each line is one word or phrase.': 'Varje rad är ett ord eller en fras.',
+  'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Ett ord eller en fras per rad, eller åtskilda med kommatecken. Namnet på en emote döljer meddelandena som använder den.",
   'Update available': 'Uppdatering tillgänglig',
   'Version {current} installed, {latest} available': 'Version {current} installerad, {latest} tillgänglig',
   'Cache cleared': 'Cachen rensad',
@@ -454,4 +456,14 @@ export const sv: Record<string, string> = {
   "Not started on this channel": "Inte startad på den här kanalen",
   "Start": "Starta",
   "Keep messages deleted by a moderator": "Behåll meddelanden som en moderator har raderat",
+  "Hide messages from blocked users": "Dölj meddelanden från blockerade användare",
+  "Languages I already read": "Språk jag redan läser",
+  "Messages in these languages stay as they are. Everything else is translated.": "Meddelanden på de här språken lämnas som de är. Allt annat översätts.",
+  "Also catches f1sh and fiiish. A star at the end catches every word that starts the same: viewbot*": "Hittar även f1sh och fiiish. En stjärna i slutet hittar alla ord som börjar likadant: viewbot*",
+  "characters used": "använda tecken",
+  "Help out": "Hjälp till",
+  "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.": "Varje knapp kopierar ett formulär och öppnar Discord. Inget skickas förrän du klistrar in det i ett inlägg där.",
+  "Report a bug": "Rapportera en bugg",
+  "Correct the interface text": "Rätta texterna i gränssnittet",
+  "The browser refused the copy. Select the text and copy it yourself.": "Webbläsaren nekade kopieringen. Markera texten och kopiera den själv.",
 };

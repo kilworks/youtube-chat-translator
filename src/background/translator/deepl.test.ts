@@ -54,6 +54,17 @@ describe('deeplProvider', () => {
     ).rejects.toBeInstanceOf(ProviderError);
   });
 
+  // The free plan's characters are given once: a refusal is not a "monthly" quota.
+  it('names no month when the quota is spent', async () => {
+    globalThis.fetch = vi.fn(async () => new Response('', { status: 456 })) as unknown as typeof fetch;
+    await expect(
+      deeplProvider.translate(
+        { messageId: '1', text: 'x', targetLang: 'en' },
+        { ...baseCtx, deeplApiKey: 'k:fx' },
+      ),
+    ).rejects.toThrow(/^DeepL: quota exceeded$/);
+  });
+
   it('skips unsupported targets without hitting the network', async () => {
     const fetchSpy = vi.fn();
     globalThis.fetch = fetchSpy as unknown as typeof fetch;

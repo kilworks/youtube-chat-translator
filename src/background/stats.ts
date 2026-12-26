@@ -69,7 +69,9 @@ export class StatsTracker {
     return this.state;
   }
 
+  /** Today's numbers: past midnight, a day with no line yet is empty, not yesterday's. */
   current(): UsageStats {
+    this.rollover();
     return this.state;
   }
 

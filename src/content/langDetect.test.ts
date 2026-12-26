@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { confidentLanguage, detectLanguage } from './langDetect';
+import { describe, expect, it, vi } from 'vitest';
+import { confidentLanguage, detectLanguage, ensureLid, setSyncLidPredictor } from './langDetect';
 
 describe('detectLanguage', () => {
   it('returns en for short chat tokens like lol/gg', () => {
@@ -400,11 +400,56 @@ describe('confidentLanguage does not name a language on common chat words', () =
     expect(detectLanguage('kkkk mano')).toBe('pt');
     expect(detectLanguage('wkwk anjir')).toBe('id');
     expect(detectLanguage('jajaja que buena')).toBe('es');
-    expect(confidentLanguage('kkkk was zum')).toBeUndefined();
+    // Deux mots et plus : le modele les lit sans le rire.
+    expect(confidentLanguage('kkkk was zum')).toBe('de');
     // `que golazo ㅋㅋㅋ` : le rire coreen ne vole pas la ligne espagnole.
     expect(confidentLanguage('que golazo ㅋㅋㅋ')).toBe('es');
     expect(confidentLanguage('ㅋㅋㅋ 진짜')).toBe('ko');
     expect(confidentLanguage('това е много добре')).toBe('bg');
+  });
+});
+
+// The laugh used to name the line, or to leave it unnamed: pt, es, id, es, es before (2026-12-24).
+describe('a line that ends in a laugh of another language', () => {
+  it.each([
+    ['abi ne bu kkkkk', 'tr'],
+    ['ale beka jajaja', 'pl'],
+    ['no puedo mas wkwk', 'es'],
+    ['я не могу jajaja', 'ru'],
+    ['le modo dort jajajajaja', 'fr'],
+  ])('%s is %s', (line, lang) => {
+    expect(confidentLanguage(line)).toBe(lang);
+    expect(detectLanguage(line)).toBe(lang);
+  });
+
+  it.each(['加油 加油 kkkk', '上手 上手 jajaja'])('leaves the Chinese characters of %s to their own rules', (line) => {
+    expect(confidentLanguage(line)).toBeUndefined();
+  });
+
+  it.each(['mano 😂 kkkkk', 'kkkk mano 😂', 'mano kkkkkkkkkkkkkkkkkkkkkkk', 'mano kkkkk!', '(kkkkk) mano', 'mano kkkkk😂'])('does not guess on the one word of %s', (line) => {
+    expect(confidentLanguage(line)).toBeUndefined();
+  });
+
+  it('leaves a line in English or Spanish that borrows a Japanese word', () => {
+    expect(detectLanguage('arigato for the stream')).toBe('en');
+    expect(detectLanguage('arigato por el stream')).toBe('es');
+  });
+
+  // Beside Latin words, 555 and 2333 are amounts.
+  it.each(['donated 555', 'gold 555', 'donated 2333'])('reads %s as it reads another number', (line) => {
+    const other = line.replace(/\d+/, '100');
+    expect(detectLanguage(other)).toBe('en');
+    expect(detectLanguage(line)).toBe('en');
+    expect(confidentLanguage(line)).toBe(confidentLanguage(other));
+  });
+
+  it('does not take the script of a punctuated laugh for the one of the line', () => {
+    expect(detectLanguage('que golazo ㅋㅋㅋ!')).not.toBe('ko');
+  });
+
+  it('keeps the laugh as the only clue beside a single word', () => {
+    expect(confidentLanguage('kkkk mano')).toBeUndefined();
+    expect(detectLanguage('kkkk mano')).toBe('pt');
   });
 });
 
@@ -593,4 +638,12 @@ describe('les fausses sures du vrai chat', () => {
   ])('%s reste %s', (ligne, juste) => {
     expect(confidentLanguage(ligne)).toBe(juste);
   });
+});
+
+// Last in the file: it replaces the model the setup installed.
+it('hands the classifier the words without the laugh', async () => {
+  const predictor = vi.fn(() => ({ lang: 'tr', p: 1 }));
+  setSyncLidPredictor(predictor);
+  await ensureLid('Abi ne bu KKKKK');
+  expect(predictor).toHaveBeenCalledWith('abi ne bu');
 });

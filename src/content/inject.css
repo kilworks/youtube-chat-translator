@@ -188,6 +188,93 @@
   opacity: 1 !important;
 }
 
+/* The flag floats just above the retry arrow. In the text it made the average
+   line 4.2px taller, for a control used once in a thousand lines: out of the
+   flow it costs nothing. No inset is set, so it starts from its place in the
+   text; the line is its container, or it would not scroll with the chat. */
+@media (hover: hover) {
+  .kt-report {
+    position: absolute;
+    margin-block: -24px 0;
+    margin-inline-start: -24px;
+    border-radius: 4px;
+    background: var(--kt-surface);
+  }
+}
+
+/* The report of one line, a native modal dialog. */
+.kt-report-box {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  margin: auto;
+  padding: 16px;
+  border: 1px solid var(--kt-edge);
+  border-radius: 8px;
+  background: var(--kt-surface);
+  color: var(--kt-text);
+  font-family: var(--kt-font-ui);
+  font-size: var(--kt-fs-md);
+  line-height: 1.4;
+}
+.kt-report-box[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.kt-report-box::backdrop {
+  background: var(--kt-veil-strong);
+}
+.kt-report-box fieldset {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kt-report-box legend {
+  padding: 0 0 4px;
+  color: var(--kt-text-2);
+}
+.kt-report-box fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.kt-report-box input[type='radio'] {
+  accent-color: var(--kt-green);
+}
+.kt-report-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--kt-text-2);
+}
+.kt-report-box input[type='text'],
+.kt-report-box textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--kt-edge);
+  border-radius: 4px;
+  background: var(--kt-hover);
+  color: var(--kt-text);
+  font: inherit;
+}
+.kt-report-box textarea {
+  resize: vertical;
+}
+.kt-report-box :is(input, textarea):focus-visible {
+  outline: 2px solid var(--kt-green);
+  outline-offset: 2px;
+}
+.kt-report-box p {
+  margin: 0;
+  color: var(--kt-text-2);
+}
+
 /* #8 Click-to-copy: cursor hint */
 .kt-translation,
 .kt-translation-inline,
@@ -205,6 +292,7 @@
   word-break: normal;
   overflow-wrap: anywhere;
   cursor: copy;
+  position: relative;
 }
 
 /* #2 Hover-to-translate: a marker, not a label.
@@ -330,6 +418,23 @@ html[data-kt-scheme='light'].kt-hide-original .kt-translation,
 html[data-kt-scheme='light'].kt-hide-original .kt-translation-inline,
 html[data-kt-scheme='light'] .kt-translation-replace {
   color: var(--kt-text);
+}
+
+/* The report flag in these layouts, `inline` with the original on screen included. YouTube cuts a row at its edges and
+   lays its own menu over the last 32px of the one under the pointer. A row of one line has no room above the arrow, so
+   the flag stands after it, and still costs nothing. Where the line ends under that menu, both step back from it, over
+   its last letters. */
+@media (hover: hover) {
+  :is(.kt-hide-original .kt-translation, .kt-translation-inline, .kt-translation-replace) .kt-retry {
+    position: sticky;
+    inset-inline-end: 56px;
+    background: var(--kt-surface);
+  }
+  :is(.kt-hide-original .kt-translation, .kt-translation-inline, .kt-translation-replace) .kt-report {
+    inset-inline-end: 32px;
+    margin-block: -6px;
+    margin-inline: 0 -24px;
+  }
 }
 
 /* #7 Toast notification */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyUserGlossary, ignoredGlossaryLines, isSlangOnly, protectNames, restoreNames } from './glossary';
+import { applyUserGlossary, applyWholeGlossary, ignoredGlossaryLines, isSlangOnly, protectNames, restoreNames } from './glossary';
 
 describe('isSlangOnly', () => {
   it('flags pure streaming slang', () => {
@@ -51,6 +51,12 @@ describe('applyUserGlossary', () => {
   it('treats regex metacharacters in the source as literals', () => {
     expect(applyUserGlossary('a+b', ['a+b→sum'])).toBe('sum');
     expect(applyUserGlossary('(o)', ['(o)→circle'])).toBe('circle');
+  });
+
+  // `$$`, `$&` and `$'` mean something to String.replace: "cash→$$" showed "$".
+  it('writes the replacement exactly as typed, dollar signs included', () => {
+    expect(applyUserGlossary('big cash', ['cash→$$$'])).toBe('big $$$');
+    expect(applyUserGlossary('big cash now', ["cash→$&$'"])).toBe("big $&$' now");
   });
 });
 
@@ -112,5 +118,13 @@ describe('glossary separators', () => {
 
   it('names the lines it ignores', () => {
     expect(ignoredGlossaryLines(['kusa->lol', 'kusa=lol', '->lol', '草→lol'])).toEqual(['kusa=lol', '->lol']);
+  });
+});
+
+describe('applyWholeGlossary', () => {
+  it('changes a kept word only for an entry naming all of it', () => {
+    expect(applyWholeGlossary('Among Us', ['among us -> AU'])).toBe('AU');
+    expect(applyWholeGlossary('Counter-Strike 2', ['strike -> grève'])).toBe('Counter-Strike 2');
+    expect(applyWholeGlossary('Bob_99', ['bob -> robert'])).toBe('Bob_99');
   });
 });

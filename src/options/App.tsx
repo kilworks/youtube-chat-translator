@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Settings } from '~/shared/settings';
 import { defaultSettings } from '~/shared/settings';
+import { DEEPL_KEY_SETTLE_MS } from '~/shared/constants';
 import { send } from '~/shared/messages';
 import { I18nProvider, useLoadedLocale } from '~/shared/i18nContext';
 import { DiscordLink } from '~/shared/discord';
@@ -28,6 +29,9 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'activity', label: 'Activity' },
   { id: 'about', label: 'About' },
 ];
+
+/** What decides which engines are in the chain and whether each one can answer. */
+const ENGINE_SETTINGS = ['providerOrder', 'deeplApiKey', 'lingvaInstance'] as const satisfies readonly (keyof Settings)[];
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(defaultSettings());
@@ -63,6 +67,13 @@ export function App() {
       });
   }, []);
 
+  // The worker lets DeepL try a corrected key once the typing has stopped (background/index.ts). Read right
+  // after the save, its state was still "Paused", and stayed so on the page.
+  useEffect(() => {
+    const timer = setTimeout(() => void loadProviders().catch(() => undefined), DEEPL_KEY_SETTLE_MS + 200);
+    return () => clearTimeout(timer);
+  }, [settings.deeplApiKey, settings.deeplPlan]);
+
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = isRtlLocale(locale) ? 'rtl' : 'ltr';
@@ -72,9 +83,14 @@ export function App() {
     // Together, not in series: three round trips to a worker that may have to wake up first.
     await Promise.all([
       send({ type: 'settings.get' }).then((res) => res.type === 'settings' && setSettings(res.payload)),
-      send({ type: 'providers.status' }).then((res) => res.type === 'providers' && setProviders(res.payload)),
+      loadProviders(),
       send({ type: 'stats.get' }).then((res) => res.type === 'stats' && setStats(res.payload)),
     ]);
+  }
+
+  async function loadProviders() {
+    const res = await send({ type: 'providers.status' });
+    if (res.type === 'providers') setProviders(res.payload);
   }
 
   /**
@@ -108,12 +124,16 @@ export function App() {
     if (res.type === 'settings') {
       setSaveError(undefined);
       setSettings(res.payload);
+      // The states were read once, at opening: a key just typed left DeepL on "Paused", and an
+      // engine just added had no state at all.
+      if (ENGINE_SETTINGS.some((k) => k in patchValue)) void loadProviders().catch(() => undefined);
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(undefined), 1500);
     } else if (res.type === 'error') {
-      // All settings are one chrome.storage.sync item, capped at 8192 bytes.
+      // All settings are one chrome.storage.sync item, capped at 8192 bytes. The browser also
+      // refuses too many writes a minute, with "quota" in its message too: no list is to blame then.
       setSaveError(
-        /quota/i.test(res.payload.message)
+        /quota/i.test(res.payload.message) && !/WRITE_OPERATIONS/.test(res.payload.message)
           ? t('Not saved: your lists are too long for browser sync. Shorten the blocked words, the glossary or the user lists.')
           : t('Not saved.'),
       );
@@ -201,10 +221,10 @@ export function App() {
           {tab === 'filters' && (
             <FilterSection settings={settings} onPatch={patch} stats={stats} />
           )}
-          {tab === 'advanced' && <AdvancedSection settings={settings} onPatch={patch} stats={stats} />}
+          {tab === 'advanced' && <AdvancedSection settings={settings} onPatch={patch} stats={stats} onStats={setStats} />}
           {tab === 'activity' && (
             <>
-              {stats && <UsageTrend stats={stats} />}
+              {stats && <UsageTrend stats={stats} uiLang={settings.uiLang} />}
               <DebugSection />
             </>
           )}

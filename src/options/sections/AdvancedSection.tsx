@@ -12,19 +12,22 @@ interface Props {
   onPatch: (p: Partial<Settings>) => void;
   /** Ce que l'extension a fait. Absent tant que le worker n'a pas repondu. */
   stats?: UsageStats;
+  /** The counters after a reset, for every tab of the page that shows them. */
+  onStats?: (s: UsageStats) => void;
 }
 
-export function AdvancedSection({ settings, onPatch, stats }: Props) {
+export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
   const t = useT();
   // Ce que contient le cache. Demande une fois a l'ouverture : c'est un compte
   // de cles, pas un flux, et le relire en continu couterait un appel IndexedDB
   // par seconde pour un nombre qui bouge lentement.
   const [cacheStats, setCacheStats] = useState<CacheStats | undefined>(undefined);
+  async function countCache(): Promise<void> {
+    const res = await send({ type: 'cache.stats' });
+    if (res.type === 'cache.stats') setCacheStats(res.payload);
+  }
   useEffect(() => {
-    void (async () => {
-      const res = await send({ type: 'cache.stats' });
-      if (res.type === 'cache.stats') setCacheStats(res.payload);
-    })().catch(() => undefined);
+    void countCache().catch(() => undefined);
   }, []);
 
   /** "Entrees : 3 412 · plafond atteint a 23 %". Rien tant que la reponse n'est pas la.
@@ -225,7 +228,8 @@ export function AdvancedSection({ settings, onPatch, stats }: Props) {
                 setTimeout(() => setConfirmClear(false), 2500);
                 return;
               }
-              void send({ type: 'cache.clear' });
+              // Counted again after: the old number stayed, as if nothing had been cleared.
+              void send({ type: 'cache.clear' }).then(countCache).catch(() => undefined);
               setConfirmClear(false);
             }}
           >
@@ -239,7 +243,9 @@ export function AdvancedSection({ settings, onPatch, stats }: Props) {
                 setTimeout(() => setConfirmReset(false), 2500);
                 return;
               }
-              void send({ type: 'stats.reset' });
+              void send({ type: 'stats.reset' })
+                .then((res) => res.type === 'stats' && onStats?.(res.payload))
+                .catch(() => undefined);
               setConfirmReset(false);
             }}
           >

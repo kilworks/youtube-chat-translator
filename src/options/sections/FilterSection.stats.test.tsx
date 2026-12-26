@@ -31,9 +31,9 @@ function mount(s: UsageStats | undefined, over: Partial<Settings> = {}, onPatch 
   return { el: host, onPatch };
 }
 
-/** Les libelles des langues, dans l'ordre ou la grille les pose. */
-function ordreLangues(el: HTMLElement): string[] {
-  return [...el.querySelectorAll('.grid .truncate')].map((n) => n.textContent ?? '');
+/** Les libelles des langues, dans l'ordre ou chaque grille les pose : deux listes portent des langues. */
+function ordresLangues(el: HTMLElement): string[][] {
+  return [...el.querySelectorAll('.grid.grid-cols-3')].map((g) => [...g.querySelectorAll('.truncate')].map((n) => n.textContent ?? ''));
 }
 
 /**
@@ -61,13 +61,14 @@ describe('FilterSection, wired to what was actually seen', () => {
   // deplacer quoi que ce soit.
   it('keeps the alphabet, whatever has been seen', () => {
     const avec = mount(stats({ byLang: { ko: 12, es: 400, ja: 90 } }));
-    const ordre = ordreLangues(avec.el);
-    expect(ordre).toEqual([...ordre].sort((a, b) => a.localeCompare(b)));
+    const ordres = ordresLangues(avec.el);
+    expect(ordres).toHaveLength(2);
+    for (const ordre of ordres) expect(ordre).toEqual([...ordre].sort((a, b) => a.localeCompare(b)));
     render(null, host!);
     host!.remove();
 
     const sans = mount(undefined);
-    expect(ordreLangues(sans.el)).toEqual(ordre);
+    expect(ordresLangues(sans.el)).toEqual(ordres);
   });
 
   it('shows how much each language represented, without moving it', () => {

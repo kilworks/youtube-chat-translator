@@ -125,10 +125,24 @@ export function resolveBrowserLang(): string {
       ? [navigator.language, ...(navigator.languages ?? [])].filter((c): c is string => Boolean(c))
       : [];
   for (const c of candidates) {
-    const code = normalizeLang(c);
+    // A bare `pt` is settled by the first regional Portuguese of the list, if it has one.
+    const code = langOfTag(/^pt$/i.test(c) ? (candidates.find((o) => /^pt[-_]/i.test(o)) ?? c) : c);
     if (BY_CODE.has(code)) return code;
   }
   return 'en';
+}
+
+/**
+ * A tag from a site or a browser that may say only `pt`. Our `pt` is Portugal, and Brazil, by far
+ * the larger audience, is the guess for a bare one; `pt-PT` still means Portugal.
+ */
+export function langOfTag(raw: string): string {
+  return /^pt$/i.test(raw.trim()) ? 'pt-br' : normalizeLang(raw);
+}
+
+/** What to store so that langOfTag reads the same language back: a bare `pt` would come back Brazilian. */
+export function tagOfLang(code: string): string {
+  return code === 'pt' ? 'pt-pt' : code;
 }
 
 /**
@@ -244,3 +258,21 @@ export const NON_LATIN_TARGETS = new Set([
   'ja', 'zh', 'zh-tw', 'yue', 'ko', 'ar', 'ru', 'th', 'hi',
   'he', 'fa', 'el', 'uk', 'bg', 'bn', 'ta',
 ]);
+
+/**
+ * Reading languages worth a second try on a short line the engine took for English, and so spelled
+ * out by sound ("petit stream", "bel stream"). Another answer stands: "kya haal hai" is Hindi in
+ * Latin letters. Measured on Google, 26 short English lines and 31 game names against each: these
+ * four repair more than they spoil. German and Turkish spoil more (loser, nice hat, pro player),
+ * and Google names theirs itself.
+ */
+const OWN_LANG_HELPS = new Set(['fr', 'es', 'pt', 'it']);
+
+/** The reader's language, when it is the better guess for a line they wrote themselves, else undefined. */
+export function ownLangToAsk(text: string, answered: string, own: string, target: string): string | undefined {
+  const base = own.split('-')[0]!;
+  if (!OWN_LANG_HELPS.has(base) || !NON_LATIN_TARGETS.has(target.toLowerCase())) return undefined;
+  if (answered !== 'auto' && answered !== 'en') return undefined;
+  const words = text.trim();
+  return words.split(/\s+/).length <= 4 && /^[\P{L}\p{Script=Latin}]+$/u.test(words) ? own : undefined;
+}

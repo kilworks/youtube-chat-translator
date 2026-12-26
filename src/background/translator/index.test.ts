@@ -77,6 +77,28 @@ describe('translateGroup, transliteration cascade', () => {
     }
   });
 
+  // The placeholder of a link is not Latin: it hid the spelling from the check.
+  it('sees a transliteration beside a link too', async () => {
+    stubFetch({ google: `テスト \u27e61\u27e7`, mymemory: `${SEMANTIC} \u27e61\u27e7` });
+    for (const text of ['test youtu.be/a', 'test \u27e61\u27e7']) {
+      const [out] = await translateGroup([req('l', text)], settings(['google', 'mymemory']), 1);
+      expect(out?.ok && out.result.translatedText, text).toContain(SEMANTIC);
+    }
+  });
+
+  // "the ⟦1⟧" into Japanese: there is no word to give back. Taken for a failure, it put the engine on hold.
+  it('leaves a line as typed when the answer holds only the place of its link, and keeps the engine', async () => {
+    for (const texts of [['the x.com/a'], ['the x.com/a', 'the x.com/b']]) {
+      stubFetch({ google: '\u27e61\u27e7', mymemory: `${SEMANTIC} \u27e61\u27e7` });
+      vi.resetModules();
+      const fresh = await import('./index');
+      const s = settings(['google', 'mymemory']);
+      const out = await fresh.translateGroup(texts.map((t, i) => req(`b${i}`, t)), s, 1);
+      expect(out.map((o) => o.ok && [o.result.translatedText, o.result.provider])).toEqual(texts.map((t) => [t, 'google']));
+      expect(fresh.getProviderStatus(s).find((p) => p.id === 'google')).toMatchObject({ available: true, lastError: undefined });
+    }
+  });
+
   it('keeps the spelling rather than failing when every provider transliterates', async () => {
     stubFetch({ google: KATA, mymemory: KATA });
 
@@ -156,6 +178,32 @@ describe('the sticky provider expires', () => {
   });
 });
 
+// Writing in a Japanese chat goes to Google (DeepL is kept for the languages it wins at).
+// That one answer then put Google ahead of a DeepL that had failed nothing, for a minute of reading.
+describe('the sticky provider and an engine that works', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('keeps DeepL first for a French reader after a message written in Japanese', async () => {
+    vi.resetModules();
+    const { translateGroup: fresh } = await import('./index');
+    globalThis.fetch = vi.fn(async (url: string) =>
+      new URL(url).hostname.endsWith('.deepl.com')
+        ? new Response(JSON.stringify({ translations: [{ detected_source_language: 'EN', text: 'bien joué' }] }), { status: 200 })
+        : new Response(googleBody(SEMANTIC), { status: 200 }),
+    ) as unknown as typeof fetch;
+    const s = { ...settings(['deepl', 'google']), deeplApiKey: 'k:fx' };
+    const provider = async (targetLang: string) => {
+      const [o] = await fresh([{ messageId: targetLang, text: 'nice play', targetLang }], s, 1);
+      return o?.ok ? o.result.provider : undefined;
+    };
+    expect(await provider('ja')).toBe('google');
+    expect(await provider('fr')).toBe('deepl');
+  });
+});
+
 describe('the detected language comes back in the product codes', () => {
   const originalFetch = globalThis.fetch;
   afterEach(() => {
@@ -174,6 +222,47 @@ describe('the detected language comes back in the product codes', () => {
       expect(out?.ok && out.result.detectedLang).toBe(ours);
     });
   }
+});
+
+// A refused key rests DeepL for five minutes. The corrected key inherited that rest.
+describe('a corrected DeepL key', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+  const line = [{ messageId: 'd1', text: 'hello there', targetLang: 'fr' }];
+  const withKey = (deeplApiKey: string) => ({ ...settings(['deepl', 'google']), deeplApiKey });
+
+  it('is tried at once, even when a request sent with the old key is refused after the change', async () => {
+    vi.resetModules();
+    const { translateGroup: fresh, getProviderStatus, resetProviderHealth } = await import('./index');
+    let refuseLate: () => void = () => undefined;
+    let asked = 0;
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (new URL(url).hostname === 'translate.googleapis.com') return new Response(googleBody('google'), { status: 200 });
+      asked++;
+      const auth = new Headers(init?.headers).get('Authorization') ?? '';
+      if (auth.includes('good')) {
+        return new Response(JSON.stringify({ translations: [{ detected_source_language: 'EN', text: 'deepl' }] }), { status: 200 });
+      }
+      if (asked === 3) await new Promise<void>((r) => (refuseLate = r));
+      return new Response('', { status: 403 });
+    }) as unknown as typeof fetch;
+    const provider = (o: Awaited<ReturnType<typeof fresh>>) => (o[0]?.ok ? o[0].result.provider : undefined);
+
+    expect(provider(await fresh(line, withKey('bad'), 1))).toBe('google');
+    expect(provider(await fresh(line, withKey('bad'), 1)), 'a refused key rests').toBe('google');
+    expect(asked).toBe(1);
+
+    resetProviderHealth('deepl');
+    expect(provider(await fresh(line, withKey('good'), 1)), 'the new key').toBe('deepl');
+    const late = fresh(line, withKey('bad'), 1);
+    await vi.waitFor(() => expect(asked).toBe(3));
+    resetProviderHealth('deepl');
+    refuseLate();
+    await late;
+    expect(getProviderStatus(withKey('good')).find((p) => p.id === 'deepl')?.cooldownLeftSec).toBe(0);
+  });
 });
 
 describe('a provider that never answers', () => {
@@ -235,6 +324,33 @@ describe('a provider that never answers', () => {
     expect(out.map((o) => o.ok)).toEqual([true, true]);
   });
 
+  // The test above runs on a clock that is never late. A real timer often is by a
+  // millisecond, and one was enough to read "no time left": no second provider was asked.
+  it('still asks the next provider when the batch deadline fires a little late', async () => {
+    vi.resetModules();
+    const { translateGroup: fresh } = await import('./index');
+    vi.useFakeTimers();
+    const onTime = Date.now.bind(Date);
+    const start = onTime();
+    const late = vi.spyOn(Date, 'now').mockImplementation(() => (onTime() > start ? onTime() + 20 : start));
+    try {
+      const seen = hangingGoogle();
+      const pending = fresh(
+        [
+          { messageId: 'l1', text: 'hello there', targetLang: 'fr' },
+          { messageId: 'l2', text: 'good game', targetLang: 'fr' },
+        ],
+        settings(['google', 'mymemory']),
+        1,
+      );
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect((await pending).map((o) => o.ok)).toEqual([true, true]);
+      expect(seen).toEqual(['google', 'mymemory', 'mymemory']);
+    } finally {
+      late.mockRestore();
+    }
+  });
+
   it('stops cascading to a third provider once the page answer deadline leaves no room', async () => {
     vi.resetModules();
     const { translateGroup: fresh } = await import('./index');
@@ -290,5 +406,36 @@ describe('translateGroup, concurrency cap across groups', () => {
     const group = (tag: string) => translateGroup([1, 2, 3, 4].map((n) => req(`${tag}${n}`, `hello ${tag} ${n}`)), s, 2);
     await Promise.all([group('a'), group('b'), group('c')]);
     expect(peak).toBeLessThanOrEqual(2);
+  });
+});
+
+// Measured on the free Google endpoint: a link written without https came back
+// rewritten, `x.com/someone` as `x.com/alguien`, `www.example.com/path` as
+// `www.exemple.com/chemin`. The stub rewrites the same words wherever it sees them.
+describe('translateGroup, links', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const rewrite = (q: string): string =>
+    q.replace('follow me on', 'sígueme en').replace('go to', 've a').replace('someone', 'alguien').replace('example', 'exemple').replace('path', 'chemin');
+
+  it('gives every link back as typed, alone and in a batch', async () => {
+    globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.body instanceof URLSearchParams) {
+        return new Response(JSON.stringify(init.body.getAll('q').map((q) => [rewrite(q), 'en'])), { status: 200 });
+      }
+      return new Response(googleBody(rewrite(new URL(url).searchParams.get('q') ?? '')), { status: 200 });
+    }) as unknown as typeof fetch;
+    const s = { ...defaultSettings(), providerOrder: ['google' as const], concurrency: 1 };
+    const one = { messageId: '1', text: 'follow me on x.com/someone', targetLang: 'es' };
+    const two = { messageId: '2', text: 'go to www.example.com/path now', targetLang: 'es' };
+
+    const [alone] = await translateGroup([one], s, 1);
+    expect(alone?.ok && alone.result.translatedText).toBe('sígueme en x.com/someone');
+
+    const batch = await translateGroup([one, two], s, 1);
+    expect(batch.map((o) => o.ok && o.result.translatedText)).toEqual(['sígueme en x.com/someone', 've a www.example.com/path now']);
   });
 });

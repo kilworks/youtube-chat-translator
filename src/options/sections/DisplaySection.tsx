@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, useId } from 'preact/hooks';
+import { useEffect, useRef, useMemo, useId, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Settings } from '~/shared/settings';
 import { sortedLanguages } from '~/shared/languages';
@@ -16,7 +16,7 @@ import {
 
 interface Props {
   settings: Settings;
-  onPatch: (p: Partial<Settings>) => void;
+  onPatch: (p: Partial<Settings>) => void | Promise<void>;
 }
 
 export function DisplaySection({ settings, onPatch }: Props) {
@@ -26,6 +26,18 @@ export function DisplaySection({ settings, onPatch }: Props) {
   const langs = useMemo(() => sortedLanguages(resolveUiLocale(settings.uiLang)), [settings.uiLang]);
   const targetId = useId();
   const composeId = useId();
+  // A slider being dragged: shown at once, saved on release. The settings coming back end it,
+  // and so does a refused save, or the page would show a value the chat does not have.
+  const [dragged, setDragged] = useState<Partial<Settings>>({});
+  useEffect(() => setDragged({}), [settings]);
+  const release = async (p: Partial<Settings>): Promise<void> => {
+    try {
+      await onPatch(p);
+    } finally {
+      setDragged({});
+    }
+  };
+  const shown = useMemo(() => ({ ...settings, ...dragged }), [settings, dragged]);
   return (
     <>
       <section class="kt-card space-y-3">
@@ -60,7 +72,7 @@ export function DisplaySection({ settings, onPatch }: Props) {
         <h2 class="kt-section">{t('Display style')}</h2>
 
         {/* Pinned inside this card, so every setting below changes in view. */}
-        <StylePreview settings={settings} />
+        <StylePreview settings={shown} />
         {/* Two by two rather than a single row. A fourth column would put each
             card at 60px on the 280px window the page is checked against, and
             the descriptions are what make the cards worth having. */}
@@ -106,21 +118,23 @@ export function DisplaySection({ settings, onPatch }: Props) {
         <SettingGroup title={t('Text')}>
           <RangeRow
             label={t('Text size')}
-            value={settings.translatedFontScale}
+            value={shown.translatedFontScale}
             min={0.8}
             max={1.4}
             step={0.05}
             format={(v) => `${Math.round(v * 100)}%`}
-            onChange={(v) => onPatch({ translatedFontScale: v })}
+            onDrag={(v) => setDragged({ translatedFontScale: v })}
+            onChange={(v) => void release({ translatedFontScale: v })}
           />
           <RangeRow
             label={t('Line spacing')}
-            value={settings.translatedLineHeight}
+            value={shown.translatedLineHeight}
             min={1.2}
             max={2}
             step={0.05}
             format={(v) => v.toFixed(2)}
-            onChange={(v) => onPatch({ translatedLineHeight: v })}
+            onDrag={(v) => setDragged({ translatedLineHeight: v })}
+            onChange={(v) => void release({ translatedLineHeight: v })}
           />
           <Segmented
             label={t('Font')}
@@ -232,8 +246,10 @@ export function DisplaySection({ settings, onPatch }: Props) {
         <h2 class="kt-section">{t('Compose preview')}</h2>
         <p class="text-[12px] text-kick-muted">
           {t(
-            'Translate what you type before sending. A live preview appears above the chat box; click it to drop the translation in. Uses the same engine and providers as incoming chat.',
+            'Translate what you type before sending. A live preview appears above the chat box; click it to drop the translation in.',
           )}
+          {/* It only knows the cloud engines, so that strategy leaves it nothing to ask (compose.ts). */}
+          {settings.engineMode === 'local-only' && ` ${t('On-device only sends nothing online: the compose preview is off.')}`}
         </p>
         <p id="compose-untested" class="text-[12px] text-kick-muted">
           {t('Not tested with a real account: writing in YouTube chat requires a YouTube account.')}
@@ -378,8 +394,9 @@ function StylePreview({ settings }: { settings: Settings }) {
  * chaine arabe ou japonaise n'est pas un identifiant. aria-label porte le meme
  * texte et relie les deux sans passer par le DOM.
  *
- * onInput et non onChange : le reglage doit se voir pendant qu'on tire le
- * curseur, sinon il faut le lacher pour savoir ou on en est.
+ * onDrag suit le curseur, sinon il faut le lacher pour savoir ou on en est ;
+ * onChange n'enregistre qu'au relachement. Enregistrer a chaque cran epuisait
+ * les 120 ecritures par minute que le navigateur accorde.
  */
 /** A run of settings under a small head, set apart from the next run by space. */
 function SettingGroup({ title, children }: { title: string; children: ComponentChildren }) {
@@ -401,6 +418,7 @@ function RangeRow({
   max,
   step,
   format,
+  onDrag,
   onChange,
 }: {
   label: string;
@@ -409,6 +427,7 @@ function RangeRow({
   max: number;
   step: number;
   format: (v: number) => string;
+  onDrag: (v: number) => void;
   onChange: (v: number) => void;
 }) {
   const id = useId();
@@ -431,7 +450,8 @@ function RangeRow({
           max={max}
           step={step}
           value={value}
-          onInput={(e) => onChange(Number((e.target as HTMLInputElement).value))}
+          onInput={(e) => onDrag(Number((e.target as HTMLInputElement).value))}
+          onChange={(e) => onChange(Number((e.target as HTMLInputElement).value))}
         />
         <span class="text-[12px] text-kick-muted tabular-nums w-10 text-end">
           {format(value)}

@@ -23,6 +23,8 @@ vi.mock('./localEngine', () => ({
 
 import { TranslationPipeline } from './pipeline';
 import { inject } from './injector';
+import { KeptLines } from './kept';
+import { memCache } from './memcache';
 import { defaultSettings } from '~/shared/settings';
 
 let seq = 0;
@@ -72,5 +74,52 @@ describe('user glossary on a repeated line', () => {
     await build().onDomMessage(domMsg(line));
     await vi.waitFor(() => expect(shownTexts()).toHaveLength(2));
     expect(shownTexts()).toEqual(['thanks bro (brother) for the stream', 'thanks bro (brother) for the stream']);
+  });
+});
+
+// The links are back in the text the glossary and the in-tab cache work on.
+describe('links under the user glossary and the in-tab cache', () => {
+  beforeEach(() => memCache.clear());
+  const read = async (line: string, glossary: string[] = []) => {
+    const before = shownTexts().length;
+    await new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, localEnabled: false, glossary }).onDomMessage(domMsg(line));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return shownTexts().slice(before);
+  };
+  const answer = (swap: (text: string) => string) =>
+    sendMock.mockImplementation(async (m: { payload: { text: string } }) => ({
+      type: 'translate.result',
+      payload: { ok: true, result: { translatedText: swap(m.payload.text), detectedLang: 'en', provider: 'google' } },
+    }));
+
+  it('changes the words of a translation, never its link', async () => {
+    answer((t) => t.replace('the drop is on', 'le drop est sur'));
+    expect(await read('the drop is on www.example.com/drop', ['drop -> butin'])).toEqual(['le butin est sur www.example.com/drop']);
+  });
+
+  it('shows nothing when the glossary empties every word around a link', async () => {
+    answer((t) => t.replace('free money', 'argent gratuit'));
+    expect(await read('free money x.com/spam', ['argent gratuit ->'])).toEqual([]);
+  });
+
+  it('gives each reader the link of their own line, when two differ by their capitals alone', async () => {
+    answer((t) => t.replace('watch my new video', 'regarde ma nouvelle video'));
+    expect(await read('watch my new video youtu.be/AbCdEf')).toEqual(['regarde ma nouvelle video youtu.be/AbCdEf']);
+    expect(await read('watch my new video youtu.be/abcdef')).toEqual(['regarde ma nouvelle video youtu.be/abcdef']);
+  });
+
+  it('leaves the link alone in the translation kept under a deleted line too', async () => {
+    let reply: (v: unknown) => void = () => undefined;
+    sendMock.mockImplementation(() => new Promise((resolve) => (reply = resolve)));
+    const line = domMsg('the drop is on www.example.com/drop');
+    const kept = new KeptLines();
+    kept.setEnabled(true);
+    kept.remember(line.rowElement, line.injectionTarget, line.text, line.username);
+    await new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, localEnabled: false, glossary: ['drop -> butin'] }).onDomMessage(line);
+    expect(kept.keepHere(line.rowElement, line.injectionTarget)).toBe(true);
+    line.rowElement.remove();
+    reply({ type: 'translate.result', payload: { ok: true, result: { translatedText: 'le drop est sur \u27e62\u27e7', detectedLang: 'en', provider: 'google' } } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(line.rowElement.querySelector('.kt-kept-tr')?.textContent).toBe('le butin est sur www.example.com/drop');
   });
 });

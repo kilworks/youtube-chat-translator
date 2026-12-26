@@ -254,4 +254,26 @@ describe('TranslationCoalescer window', () => {
     const waited = await waitedMs(60);
     expect(waited).toBeGreaterThanOrEqual(BATCH_WINDOW_MS - 5);
   });
+
+  // The key folds case and the punctuation at the ends. A draft needs the answer to its own words.
+  it('does not hand a draft the answer to a look-alike', async () => {
+    const { coalescer, cache } = makeCoalescer();
+    const key = cache.key('hola', 'en');
+    const [chat, draft] = await Promise.all([
+      coalescer.submit(req('hola', 'en', 'a'), key),
+      coalescer.submit({ ...req('Hola!', 'en', 'b'), formal: true, noCache: true }, key),
+    ]);
+    expect(chat).toMatchObject({ result: { translatedText: 't:hola' } });
+    expect(draft).toMatchObject({ result: { translatedText: 't:Hola!' } });
+  });
+
+  // The same spam retried by several viewers at once: one request, and joins() says it is free.
+  it('lets look-alike retries of chat lines share one request', async () => {
+    const { coalescer, cache } = makeCoalescer();
+    const key = cache.key('que grande', 'en');
+    const first = coalescer.submit({ ...req('que grande', 'en', 'a'), noCache: true }, key);
+    expect(coalescer.joins(key, 'en')).toBe(true);
+    await Promise.all([first, coalescer.submit({ ...req('QUE GRANDE!!', 'en', 'b'), noCache: true }, key)]);
+    expect(mockTranslateGroup.mock.calls.flatMap((c) => c[0] as unknown[])).toHaveLength(1);
+  });
 });

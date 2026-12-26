@@ -8,12 +8,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * page used to ignore anything that was not a settings answer: no message, and
  * every later change failed the same way, whatever the setting.
  */
+let refusal = 'QUOTA_BYTES_PER_ITEM quota exceeded';
 vi.mock('~/shared/messages', () => ({
   send: vi.fn(async (m: { type: string }) =>
     m.type === 'settings.get'
       ? { type: 'settings', payload: defaultSettings() }
       : m.type === 'settings.set'
-        ? { type: 'error', payload: { message: 'QUOTA_BYTES_PER_ITEM quota exceeded' } }
+        ? { type: 'error', payload: { message: refusal } }
         : { type: 'none' },
   ),
 }));
@@ -26,7 +27,7 @@ afterEach(() => {
 });
 
 describe('a save the browser refuses', () => {
-  it('says so, and says what to shorten', async () => {
+  async function refused(): Promise<string> {
     vi.stubGlobal('chrome', { runtime: { getManifest: () => ({ version: '0.0.0' }) } });
     history.replaceState(null, '', '/#display');
     const root = document.createElement('div');
@@ -42,7 +43,18 @@ describe('a save the browser refuses', () => {
     // Control: the change did reach the worker, or no message would prove nothing.
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: 'settings.set' }));
     const live = [...root.querySelectorAll('[role=status]')].map((e) => e.textContent).join(' ');
-    expect(live).toContain('Not saved: your lists are too long for browser sync.');
     render(null, root);
+    return live;
+  }
+
+  it('says so, and says what to shorten', async () => {
+    expect(await refused()).toContain('Not saved: your lists are too long for browser sync.');
+  });
+
+  it('does not blame the lists when the browser only wants fewer writes', async () => {
+    refusal = 'This request exceeds the MAX_WRITE_OPERATIONS_PER_MINUTE quota.';
+    const live = await refused();
+    expect(live).toContain('Not saved.');
+    expect(live).not.toContain('too long');
   });
 });

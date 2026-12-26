@@ -62,7 +62,7 @@ export function ignoredGlossaryLines(entries: string[]): string[] {
 
 // Scripts written without spaces between words keep substring matching at those edges
 // (same rule as filters.ts keywordPatterns).
-const NO_SPACE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+export const NO_SPACE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 const IN_WORD = /[\p{L}\p{N}\p{M}]/u;
 
 interface CompiledGlossaryRule {
@@ -107,9 +107,37 @@ export function applyUserGlossary(text: string, entries: string[]): string {
   if (entries.length === 0) return text;
   let out = text;
   for (const { re, to } of compileGlossary(entries)) {
-    out = out.replace(re, to);
+    // A function: in a plain string, `$$` and `$&` are replacement patterns.
+    out = out.replace(re, () => to);
   }
   return out;
+}
+
+/** A kept name or game, changed only by an entry for the whole of it ("Among Us -> AU"), never by one for a part. */
+export function applyWholeGlossary(word: string, entries: string[]): string {
+  const key = word.toLocaleLowerCase();
+  for (const entry of entries) {
+    const parsed = parseGlossaryEntry(entry);
+    if (parsed && parsed.from.toLocaleLowerCase() === key) return parsed.to;
+  }
+  return word;
+}
+
+/**
+ * The entries, each that names a kept word among others ("Among Us lobby -> salon AU") also with the mark that
+ * stands for it in the translation. `kept` pairs each word with its mark.
+ */
+export function glossaryWithMarks(entries: string[], kept: readonly (readonly [word: string, mark: string])[]): string[] {
+  return entries.flatMap((entry) => {
+    const parsed = parseGlossaryEntry(entry);
+    if (!parsed) return [];
+    const froms = [parsed.from];
+    for (const [word, mark] of kept) {
+      // The word alone is applyWholeGlossary's.
+      froms.push(...froms.map((f) => applyUserGlossary(f, [`${word}->${mark}`])).filter((f) => f !== mark && !froms.includes(f)));
+    }
+    return froms.map((from) => `${from}->${parsed.to}`);
+  });
 }
 
 /**
@@ -126,6 +154,9 @@ export function applyUserGlossary(text: string, entries: string[]): string {
 const KEEP_AS_IS = ['FACEIT'];
 const KEEP_RE = new RegExp(String.raw`(?<![\p{L}\p{N}])(${KEEP_AS_IS.join('|')})(?![\p{L}\p{N}])`, 'giu');
 
+/** How many placeholders are names': the numbers after them are links' (links.ts). */
+export const NAME_COUNT = KEEP_AS_IS.length;
+
 const BRACKET = /[⟦⟧]/;
 const PLACEHOLDERS = /⟦\d+⟧/g;
 
@@ -141,6 +172,7 @@ export function protectNames(text: string): string {
  * The names back in place, in the translation of `sent` (what protectNames gave
  * the engine). A placeholder the engine dropped stays dropped; one it mangled is
  * removed, never shown. When no placeholder went out, any bracket is the reader's.
+ * One of `sent` that is no name's is a link's: it stays, for placeLinks (links.ts).
  *
  * shortcut: a line whose only brackets are typed as well-formed placeholders
  * ("⟦1⟧") reads as protected; upgrade by passing protectNames' verdict along
@@ -149,7 +181,7 @@ export function protectNames(text: string): string {
 export function restoreNames(translated: string, sent: string): string {
   if (!sent.match(PLACEHOLDERS) || BRACKET.test(sent.replace(PLACEHOLDERS, ''))) return translated;
   return translated
-    .replace(/⟦\s*(\d+)\s*⟧/g, (_, n: string) => KEEP_AS_IS[Number(n) - 1] ?? '')
+    .replace(/⟦\s*(\d+)\s*⟧/g, (_, n: string) => KEEP_AS_IS[Number(n) - 1] ?? (sent.includes(`⟦${n}⟧`) ? `⟦${n}⟧` : ''))
     // MyMemory pulls the two brackets apart around other words (34 of 100 bench lines), so the pair above misses them.
-    .replace(/⟦\s*\d*\s*|\s*⟧/g, '');
+    .replace(/(⟦\d+⟧)|⟦\s*\d*\s*|\s*⟧/g, '$1');
 }

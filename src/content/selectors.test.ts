@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildSyntheticId,
+  extractEmoteNames,
   extractMessageText,
+  extractDisplayName,
   extractUsername,
   findAllRows,
   findChatContainer,
@@ -213,5 +215,56 @@ describe('isShown', () => {
     const rects = vi.spyOn(el, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
     expect(isShown(el)).toBe(true);
     expect(rects).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Chat add-ons put a character nobody sees at the end of a message, so that the same words can be sent twice.
+describe('characters nobody sees', () => {
+  const read = (text: string): string => extractMessageText(mount(youtubeChat(messageRow(text))));
+
+  it('are not part of the message', () => {
+    for (const mark of ['\u{E0000}', '\u034F', '\u200B', '\u2060', '\u00AD']) {
+      expect(read(`KEKW ${mark}`)).toBe('KEKW');
+      expect(read(`ca${mark}sino`)).toBe('casino');
+      expect(read(mark)).toBe('');
+    }
+  });
+
+  it('stay where they make an emoji or a Persian word', () => {
+    for (const text of ['🏳️‍🌈', '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'می‌خوام']) expect(read(text)).toBe(text);
+  });
+});
+
+describe('extractEmoteNames', () => {
+  it('names the emoji of the message as YouTube does, not the badge beside the author', () => {
+    const row = mount(youtubeChat(messageRow('hola', '@viewer-one', emoji('stayhome') + emoji('hand-pink-waving'))));
+    row.querySelector('#chat-badges')!.innerHTML = '<img alt="Moderator">';
+    expect(extractEmoteNames(row)).toEqual(['stayhome', ':stayhome:', 'hand-pink-waving', ':hand-pink-waving:']);
+    expect(extractEmoteNames(mount(youtubeChat(messageRow('hola'))))).toEqual([]);
+  });
+
+  it('gives a standard emoji as its character alone, not as the words YouTube shows on it', () => {
+    const row = mount(youtubeChat(messageRow('hola', '@viewer-one', emoji('🔥').replace(':🔥:', ':fire:'))));
+    expect(extractEmoteNames(row)).toEqual(['🔥']);
+  });
+
+  it('names those of a Super Chat', () => {
+    const row = mount(youtubeChat(paidRow('gracias')));
+    row.querySelector('#message')!.insertAdjacentHTML('beforeend', emoji('stayhome'));
+    expect(extractEmoteNames(row)).toContain('stayhome');
+  });
+});
+
+describe('extractDisplayName', () => {
+  it('reads the author with their capitals, which the name used to compare has lost, without the at sign', () => {
+    const row = mount(youtubeChat(messageRow('hola', '@BlueMoon')));
+    expect(extractUsername(row)).toBe('bluemoon');
+    expect(extractDisplayName(row)).toBe('BlueMoon');
+  });
+
+  it('leaves out the badges drawn in the same box', () => {
+    const row = mount(youtubeChat(messageRow('hola', '@BlueMoon')));
+    row.querySelector('#chip-badges')!.textContent = 'Verified';
+    expect(extractDisplayName(row)).toBe('BlueMoon');
   });
 });

@@ -1,7 +1,7 @@
 import { createStore, get, setMany, del, delMany, clear, promisifyRequest } from 'idb-keyval';
 import { CACHE_DB, CACHE_STORE } from '~/shared/constants';
 import { rootLogger } from '~/shared/logger';
-import { cacheKey, normalizeForKey } from '~/shared/normalize';
+import { cacheKey, keyPrefix, normalizeForKey } from '~/shared/normalize';
 
 // Re-export so existing importers (and tests) keep working.
 export { normalizeForKey };
@@ -198,7 +198,7 @@ export class TranslationCache {
       // starts more often and this is paid on the first line of a session.
       const ranges =
         targets.length > 0
-          ? targets.map((t) => IDBKeyRange.bound(`${t}::`, `${t}::\uffff`))
+          ? targets.map((t) => IDBKeyRange.bound(keyPrefix(t), `${keyPrefix(t)}\uffff`))
           : [undefined];
       let left = limit;
       for (const range of ranges) {

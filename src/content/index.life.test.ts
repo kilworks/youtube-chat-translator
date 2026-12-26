@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings, type Settings } from '~/shared/settings';
 import type { mountFloatingBar } from './injector';
+import { pickInjectionTarget } from './selectors';
 import { youtubeChat, messageRow } from './youtubeFixtures';
 
 /**
@@ -51,6 +52,7 @@ vi.mock('./pipeline', () => ({
     updateSettings(): void {}
     resetLangBlocked(): void {}
     reapplyBlocked(): void {}
+    onWordlessRow(): void {}
     dispose(): void {}
     recentDecisions(): unknown[] {
       return [];
@@ -109,7 +111,42 @@ describe('a tab that is hidden and paused', () => {
     masque.mockReturnValue(false);
     document.dispatchEvent(new Event('visibilitychange'));
     await attendre(60);
-    expect(recues.some((r) => r.includes('une ligne pendant que l onglet dort'))).toBe(true);
+    expect(recues.filter((r) => r.includes('une ligne pendant que l onglet dort')), 'read once, not by the reset then by the retry').toHaveLength(1);
+  });
+
+  it('is still at the newest message when it is shown again, a translation having landed meanwhile', async () => {
+    page('/live_chat?is_popout=1&v=kt_cache002');
+    const scroller = document.querySelector<HTMLElement>('yt-live-chat-item-list-renderer #item-scroller')!;
+    // Who follows the list, among those who watch a size.
+    const following = new Set<{ cb: () => void }>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(readonly cb: () => void) {}
+        observe(el: Element): void {
+          if (el === scroller) following.add(this);
+        }
+        unobserve(): void {}
+        disconnect(): void {
+          following.delete(this);
+        }
+      },
+    );
+    let height = 1000;
+    let top = 500;
+    Object.defineProperties(scroller, {
+      scrollHeight: { get: () => height },
+      clientHeight: { get: () => 500 },
+      scrollTop: { get: () => top, set: (v: number) => (top = Math.min(v, height - 500)) },
+    });
+    await injecter('a');
+    const masque = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    height = 1340;
+    masque.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    for (const f of following) f.cb();
+    expect(scroller.scrollTop).toBe(840);
   });
 });
 
@@ -284,5 +321,26 @@ describe('a page with no chat', () => {
     page('/live_chat?is_popout=1&v=kt_style001');
     await injecter('chaine');
     expect(document.querySelector('style#kt-inject-style')).not.toBeNull();
+  });
+});
+
+describe('a word taken off the blocked list', () => {
+  it('gives the lines it hid to be translated, not only to be seen', async () => {
+    const mots = (blockedKeywords: string[]): void => annoncer({ ...reglages(), pauseWhenHidden: false, blockedKeywords });
+    page(chat('kt_mots0001'));
+    await injecter('a');
+    mots(['hola']);
+    await attendre(20);
+    recues.length = 0;
+    mots(['autre']);
+    mots([]);
+    await attendre(20);
+    expect(recues).toEqual(['a:hola amigo que tal', 'a:hola amigo que tal']);
+    // A line that has its answer is not asked again.
+    recues.length = 0;
+    pickInjectionTarget(document.querySelector('[data-kt-id]')!).setAttribute('title', 'why');
+    mots(['autre']);
+    await attendre(20);
+    expect(recues).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { linkMark } from '~/shared/links';
 import { mentionsOf, parseChatContent } from './emoteParser';
 
 describe('realText (what we actually translate)', () => {
@@ -107,6 +108,15 @@ describe('ordinary words reach the engine whole', () => {
   it.each(['vivoX200好用吗', '用oppoFind拍的', '这个catJam好可爱'])('keeps the product named in %s', (text) => {
     expect(parseChatContent(text).realText).toBe(text);
   });
+
+  // Typed for an extension that draws it: beside words of another script it is no word of the sentence.
+  it('takes out an emote name in capitals only beside words of another script', () => {
+    expect(parseChatContent('OMEGALUL привет всем').realText).toBe('привет всем');
+    expect(parseChatContent('안녕하세요 CATJAM example.com/a').linked).toBe(`안녕하세요 ${linkMark(0)}`);
+    for (const line of ['I put it in the MICROWAVE', 'WHO PUT IT IN THE MICROWAVE', 'OMEGALUL', 'OMEGALUL 42', '用MICROWAVE加热']) {
+      expect(parseChatContent(line).realText).toBe(line);
+    }
+  });
 });
 
 // Toute la phrase tenait parfois dans le nom propre : "LeBron is the best player
@@ -121,10 +131,20 @@ describe('names and brands survive', () => {
 });
 
 describe('mentionsOf', () => {
-  it('returns each @mention once, as typed', () => {
-    expect(mentionsOf('@Bob merci @alice et @bob')).toEqual(['@Bob', '@alice']);
+  it('returns each @mention that leads the line once, as typed', () => {
+    expect(mentionsOf('@Bob @alice, merci @carl et @bob')).toEqual(['@Bob', '@alice']);
+    expect(parseChatContent('@Bob @alice, merci @carl et @bob').links).toEqual(['@carl', '@bob']);
     expect(mentionsOf('mail me at a@b.com')).toEqual([]);
+    expect(mentionsOf('hi @mysite.com/drop come')).toEqual([]);
+    expect(mentionsOf('hi @mysite come')).toEqual([]);
     expect(mentionsOf('no mention here')).toEqual([]);
+  });
+
+  it('finds a name behind any sign, or a word of a script without spaces', () => {
+    for (const [line, said] of [['yo @a1/@b1 come', 'yo / come'], ['thanks (@bob) for the raid', 'thanks ( ) for the raid'], ['"@bob" said hi', '" " said hi'], ['みんな@bobをフォローして', 'みんな をフォローして']] as const) {
+      expect(parseChatContent(line).realText).toBe(said);
+    }
+    expect(parseChatContent('write to página@bob now').realText).toBe('write to página@bob now');
   });
 });
 
@@ -145,9 +165,9 @@ describe('handles beyond a-z', () => {
   });
 
   it('leaves the full stop that ends a sentence out of the handle', () => {
-    expect(mentionsOf('merci @viewer-one.')).toEqual(['@viewer-one']);
-    expect(mentionsOf('merci @el.toro. à demain')).toEqual(['@el.toro']);
-    expect(mentionsOf('merci @viewer-one- ok')).toEqual(['@viewer-one']);
+    expect(parseChatContent('merci @viewer-one.').links).toEqual(['@viewer-one']);
+    expect(parseChatContent('merci @el.toro. à demain').links).toEqual(['@el.toro']);
+    expect(parseChatContent('merci @viewer-one- ok').links).toEqual(['@viewer-one']);
   });
 
   // The review of the first version: text glued to the handle, runs of separators, one character.
@@ -173,5 +193,29 @@ describe('handles beyond a-z', () => {
   it('still leaves an email address and a link alone', () => {
     expect(mentionsOf('mail me at josé@exemple.com')).toEqual([]);
     expect(parseChatContent('see https://youtube.com/@José-Luis x').tokens.find((t) => t.kind === 'mention')).toBeUndefined();
+  });
+});
+
+describe("a channel's address without https", () => {
+  it.each([
+    ['見て youtube.com/@たなか太郎 最高', 'youtube.com/@たなか太郎', '見て 最高'],
+    ['mira m.youtube.com/@たなか太郎/live ahora', 'm.youtube.com/@たなか太郎/live', 'mira ahora'],
+    ['mira youtube.com/@josé·luis?si=abc ahora', 'youtube.com/@josé·luis?si=abc', 'mira ahora'],
+    ['has visto youtube.com/@たなか太郎?', 'youtube.com/@たなか太郎', 'has visto ?'],
+    ['youtube.com/@viewer1を見て', 'youtube.com/@viewer1', 'を見て'],
+    ['これyoutube.com/@たなか太郎 見て', 'youtube.com/@たなか太郎', 'これ 見て'],
+  ])('leaves "%s" whole, its handle with it', (content, address, words) => {
+    const line = parseChatContent(content);
+    expect(line.links).toEqual([address]);
+    expect(line.realText).toBe(words);
+    expect(line.mentions).toEqual([]);
+  });
+});
+
+describe('a site typed as a name', () => {
+  it('leaves the sentence whole, its ending with it', () => {
+    const line = parseChatContent('hola @stream.tv que tal');
+    expect(line.realText).toBe('hola que tal');
+    expect(line.links).toEqual(['@stream.tv']);
   });
 });

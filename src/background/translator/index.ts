@@ -6,6 +6,7 @@ import { decodeHtmlEntities } from '~/shared/decode';
 import { isDeeplPremium, routeForBudget } from '~/shared/langTiers';
 import { normalizeLang } from '~/shared/languages';
 import { isTransliteration } from '~/shared/transliterationGuard';
+import { maskLinks, unmaskLinks, wordsAlone } from '~/shared/links';
 import { CLOUD_ANSWER_DEADLINE_MS, PROVIDER_BATCH_DEADLINE_MS, PROVIDER_ITEM_DEADLINE_MS } from '~/shared/constants';
 import { ConcurrencyQueue } from '../queue';
 import { googleProvider } from './google';
@@ -41,6 +42,16 @@ const health: Record<CloudProviderId, ProviderHealth> = {
   lingva: { consecutiveFailures: 0, cooldownUntilMs: 0 },
 };
 
+/**
+ * Forget what a provider did under a key or an address that has just been replaced.
+ * A new object, not a cleared one: a request still out with the old key marks the old one.
+ */
+export function resetProviderHealth(id: CloudProviderId): void {
+  health[id] = { consecutiveFailures: 0, cooldownUntilMs: 0 };
+  // Nor does the engine that stood in for it keep the lead.
+  stickyProvider = undefined;
+}
+
 function buildContext(settings: Settings, signal?: AbortSignal): ProviderContext {
   return {
     deeplApiKey: settings.deeplApiKey,
@@ -70,11 +81,10 @@ function withDeadline<T>(id: CloudProviderId, ms: number, ctx: ProviderContext, 
   });
 }
 
-function markFailure(id: CloudProviderId, code: string, message: string): void {
+function markFailure(id: CloudProviderId, h: ProviderHealth, code: string, message: string): void {
   // 'unsupported' = the provider can't translate to this target — not a health
   // problem. Skip it for this request without cooling the provider down.
   if (code === 'unsupported') return;
-  const h = health[id];
   h.lastError = message;
   h.lastErrorMs = Date.now();
   h.consecutiveFailures += 1;
@@ -140,6 +150,9 @@ const STICKY_TTL_MS = 60_000;
 let stickyProvider: CloudProviderId | undefined;
 let stickySinceMs = 0;
 
+/** How late a deadline's timer may fire and still count as on time. */
+const TIMER_SLACK_MS = 500;
+
 const itemPool = new ConcurrencyQueue(1);
 
 /** Configured (ignores transient cooldown). */
@@ -174,7 +187,10 @@ function eligibleOrder(settings: Settings, ctx: ProviderContext, targetLang?: st
     live.includes(stickyProvider) &&
     live[0] !== stickyProvider
   ) {
-    return [stickyProvider, ...live.filter((id) => id !== stickyProvider)];
+    // It passes only the engines that failed: one that works keeps the place the
+    // reader gave it. An answer for another language can make a lower one sticky.
+    const working = live.slice(0, live.indexOf(stickyProvider)).filter((id) => health[id].consecutiveFailures === 0);
+    return [...new Set([...working, stickyProvider, ...live])];
   }
   return live;
 }
@@ -190,7 +206,39 @@ export async function translateGroup(
   settings: Settings,
   concurrency: number,
 ): Promise<TranslationOutcome[]> {
+  // Every engine gets a link as a placeholder and the reader gets it back as typed
+  // (shared/links.ts): Google rewrote `x.com/someone` as `x.com/alguien`.
+  const sent = reqs.map((r) => maskLinks(r.text));
+  const outcomes = await translateMasked(
+    reqs.map((r, i) => (sent[i]!.links.length > 0 ? { ...r, text: sent[i]!.text } : r)),
+    settings,
+    concurrency,
+  );
+  return outcomes.map((o, i) =>
+    o.ok && sent[i]!.links.length > 0
+      ? { ...o, result: { ...o.result, translatedText: unmaskLinks(o.result.translatedText, sent[i]!.links) } }
+      : o,
+  );
+}
+
+/**
+ * What an engine said to a line. Only the place of a link back ("the ⟦1⟧" into Japanese) is an answer:
+ * nothing there to translate, so the line stays as typed, and the engine did not fail.
+ */
+const saidTo = (req: TranslationRequest, answer: string): string => (answer.trim() && !wordsAlone(answer) ? req.text : answer);
+
+/** isTransliteration on the words alone: a placeholder's digit hid `テスト ⟦1⟧`, the sounds of "test ⟦1⟧". */
+const spellsSounds = (req: TranslationRequest, answer: string): boolean =>
+  isTransliteration(wordsAlone(req.text), wordsAlone(answer), req.targetLang);
+
+async function translateMasked(
+  reqs: TranslationRequest[],
+  settings: Settings,
+  concurrency: number,
+): Promise<TranslationOutcome[]> {
   const ctx = buildContext(settings);
+  // The health these settings answer for: see resetProviderHealth.
+  const healthThen = { ...health };
   const results = new Array<TranslationOutcome | undefined>(reqs.length);
   const unresolved = new Set<number>(reqs.map((_, i) => i));
   let lastError: ProviderError | undefined;
@@ -218,7 +266,9 @@ export async function translateGroup(
   const startedAt = Date.now();
   // Stop cascading once too little of the page's 20 s answer deadline remains for
   // another provider attempt to land before the row is already marked failed.
-  const cascadeBudgetMs = CLOUD_ANSWER_DEADLINE_MS - PROVIDER_ITEM_DEADLINE_MS;
+  // A hung batch ends exactly at that limit, and a timer is often a millisecond late:
+  // without the slack, that millisecond meant no other provider was asked.
+  const cascadeBudgetMs = CLOUD_ANSWER_DEADLINE_MS - PROVIDER_ITEM_DEADLINE_MS + TIMER_SLACK_MS;
 
   for (const id of eligibleOrder(settings, ctx, reqs[0]?.targetLang)) {
     if (unresolved.size === 0) break;
@@ -240,7 +290,7 @@ export async function translateGroup(
           withDeadline(id, PROVIDER_BATCH_DEADLINE_MS, ctx, (c) => batchFn(batchReqs, c));
         const out = __KT_METRICS__ ? await metrics.measure(`provider.${id}.batch`, runBatch) : await runBatch();
         const throttled = out.find((r) => r.throttled)?.throttled;
-        if (throttled) markFailure(id, throttled.code, throttled.message);
+        if (throttled) markFailure(id, healthThen[id], throttled.code, throttled.message);
         else markSuccess(id, !answered);
         answered = true;
         if (__KT_METRICS__) metrics.count(`chain.depth.${depth}`);
@@ -250,8 +300,8 @@ export async function translateGroup(
             lastError = new ProviderError(id, 'empty', 'empty');
             return;
           }
-          const outcome = ok(reqs[idx]!, id, r.translatedText, r.detectedLang);
-          if (isTransliteration(reqs[idx]!.text, r.translatedText, reqs[idx]!.targetLang)) {
+          const outcome = ok(reqs[idx]!, id, saidTo(reqs[idx]!, r.translatedText), r.detectedLang);
+          if (spellsSounds(reqs[idx]!, r.translatedText)) {
             if (!translitFallback.has(idx)) translitFallback.set(idx, outcome);
             return;
           }
@@ -262,7 +312,7 @@ export async function translateGroup(
       } catch (err: unknown) {
         lastError = asProviderError(id, err);
         log.warn(`batch ${id} failed:`, lastError.code, lastError.message);
-        markFailure(id, lastError.code, lastError.message);
+        markFailure(id, healthThen[id], lastError.code, lastError.message);
         // fall through to next provider with the same unresolved set
         continue;
       }
@@ -288,8 +338,8 @@ export async function translateGroup(
             // Marked before the guard: the provider did answer, so its health is
             // not in question, only the usefulness of what it said.
             anySuccess = true;
-            const outcome = ok(reqs[idx]!, id, r.translatedText, r.detectedLang);
-            if (isTransliteration(reqs[idx]!.text, r.translatedText, reqs[idx]!.targetLang)) {
+            const outcome = ok(reqs[idx]!, id, saidTo(reqs[idx]!, r.translatedText), r.detectedLang);
+            if (spellsSounds(reqs[idx]!, r.translatedText)) {
               if (!translitFallback.has(idx)) translitFallback.set(idx, outcome);
               return;
             }
@@ -307,7 +357,7 @@ export async function translateGroup(
       answered = true;
       if (__KT_METRICS__) metrics.count(`chain.depth.${depth}`);
     } else if (anyFail) {
-      markFailure(id, lastError?.code ?? 'unknown', lastError?.message ?? 'failed');
+      markFailure(id, healthThen[id], lastError?.code ?? 'unknown', lastError?.message ?? 'failed');
     }
   }
 

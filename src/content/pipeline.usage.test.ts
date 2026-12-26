@@ -22,6 +22,7 @@ vi.mock('./injector', () => ({
 vi.mock('./memcache', () => ({ memCache: { get: () => undefined, set: vi.fn() } }));
 
 import { TranslationPipeline } from './pipeline';
+import { incrementFloatingCount } from './injector';
 import { defaultSettings, type Settings } from '~/shared/settings';
 
 const domMsg = (text: string) => {
@@ -81,5 +82,26 @@ describe('skip counters', () => {
 
   it('an engine answer equal to the line is a wasted call', async () => {
     expect(await counted('これはテストメッセージです', {}, 'これはテストメッセージです')).toEqual(['skipped', 'skip_engine_same']);
+  });
+});
+
+describe('the count on the bar', () => {
+  it('takes a line left alone, then translated once a setting changed', async () => {
+    sendMock.mockImplementation(async (m: { type: string }) => (m.type === 'translate' ? cloud('traduit') : undefined));
+    vi.mocked(incrementFloatingCount).mockClear();
+    const base = { ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, localEnabled: false };
+    const p = new TranslationPipeline({ ...base, minTextLength: 50 });
+    const msg = domMsg('これはテストメッセージです');
+    await p.onDomMessage(msg);
+    for (let i = 0; i < 4; i++) await flush();
+    expect(countMock.mock.calls.map((c) => c[0])).toEqual(['skipped', 'skip_filter']);
+    expect(incrementFloatingCount).not.toHaveBeenCalled();
+    p.updateSettings(base);
+    await p.onDomMessage(msg);
+    for (let i = 0; i < 4; i++) await flush();
+    expect(incrementFloatingCount).toHaveBeenCalledTimes(1);
+    await p.onDomMessage(msg);
+    for (let i = 0; i < 4; i++) await flush();
+    expect(incrementFloatingCount).toHaveBeenCalledTimes(1);
   });
 });

@@ -89,8 +89,10 @@ const GATES = [
   // les 621 tests verts et fait rougir cette porte.
   ['translate-navigation', 'node', ['test/e2e/translate-offline.mjs', '--navigation']],
   // La pause du bandeau est par chaine : elle ne doit ni deborder sur la
-  // suivante ni se perdre au retour. Chaque direct y a son document de chat,
-  // comme sur YouTube.
+  // suivante ni se perdre au retour. Couverture propre, mesuree : sans le
+  // rattrapage de route dans le rappel de l'observateur, le retour sur une
+  // chaine en pause la retrouve traduite (ligne D) et cette porte rougit ; les
+  // 39 autres restent vertes.
   ['nav-monde', 'node', ['test/e2e/nav-monde.mjs']],
   // Un onglet Kick ouvert pendant une mise a jour doit continuer de traduire,
   // avec une seule copie de chaque piece posee. Couverture propre, mesuree :
@@ -121,6 +123,10 @@ const GATES = [
   // verts et fait rougir cette porte, alors que toute repetition d'un message
   // n'afficherait plus rien.
   ['translate-cache', 'node', ['test/e2e/translate-offline.mjs', '--cache']],
+  // Un chat noye sous les emojis : une ligne sans mots coute moins qu'une phrase et ne part jamais au
+  // moteur, et les phrases perdues dedans sont traduites aussi vite. Le temoin est la meme extension sur
+  // des phrases seules, jouee au meme moment. Mesure : master avant le correctif rougit sur B et C.
+  ['emoji-flood', 'node', ['test/e2e/emoji-flood.mjs']],
   // Le trajet complet de la verification de version : le popup demande, le
   // service worker interroge GitHub, la banniere se dessine. Couverture propre,
   // mesuree : forcer la reponse du worker a "pas de mise a jour" laisse les 621

@@ -54,6 +54,34 @@ describe('engine switch and strategy, with the on-device API', () => {
   });
 });
 
+// "Nothing sent online" was not true: the writing preview, the retry button and the second try on a
+// line handed back unchanged ask the cloud engines in every mode (compose.test.ts, engineMode.combos.test.ts).
+describe('what on-device only covers', () => {
+  const TYPED = 'What you type, the lines you translate again, and a few lines your device hands back untranslated still go to the cloud engines.';
+  afterEach(() => {
+    delete (self as unknown as { Translator?: unknown }).Translator;
+  });
+
+  it('never says that nothing is sent, and names what still is', () => {
+    (self as unknown as { Translator?: unknown }).Translator = { availability: async () => 'available' };
+    mount({ localEnabled: true, engineMode: 'local-only' });
+    expect(host!.textContent).not.toMatch(/nothing sent/i);
+    expect(host!.textContent).toContain(TYPED);
+  });
+
+  it('says it only for that strategy', () => {
+    (self as unknown as { Translator?: unknown }).Translator = { availability: async () => 'available' };
+    mount({ localEnabled: true, engineMode: 'local-first' });
+    expect(host!.textContent).not.toContain(TYPED);
+  });
+
+  it('says the chat is not translated where the browser has no on-device engine', () => {
+    mount({ localEnabled: true, engineMode: 'local-only' });
+    expect(host!.textContent).toContain('incoming chat is not translated');
+    expect(host!.textContent).not.toContain('cloud engines translate everything');
+  });
+});
+
 describe('without the on-device API (Firefox)', () => {
   it('changes nothing: both controls stay as they were', () => {
     const { check, select } = mount({ localEnabled: false, engineMode: 'local-only' });

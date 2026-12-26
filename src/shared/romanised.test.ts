@@ -25,6 +25,14 @@ describe('romanisedLanguage', () => {
     expect(romanisedLanguage(texte)).toBe(langue);
   });
 
+  // Sorties `it`, `sl`, `bn` du modele, donc envoyees au service dans une fausse langue (2026-12-24).
+  it.each(['kanojo wa ongaku ga totemo suki desu', 'nani kore yabai', 'chotto matte', 'tadaima'])(
+    'reconnait le japonais a ses syllabes : %s',
+    (texte) => {
+      expect(romanisedLanguage(texte)).toBe('ja');
+    },
+  );
+
   // Les temoins de frontiere qui comptent le plus : des mots japonais que
   // l argot internet anglais a adoptes. Un anglophone les ecrit sans parler un
   // mot de japonais, donc ils n ont rien a faire dans la table, et ce test

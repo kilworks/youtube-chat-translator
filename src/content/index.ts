@@ -36,7 +36,7 @@ import {
   pickInjectionTarget,
 } from './selectors';
 import { channelLanguage } from './youtubeRoom';
-import { LANG_BLOCKED_ASK, START_ASK, START_SET } from './filters';
+import { FILTER_KEYS, LANG_BLOCKED_ASK, settingsDiffer, START_ASK, START_SET } from './filters';
 import { localEngine } from './localEngine';
 import { currentChannel, isChatDocument, isReplayPage, logPlatform, refresh7TV, ROW_SELECTOR } from './platform';
 import { resolveBrowserLang, withFavorite } from '~/shared/languages';
@@ -226,7 +226,9 @@ async function main(): Promise<void> {
       username: msg.usernameGuess ?? '',
       isBot: false,
     }).catch((e: unknown) => log.warn('line failed', e));
-  }, () => !settings.pauseWhenHidden, kept);
+  }, () => !settings.pauseWhenHidden, kept, (row, deleted) => {
+    return !estOrphelin() && pipeline.onWordlessRow(row, deleted);
+  });
 
   // ── On-device chip state ───────────────────────────────────────────
   function computeLocalChip(): LocalChipState {
@@ -307,6 +309,7 @@ async function main(): Promise<void> {
             void localEngine.download(pairs.length ? pairs : localEngine.downloadablePairs());
           },
           onUsageAnswer: (share) => void patchSettings({ usageStats: share, usageStatsAsked: true }),
+          onHelpAsked: () => void patchSettings({ helpAsked: true }),
         }, isWaiting());
         refreshChip();
         barPolling = false;
@@ -492,6 +495,14 @@ async function main(): Promise<void> {
    * to reach the same verdict.
    */
   function retryUntranslated(root: ParentNode, why: string): void {
+    const retried = forgetUntranslated(root);
+    if (retried === 0) return;
+    log.debug(`${why}: retrying ${retried} untranslated rows`);
+    readAgain();
+  }
+
+  /** Unmarks those rows, so that the next scan reads them; how many. */
+  function forgetUntranslated(root: ParentNode): number {
     let retried = 0;
     for (const row of root.querySelectorAll<HTMLElement>(`:is(${ROW_SELECTOR})[data-kt-id]`)) {
       if (row.style.display === 'none') continue;
@@ -500,10 +511,15 @@ async function main(): Promise<void> {
       row.removeAttribute('data-kt-id');
       retried++;
     }
-    if (retried === 0) return;
-    log.debug(`${why}: retrying ${retried} untranslated rows`);
+    return retried;
+  }
+
+  /** One scan of the rows on screen. */
+  function readAgain(): void {
     observer.reset();
-    observer.start();
+    // The reset may have met the first line of a paused channel, which stops the observer.
+    if (vueLocale().enabled) observer.start();
+    // A line deleted meanwhile was just drawn: the words blocked meanwhile hide it too.
     pipeline.reapplyBlocked();
   }
 
@@ -520,18 +536,22 @@ async function main(): Promise<void> {
       if (estOrphelin()) return;
       if (document.hidden) {
         if (vueLocale().enabled && settings.pauseWhenHidden) {
-          observer.stop();
+          observer.pause();
           stoppedWhileHidden = true;
         }
         return;
       }
-      if (stoppedWhileHidden) {
-        stoppedWhileHidden = false;
-        // Whatever the settings say now: it was this handler that stopped it.
-        if (vueLocale().enabled) observer.start();
+      const stopped = stoppedWhileHidden;
+      stoppedWhileHidden = false;
+      // Unmarked before the one scan below: a line that scan reads is still waiting for its answer,
+      // so a retry after it took the same line for one left alone and read it a second time.
+      const retried = vueLocale().enabled && settings.pauseWhenHidden ? forgetUntranslated(document) : 0;
+      // Whatever the settings say now: it was this handler that stopped it.
+      // Started already when a setting changed meanwhile, and polling: it reads the lines now.
+      if ((stopped && vueLocale().enabled) || retried > 0) {
+        if (retried > 0) log.debug(`tab visible again: retrying ${retried} untranslated rows`);
+        readAgain();
       }
-      if (!vueLocale().enabled || !settings.pauseWhenHidden) return;
-      retryUntranslated(document, 'tab visible again');
     },
     { signal: life.signal },
   );
@@ -575,6 +595,8 @@ async function main(): Promise<void> {
    * left alone says why in a sentence. Both are written once, at injection.
    * Re-running is cheap, since the translations themselves come back from the
    * cache.
+   *
+   * The filters that decide whether a line is translated are re-run the same way: FILTER_KEYS.
    */
   const RERENDER_KEYS = [
     'targetLang',
@@ -583,6 +605,9 @@ async function main(): Promise<void> {
     'showProviderBadge',
     'uiLang',
   ] as const satisfies readonly (keyof Settings)[];
+
+  /** The settings that take a line off the screen before it is read. */
+  const HIDING_KEYS = ['blockedKeywords', 'blacklistUsers', 'hideBlockedUsers'] as const satisfies readonly (keyof Settings)[];
 
   /**
    * Re-run every row we already handled, for when the answer would now differ.
@@ -595,7 +620,7 @@ async function main(): Promise<void> {
    * again; `reset()` rescans the container, the same two steps the scroll-stop
    * prefetch above already relies on.
    *
-   * Only a target change costs a request. The pipeline hits the in-tab cache
+   * Only a target change, or a filter that lets more lines through, costs a request. The pipeline hits the in-tab cache
    * first, keyed by text and target, so a style or badge change re-draws every
    * line from memory and reaches no engine.
    */
@@ -617,6 +642,9 @@ async function main(): Promise<void> {
     started = setStarted(slug, on);
     applySettings(settings, before);
   }
+
+  /** The settings the lines on screen were read under when their channel was turned off, for when it is back on. */
+  let readAs: { slug: string | undefined; vue: Settings } | undefined;
 
   const applySettings = (next: Settings, before?: Settings): void => {
     // Une copie remplacee recoit encore les reglages, et sans ceci un
@@ -661,7 +689,16 @@ async function main(): Promise<void> {
     // pipeline, which must already hold the new settings when they arrive.
     // Compared on this tab's view: a language picked for a channel in another
     // tab changes the stored settings, not what this tab reads.
-    if (vue.enabled && RERENDER_KEYS.some((k) => prev[k] !== vue[k])) retranslateHandledRows();
+    // Back on, what changed while it was off counts too.
+    if (wasEnabled && !vue.enabled) readAs = { slug: currentSlug, vue: prev };
+    const read = !wasEnabled && readAs && readAs.slug === currentSlug ? readAs.vue : prev;
+    if (vue.enabled && settingsDiffer(read, vue, [...RERENDER_KEYS, ...FILTER_KEYS])) retranslateHandledRows();
+
+    // Lines a word or a name no longer hides were never read: they came back without a translation.
+    // A hidden and paused tab does this when it is shown again.
+    else if (vue.enabled && !(document.hidden && vue.pauseWhenHidden) && settingsDiffer(read, vue, HIDING_KEYS)) {
+      retryUntranslated(document, 'filters changed');
+    }
 
     if (vue.enabled && !wasEnabled) attachForRoute(true);
     if (!vue.enabled && wasEnabled) {

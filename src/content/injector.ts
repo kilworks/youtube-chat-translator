@@ -1,3 +1,4 @@
+import { setWordsWithHandles, withoutHandles } from './handle';
 import injectCss from './inject.css?inline';
 import type { TranslationResult } from '~/shared/types';
 import type { Settings } from '~/shared/settings';
@@ -15,6 +16,9 @@ import { msg } from './msg';
 import { EXT_NAME } from '~/shared/constants';
 import { channelBlockedBy } from './filters';
 import { currentChannel } from './platform';
+import { openReport } from './report';
+import type { ReportLine } from '~/shared/report';
+import { DISCORD_REPORT_URL } from '~/shared/constants';
 
 const STYLE_ID = 'kt-inject-style';
 const TRANS_CLASS = 'kt-translation';
@@ -60,12 +64,14 @@ export function showToast(message: string): void {
 
 /** #8, Copy translation text to clipboard on click. */
 function attachCopyHandler(el: HTMLElement, text: string): void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     void navigator.clipboard.writeText(text).then(() => {
-      const orig = el.style.opacity;
+      clearTimeout(timer);
       el.style.opacity = '0.4';
-      setTimeout(() => (el.style.opacity = orig), 300);
+      // Nothing else sets it inline. Read before dimming, a second click found it already dimmed, for good.
+      timer = setTimeout(() => (el.style.opacity = ''), 300);
     });
   });
 }
@@ -337,6 +343,8 @@ export function inject(
   result: TranslationResult,
   settings: Settings,
   onRetry?: () => void,
+  /** The chat line as written. With it the reader can report the translation. */
+  original?: string,
 ): void {
   removeAllArtifacts(targetEl);
   // An unknown source has no badge: cut to two letters, `auto` read as Australia.
@@ -365,6 +373,17 @@ export function inject(
   el.className = replace ? TRANS_REPLACE_CLASS : inline ? TRANS_INLINE_CLASS : TRANS_CLASS;
   el.appendChild(withBadges(result.translatedText, flag, provider, result.detectedLang));
   if (onRetry) el.appendChild(makeRetry(onRetry));
+  if (original) {
+    el.appendChild(
+      makeReport({
+        original,
+        translated: result.translatedText,
+        from: result.detectedLang,
+        to: settings.targetLang === 'auto' ? resolveBrowserLang() : settings.targetLang,
+        provider: result.provider,
+      }),
+    );
+  }
   // #8, Click-to-copy translation.
   attachCopyHandler(el as HTMLElement, result.translatedText);
   targetEl.insertBefore(el, firstKept(targetEl));
@@ -392,10 +411,8 @@ function withBadges(text: string, flag: string, provider: string, detectedLang?:
     }
     frag.appendChild(f);
   }
-  // dir="auto" so RTL translations (Arabic/Hebrew/Persian) render correctly.
   const t = document.createElement('span');
-  t.dir = 'auto';
-  t.textContent = text;
+  setWordsWithHandles(t, text);
   frag.appendChild(t);
   if (provider) {
     const p = document.createElement('span');
@@ -420,16 +437,27 @@ function withBadges(text: string, flag: string, provider: string, detectedLang?:
  * this same session just removed twice.
  */
 function makeRetry(onRetry: () => void): HTMLElement {
+  return lineButton('kt-retry', String.fromCharCode(0x27f3), msg('retryTip', 'Re-translate, ignoring the cache'), onRetry);
+}
+
+/** Same look and same rules as the retry control, beside it. */
+function makeReport(line: ReportLine): HTMLElement {
+  return lineButton('kt-retry kt-report', String.fromCharCode(0x2691), msg('reportTip', 'Report this translation'), () =>
+    openReport({ ...line, ...withoutHandles(line.original, line.translated) }),
+  );
+}
+
+function lineButton(className: string, glyph: string, title: string, run: () => void): HTMLElement {
   const btn = document.createElement('span');
-  btn.className = 'kt-retry';
-  btn.textContent = String.fromCharCode(0x27f3);
-  btn.title = msg('retryTip', 'Re-translate, ignoring the cache');
+  btn.className = className;
+  btn.textContent = glyph;
+  btn.title = title;
   btn.setAttribute('role', 'button');
   btn.tabIndex = 0;
   const fire = (e: Event): void => {
     e.preventDefault();
     e.stopPropagation();
-    onRetry();
+    run();
   };
   btn.addEventListener('click', fire);
   // A span with role=button gets none of a button's keyboard behaviour, so
@@ -497,6 +525,8 @@ export interface FloatingBarHandlers {
   onEnableLocal: () => void;
   /** The stats question, answered under the bar. Chrome asked it only in the popup, which few open. */
   onUsageAnswer?: (share: boolean) => void;
+  /** The invitation to report wrong translations was shown: once, whatever the answer. */
+  onHelpAsked?: () => void;
 }
 
 /** Lines translated on this page before the stats question shows: by then the reader has seen what it counts. */
@@ -505,8 +535,12 @@ const USAGE_ASK_ID = 'kt-usage-ask';
 /** Set while the question is open (Firefox asks in its install prompt, so never there). */
 let usageAnswer: ((share: boolean) => void) | undefined;
 
+/** The stats question was on this page: the bar can be remounted with the count already past the next one. */
+let usageAskShown = false;
+
 function showUsageAsk(bar: HTMLElement): void {
   if (document.getElementById(USAGE_ASK_ID)) return;
+  usageAskShown = true;
   const ask = document.createElement('section');
   ask.id = USAGE_ASK_ID;
   ask.className = 'kt-ask';
@@ -536,6 +570,42 @@ function showUsageAsk(bar: HTMLElement): void {
       usageAnswer = undefined;
       ask.remove();
       answer(share);
+    });
+    row.appendChild(b);
+  }
+  ask.append(title, text, row);
+  bar.after(ask);
+}
+
+/** Ten times the stats question: a reader who stayed that long has met a wrong line. */
+const HELP_ASK_AFTER = 200;
+const HELP_ASK_ID = 'kt-help-ask';
+let helpAsked: (() => void) | undefined;
+
+function showHelpAsk(bar: HTMLElement): void {
+  helpAsked?.();
+  helpAsked = undefined;
+  const ask = document.createElement('section');
+  ask.id = HELP_ASK_ID;
+  ask.className = 'kt-ask';
+  const title = document.createElement('strong');
+  title.textContent = msg('helpAskTitle', 'Seen a wrong translation?');
+  ask.setAttribute('aria-label', title.textContent);
+  const text = document.createElement('p');
+  text.textContent = msg('helpAskBody', 'Point at the line and press ⚑ to report it on our Discord. Reports like these fix the slang.');
+  const row = document.createElement('div');
+  row.className = 'kt-ask-row';
+  for (const [open, name] of [
+    [true, msg('helpAskGo', 'Open Discord')],
+    [false, msg('usageAskNo', 'No thanks')],
+  ] as const) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name;
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ask.remove();
+      if (open) window.open(DISCORD_REPORT_URL, '_blank', 'noopener');
     });
     row.appendChild(b);
   }
@@ -695,8 +765,10 @@ export function mountFloatingBar(container: Element, settings: Settings, h: Floa
 
   const count = document.createElement('span');
   count.className = 'kt-float-count';
-  count.dataset.n = '0';
-  count.style.display = 'none';
+  // The site threw the last bar away on the same live: the lines counted there still count.
+  count.dataset.n = String(tally && tally.channel === currentChannel() ? tally.n : 0);
+  if (count.dataset.n === '0') count.style.display = 'none';
+  else paintCount(count);
   bar.appendChild(count);
 
   const localChip = document.createElement('button');
@@ -741,6 +813,8 @@ export function mountFloatingBar(container: Element, settings: Settings, h: Floa
   bar.dataset.waiting = String(waiting);
   setBarEnabled(bar, label, settings.enabled, settings.targetLang, blockedHere(settings));
   usageAnswer = settings.usageStatsAsked ? undefined : h.onUsageAnswer;
+  // Never on the page that asked about the stats: one question at a time.
+  helpAsked = settings.usageStatsAsked && !usageAskShown && !settings.helpAsked ? h.onHelpAsked : undefined;
 
   // Appended, shown on top by `order: -1`: the panel's first child stays the site's own.
   host.appendChild(bar);
@@ -876,6 +950,7 @@ export function updateFloatingBar(settings: Settings, waiting = false): void {
     langPainters.get(bar)?.(settings.targetLang);
   }
   // Answered elsewhere (the popup, the options page, another tab): the question goes.
+  if (settings.helpAsked) helpAsked = undefined; // shown in another tab
   if (settings.usageStatsAsked) {
     usageAnswer = undefined;
     document.getElementById(USAGE_ASK_ID)?.remove();
@@ -940,9 +1015,11 @@ export function updateActiveProvider(provider: string): void {
   label.title = msg('barVia', '$BASE$ · via $PROVIDER$', [base, provider]);
 }
 
-/** Bump the session translation counter shown in the floating bar. */
+/** What the counter reached and on which live, for the bar mounted after this one. */
+let tally: { channel: string; n: number } | undefined;
 let countFrame: number | undefined;
 
+/** Bump the session translation counter shown in the floating bar. */
 export function incrementFloatingCount(): void {
   const bar = findBar();
   const count = bar?.querySelector<HTMLElement>('.kt-float-count') ?? null;
@@ -950,20 +1027,26 @@ export function incrementFloatingCount(): void {
   // The number is kept at once, the five DOM writes it costs once per frame: the bar carries a
   // backdrop-filter, so each write restyles it, and a fast chat counted a line every few ms.
   const n = Number(count.dataset.n ?? '0') + 1;
+  const channel = currentChannel();
+  tally = channel ? { channel, n } : undefined;
   count.dataset.n = String(n);
   if (usageAnswer && n >= USAGE_ASK_AFTER) showUsageAsk(bar);
+  if (helpAsked && n >= HELP_ASK_AFTER) showHelpAsk(bar);
   if (countFrame !== undefined) return;
   countFrame = requestAnimationFrame(() => {
     countFrame = undefined;
     const live = findBar()?.querySelector<HTMLElement>('.kt-float-count');
-    if (!live) return;
-    const n = live.dataset.n ?? '0';
-    live.textContent = `· ${n}`;
-    const label = msg('barCount', 'Translated on this page: $N$', [n]);
-    live.title = label;
-    live.setAttribute('aria-label', label);
-    live.style.display = '';
+    if (live) paintCount(live);
   });
+}
+
+function paintCount(count: HTMLElement): void {
+  const n = count.dataset.n ?? '0';
+  count.textContent = `· ${n}`;
+  const label = msg('barCount', 'Translated on this page: $N$', [n]);
+  count.title = label;
+  count.setAttribute('aria-label', label);
+  count.style.display = '';
 }
 
 export function updateLocalChip(state: LocalChipState): void {
@@ -1005,6 +1088,7 @@ export function unmountFloatingBar(): void {
   // match is what "unmount" means, and it cannot pick the wrong one.
   for (const stale of document.querySelectorAll(`#${FLOAT_ID}`)) stale.remove();
   document.getElementById(USAGE_ASK_ID)?.remove();
+  document.getElementById(HELP_ASK_ID)?.remove();
   liveBar = null;
   // Le panneau n'est plus un enfant de la barre : le retirer avec elle, sinon
   // un remontage par la SPA de Kick en laisse un par passage.
