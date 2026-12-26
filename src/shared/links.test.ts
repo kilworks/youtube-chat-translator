@@ -69,7 +69,6 @@ describe('LINK_RE', () => {
     ['https://b23.tv/abc、见到了', 'https://b23.tv/abc'],
     ['https://b23.tv/abc……太好笑了', 'https://b23.tv/abc'],
     ['https://b23.tv/abc～太好笑了', 'https://b23.tv/abc'],
-    ['https://b23.tv/abc?p=2；快看', 'https://b23.tv/abc?p=2'],
     ['www.example.com/a：快看这个', 'www.example.com/a'],
     ['https://b23.tv，太好笑了', 'https://b23.tv'],
     ['https://例え，太好笑了', 'https://例え'],
@@ -79,11 +78,29 @@ describe('LINK_RE', () => {
     ['https://b23.tv/abc「太好笑了」', 'https://b23.tv/abc'],
     ['https://ja.wikipedia.org/wiki/C（言語）、見て', 'https://ja.wikipedia.org/wiki/C（言語）'],
     ['https://zh.wikipedia.org/wiki/中文，快看', 'https://zh.wikipedia.org/wiki/中文'],
-    // More of the query behind the sign: it never leaves the browser.
-    ['https://example.com/s?q=猫、犬&token=abc 見て', 'https://example.com/s?q=猫、犬&token=abc'],
     ['https://b23.tv/abc，还有https://example.com/?a=1&b=2', 'https://b23.tv/abc'],
-    ['https://b23.tv/abc，A&B太好笑了', 'https://b23.tv/abc'],
+    ['https://b23.tv/abc（还有https://example.com/a）', 'https://b23.tv/abc'],
   ])('ends a full address at the wide punctuation of the sentence: %s', (line, link) => expect(found(line)[0]).toBe(link));
+  // Cut too early, the end of an address went to an engine: in doubt it stays whole.
+  it.each([
+    'https://b23.tv/abc?p=2；快看',
+    'https://example.com/s?token=abc&q=猫、犬',
+    'https://example.com/s?q=猫、犬&token=abc',
+    'https://example.com/s?q=猫、犬/鳥&token=abc',
+    'https://example.com/a，b/c?token=abc&x=1',
+    'https://example.com/a，token=abc',
+    'https://example.com/a#猫、犬',
+    'https://example.com/C（言語、入門）/edit?token=abc',
+    'https://example.com/C（言語、入門）?token=abc',
+    'https://例え，b/c?token=abc',
+    'https://example.com，b/c?token=abc',
+    'https://example.com:8080、a?token=abc',
+    'https://example.com（a）/edit?token=abc',
+    'www.example.com/けいおん！/曲',
+  ])('keeps an address whole when more of it may follow the sign: %s', (link) => {
+    expect(found(`${link} 見て`)).toEqual([link]);
+    expect(maskLinks(`${link} 見て`).text).toBe('\u27e61\u27e7 見て');
+  });
   it('sends the sentence behind that punctuation, and puts the address back', () => {
     const sent = maskLinks('https://b23.tv/abc，太好笑了兄弟们');
     expect(sent.text).toBe('\u27e61\u27e7，太好笑了兄弟们');
