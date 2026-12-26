@@ -23,7 +23,9 @@ const PART_ANY = `[\\p{L}\\p{M}\\p{N}_${JOINERS}]`;
 const body = (start: string, part: string): string =>
   `${start}(?:${part}+(?:${SEPARATOR}${part}+)*|(?:${SEPARATOR}${part}+)+)(?<![${JOINERS}])`;
 
-export const HANDLE_SOURCE = `(?:${body('[\\p{sc=Latin}\\p{N}_]', PART_AFTER_LATIN)}|${body('(?![\\p{sc=Latin}\\p{N}])\\p{L}', PART_ANY)})`;
+const LATIN_HANDLE = body('[\\p{sc=Latin}\\p{N}_]', PART_AFTER_LATIN);
+
+export const HANDLE_SOURCE = `(?:${LATIN_HANDLE}|${body('(?![\\p{sc=Latin}\\p{N}])\\p{L}', PART_ANY)})`;
 
 /**
  * A channel's address typed without https, its handle whole. The rule for links (shared/links.ts) stops
@@ -52,4 +54,26 @@ export function setWordsWithHandles(el: HTMLElement, text: string): void {
     from = m.index + m[0].length;
   }
   if (from < text.length) el.append(text.slice(from));
+}
+
+/** What shared/report.ts writes as "@user" in the end, and never reads as a name. */
+const NAME_OUT = '\uE002';
+/** What that file takes out as a link, an "@" before it included: "bob@site.com", "@site.com/x". */
+const DOMAIN = '(?:[\\p{sc=Latin}\\p{sc=Cyrillic}\\p{sc=Greek}\\p{N}_-]+\\.)+[a-z]{2,}(?![a-z0-9])';
+/** All that may be a name after its "@", words glued on included: the letters are those that file counts in a name. */
+const CALLED = new RegExp(`[@＠](?!${DOMAIN})[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-]*[\\p{L}\\p{M}\\p{N}_]`, 'giu');
+/** The words glued on after a Latin name, in a script that writes without spaces. */
+const GLUED = new RegExp(`^[@＠]${LATIN_HANDLE}([${NO_SPACE_SCRIPTS}].*)`, 'su');
+
+/**
+ * A line and its translation as the public report may show them. The rule all three sites share ends a name at "-"
+ * and "·": the post carried the whole of "@user-a1b2c3", as YouTube names a viewer who picked no handle.
+ * With such a name in the line, all of them go out here: "@some", left in, would cut "@some-one" again.
+ */
+export function withoutHandles(original: string, translated: string): { original: string; translated: string } {
+  const names = new Set<string>(original.match(CALLED));
+  if (![...names].some((name) => /[.・·-]/.test(name))) return { original, translated };
+  // Nobody can tell the name from the words in "@viewer1たなか". Written so in the line itself, it is taken for a name.
+  const words = (name: string): string => (names.has(name) ? '' : (GLUED.exec(name)?.[1] ?? ''));
+  return { original: original.replace(CALLED, NAME_OUT), translated: translated.replace(CALLED, (name) => NAME_OUT + words(name)) };
 }

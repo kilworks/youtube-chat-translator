@@ -1,4 +1,4 @@
-import { setWordsWithHandles } from './handle';
+import { setWordsWithHandles, withoutHandles } from './handle';
 import injectCss from './inject.css?inline';
 import type { TranslationResult } from '~/shared/types';
 import type { Settings } from '~/shared/settings';
@@ -443,7 +443,7 @@ function makeRetry(onRetry: () => void): HTMLElement {
 /** Same look and same rules as the retry control, beside it. */
 function makeReport(line: ReportLine): HTMLElement {
   return lineButton('kt-retry kt-report', String.fromCharCode(0x2691), msg('reportTip', 'Report this translation'), () =>
-    openReport(line),
+    openReport({ ...line, ...withoutHandles(line.original, line.translated) }),
   );
 }
 

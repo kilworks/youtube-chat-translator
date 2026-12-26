@@ -1332,3 +1332,47 @@ describe('a line with a deleted message kept under it', () => {
     target.remove();
   });
 });
+
+// The report is posted where anyone reads it, and its shared rule ends a name at "-" and "·".
+describe('the report of a line that names someone', () => {
+  const report = (original: string, translated: string, better: string): string[] => {
+    const target = document.body.appendChild(document.createElement('div'));
+    inject(target, result(translated), settingsWith('below'), undefined, original);
+    target.querySelector<HTMLElement>('.kt-report')!.click();
+    const box = document.querySelector('#kt-report')!;
+    const field = box.querySelector<HTMLInputElement>('input[type=text]')!;
+    field.value = better;
+    field.dispatchEvent(new Event('input'));
+    const lines = box.querySelector('textarea')!.value.split('\n');
+    return ['Original line: ', 'What you got: ', 'What it should say: '].map((name) => lines.find((l) => l.startsWith(name))!.slice(name.length));
+  };
+
+  it('carries no part of a handle with "-", "." or "·" inside', () => {
+    expect(report('hey @user-a1b2c3 and @viewer_23', 'salut @user-a1b2c3 et @viewer_23', 'yo @user-a1b2c3 et @viewer_23')).toEqual([
+      'hey @user and @user',
+      'salut @user et @user',
+      'yo @user et @user',
+    ]);
+    expect(report('thanks @some·one', 'merci @some·one', 'bravo @some·one')).toEqual(['thanks @user', 'merci @user', 'bravo @user']);
+    expect(report('ok @하늘-별 ＠some-one', 'oui @하늘-별 ＠some-one', 'si @하늘-별')).toEqual(['ok @user @user', 'oui @user @user', 'si @user']);
+  });
+
+  it('is not fooled by a name that starts another', () => {
+    expect(report('@some and @some-one', '@some et @some-one', '@some-one et @some')).toEqual(['@user and @user', '@user et @user', '@user et @user']);
+    expect(report('hey@some-one, @viewer1たなか', 'salut @some-one, @viewer1たなか', '@viewer1たなか @some-one')).toEqual(['hey@user, @user', 'salut @user, @user', '@user @user']);
+    expect(report('@some-one/@some-two hi', '@some-one/@some-two salut', '@some-one/@some-two yo')).toEqual(['@user/@user hi', '@user/@user salut', '@user/@user yo']);
+  });
+
+  it('keeps the words written right after a name, without a space', () => {
+    expect(report('thanks @user-a1b2c3', '@user-a1b2c3さんに感謝', '@user-a1b2c3、感謝')).toEqual(['thanks @user', '@userさんに感謝', '@user、感謝']);
+    expect(report('thanks @viewer1', '@viewer1さんに感謝', '@viewer1さん感謝')).toEqual(['thanks @user', '@userさんに感謝', '@userさん感謝']);
+  });
+
+  it('still takes an address out whole', () => {
+    expect(report('@some-one bob-x@mail.com @my-site.gg/abc youtube.com/@some-one', '@some-one @my-site.gg/abc bob-x@mail.com', 'bob-x@mail.com')).toEqual([
+      '@user [link] [link] [link]',
+      '@user [link] [link]',
+      '[link]',
+    ]);
+  });
+});
