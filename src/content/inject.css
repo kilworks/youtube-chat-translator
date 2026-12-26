@@ -420,6 +420,23 @@ html[data-kt-scheme='light'] .kt-translation-replace {
   color: var(--kt-text);
 }
 
+/* The report flag in these layouts, `inline` with the original on screen included. YouTube cuts a row at its edges and
+   lays its own menu over the last 32px of the one under the pointer. A row of one line has no room above the arrow, so
+   the flag stands after it, and still costs nothing. Where the line ends under that menu, both step back from it, over
+   its last letters. */
+@media (hover: hover) {
+  :is(.kt-hide-original .kt-translation, .kt-translation-inline, .kt-translation-replace) .kt-retry {
+    position: sticky;
+    inset-inline-end: 56px;
+    background: var(--kt-surface);
+  }
+  :is(.kt-hide-original .kt-translation, .kt-translation-inline, .kt-translation-replace) .kt-report {
+    inset-inline-end: 32px;
+    margin-block: -6px;
+    margin-inline: 0 -24px;
+  }
+}
+
 /* #7 Toast notification */
 .kt-toast {
   position: fixed;
