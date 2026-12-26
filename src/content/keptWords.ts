@@ -54,8 +54,18 @@ const looksLikeName = (word: string): boolean =>
  */
 const DIGITS_AS_LETTERS = /^(?:\p{L}|(?<!\d)(?:[2-9]|1$)(?!\d)|(?<=\p{L})([2-9])\1+(?=\p{L}))+$/u;
 
-/** Whether the name of an author, as typed, is no word: read without the digits that stand for letters. */
-const looksLikeAuthor = (word: string): boolean => looksLikeName(DIGITS_AS_LETTERS.test(word) ? word.replace(/\d/g, '') : word);
+/**
+ * A name with its number, that its owner and the line both write with a capital: `Shadow7`. Not "season2" nor "raye7",
+ * words typed so, that open a sentence as "Season2".
+ */
+const NUMBERED_NAME = /^\p{Lu}\p{Ll}{3,}\d$/u;
+
+/** Whether the name of an author, as typed, is no word: read without the digits that stand for letters. `shown` is as they write it. */
+const looksLikeAuthor = (word: string, shown: string): boolean => {
+  if (/^\dv\d$/i.test(word)) return false;
+  if (NUMBERED_NAME.test(word) && NUMBERED_NAME.test(shown)) return true;
+  return looksLikeName(DIGITS_AS_LETTERS.test(word) ? word.replace(/\d/g, '') : word);
+};
 
 /** English words made of two: what NightMare or HeadShot wrote with a capital inside, typed small, is the word. */
 const COMPOUND_WORDS = new Set(
@@ -107,26 +117,55 @@ const COMPOUND_WORDS = new Set(
   ).split(' '),
 );
 
-/** Halves that make everyday words with nearly any other one. */
-const FIRST_HALF = /^(?:after|back|counter|cross|down|every|fore|hyper|inter|mega|micro|multi|over|semi|some|super|trans|ultra|under)$/i;
-const LAST_HALF = new RegExp(
-  '^(?:back|ball|band|bird|board|book|bound|burger|cake|card|case|cast|craft|down|fall|field|fight|fish|front|gate|hand|head|hold|hole|hood|house|keeper|land|' +
-    'less|life|light|like|line|list|load|lock|maker|mark|master|mate|member|pack|paper|person|piece|place|play|player|point|port|proof|room|school|shield|ship|shop|' +
-    'shot|side|some|stone|storm|stream|style|thing|time|town|track|walk|walker|ward|ware|watch|water|wave|wear|where|wind|wise|wood|word|work|worker|works|worm|yard)$',
+/** Halves that make everyday words with nearly any other one. Not those people take for a name (`Fire`, `Moon`, `Storm`, `Hunter`). */
+const FIRST_HALF = new RegExp(
+  '^(?:after|anti|auto|back|bene|cardio|comm|comp|cons|counter|cross|deter|down|every|foot|fore|grand|hair|hand|hard|head|here|home|hyper|hypo|inter|kilo|main|mega|' +
+    'meta|micro|mono|motor|multi|news|over|para|peri|photo|poly|post|rein|school|semi|shoe|short|side|some|step|stock|super|table|there|tooth|' +
+    'trans|tres|turn|ultra|under|where|with|work)$',
   'i',
+);
+/** The same at the end, in the singular or the plural. */
+const LAST_HALF = new RegExp(
+  '^(?:ache|age|back|backed|bag|ball|band|belt|bird|board|boat|book|bound|box|bread|break|brush|burger|cake|card|case|cast|cloth|coat|comb|craft|down|' +
+    'fall|field|fight|fish|fold|front|fucker|gate|gram|graph|ground|hand|handed|head|headed|hearted|hip|hold|holder|hole|hood|house|keeper|lace|land|less|life|' +
+    'light|like|line|list|load|lock|maid|maker|mark|master|mate|member|meter|metre|nail|neck|note|out|over|owner|pack|paper|person|piece|pipe|place|play|player|point|' +
+    'port|post|pot|print|proof|room|school|self|selves|sheet|shield|ship|shop|shot|side|some|stand|stick|stone|storm|stream|style|sucker|suit|thing|tick|time|tone|top|town|' +
+    'track|trip|type|walk|walker|ward|ware|watch|water|wave|way|wear|weight|where|wind|wise|wood|word|work|worker|works|worm|writer|yard)(?:e?s)?$',
+  'i',
+);
+/**
+ * A second half with the ending of a verb, an adverb, an adjective or an abstract noun: `MatchMaking`, `GateKeeping`,
+ * `HopeFully`, `KindNess`. Any first half takes one, so no list of words holds them.
+ */
+const WORD_ENDING = /(?:ings?|ally|fully|ness|able|ability|ations?|ated|ment|mental|ical|^ants?|^ties)$/i;
+/** A first half that ends as `Blue`, `Fire` or `Pirate`, not as the verbs of "speaking" or "viewing". */
+const SILENT_E = '(?:ue|[aeiou][^aeiou]e)';
+/**
+ * Whole nouns that only look like such an ending, where the letters before them make no verb: `DarkKing`, `LionKing`,
+ * `SilverKing` and `DarkNation`, not `ThinKing`, `NetworKing` nor `DestiNation`.
+ */
+const NOUN_LIKE_ENDING = new RegExp(
+  '(?:[^aeiouclnrs](?:King|Sting|String)|' +
+    `(?:${SILENT_E}|[aeiou]{2}[lnrs]|[aeiouy][^aeiouy]+(?:e|er|en|on|[aeiouy][^aeiouycnr]+))King|` +
+    `[^aeiours]Ring|(?:[^aeiou]|${SILENT_E})Wing|Viking|Spring|(?:[^aeiougmr]|${SILENT_E})Nation|[^aeiou]Station|[^aeiours]Sally|Wally)s?$`,
 );
 const makesWords = (shown: string): boolean => {
   const [first = '', last = ''] = shown.split(/(?<=[a-z])(?=[A-Z])/);
-  return FIRST_HALF.test(first) || LAST_HALF.test(last);
+  return FIRST_HALF.test(first) || LAST_HALF.test(last) || (WORD_ENDING.test(last) && !NOUN_LIKE_ENDING.test(shown));
 };
 
 /**
  * A name typed without its capitals that still cannot be a word: "bluemoon" for `BlueMoon`, not "nightmare" for
  * `NightMare`, nor "xqc". Two halves of four letters at least: `NoThing`, `HowEver` and `BonJour` are words cut anywhere.
- * Nor one whose half makes everyday words, more than a list can hold: `WildCard`, `MemberShip`, `WareHouse`, `OverPower`.
+ * Nor one whose half makes everyday words, more than a list can hold: `WildCard`, `HoneyComb`, `MatchMaking`, `OverPower`.
  */
 const isNameTypedSmall = (word: string, shown: string): boolean =>
-  /^[a-z]+$/.test(word) && /^[A-Z]?[a-z]{3,}[A-Z][a-z]{3,}$/.test(shown) && shown.length >= 8 && !COMPOUND_WORDS.has(word) && !makesWords(shown);
+  /^[a-z]+$/.test(word) &&
+  /^[A-Z]?[a-z]{3,}[A-Z][a-z]{3,}$/.test(shown) &&
+  shown.length >= 8 &&
+  !COMPOUND_WORDS.has(word) &&
+  !COMPOUND_WORDS.has(word.replace(/s$/, '')) &&
+  !makesWords(shown);
 
 /** Words that make a title a sentence of its own: "it takes two", "among us", "7 days to die". */
 const SENTENCE_WORD =
@@ -251,7 +290,7 @@ export class KeptWords {
       if (/[\uE000\uE001]/.test(whole[at - 1] ?? '') || whole[at + word.length] === '\uE001') return word;
       // As typed it must not be a word either: "xqc" in small letters may be anything.
       const shown = this.authors.get(word.toLowerCase());
-      if (shown !== undefined && (looksLikeAuthor(word) || isNameTypedSmall(word, shown))) return mark(word);
+      if (shown !== undefined && (looksLikeAuthor(word, shown) || isNameTypedSmall(word, shown))) return mark(word);
       if (plainGame && this.gameWords.has(word) && inSentence(whole.slice(0, at))) return mark(word);
       return word;
     });
@@ -263,7 +302,9 @@ export class KeptWords {
     for (const m of text.matchAll(WORD)) {
       const word = m[0];
       if (this.gameWords.has(word) || !/^\p{Lu}\p{Ll}/u.test(word)) continue;
-      if (this.authors.has(word.toLowerCase()) && looksLikeAuthor(word)) continue;
+      const shown = this.authors.get(word.toLowerCase());
+      // `Leo7` is too short to be kept, yet its capital is its owner's, not the sentence's.
+      if (shown !== undefined && (looksLikeAuthor(word, shown) || (/^\p{Lu}\p{Ll}/u.test(shown) && looksLikeName(word)))) continue;
       if (/[\uE000\uE001]/.test(text[m.index - 1] ?? '')) continue;
       if (inSentence(text.slice(0, m.index))) return true;
     }

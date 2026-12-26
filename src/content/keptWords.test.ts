@@ -38,10 +38,10 @@ describe('the name of someone seen in this chat, without its @', () => {
   });
 
   it('is no word spelled with digits, as in texting or Arabic in Latin letters', () => {
-    for (const name of ['gr8', 'GR8', 'l8r', 'any1', '4ever', '7abibi', '3arabi', 'Mar7aba', 'sa7', 'a77a', 'ma3lesh']) {
+    for (const name of ['gr8', 'GR8', 'l8r', 'any1', '1v1', '4ever', '7abibi', '3arabi', 'Mar7aba', 'sa7', 'a77a', 'ma3lesh', 'raye7', 'arba3', 'no1', '4life', 'season2', 'level9']) {
       expect(kept((k) => k.noteAuthor('chat', name), `yo ${name} my friend`).links, name).toEqual([]);
     }
-    for (const name of ['Zer0', 'bob99', 'darknight12345', 'gr8_bob', 'McGr8']) {
+    for (const name of ['Zer0', 'Shadow7', 'Kevin7', 'Pixel1', 'bob99', 'darknight12345', 'gr8_bob', 'McGr8']) {
       expect(kept((k) => k.noteAuthor('chat', name), `yo ${name} my friend`).links, name).toEqual([name]);
     }
   });
@@ -121,6 +121,26 @@ describe('the name of the game being played', () => {
   });
 });
 
+describe('a name with its number at the end', () => {
+  it('is a word opening its sentence when its owner writes it small', () => {
+    for (const name of ['season2', 'raye7', 'level9']) {
+      const typed = name[0]!.toUpperCase() + name.slice(1);
+      expect(kept((k) => k.noteAuthor('chat', name), `${typed} is out`).links, name).toEqual([]);
+    }
+    const german = kept((k) => { k.setGame('chat', 'Rust'); k.noteAuthor('chat', 'season2'); }, 'in der Season2 ist viel Rust');
+    expect(german.links).toEqual([]);
+    const console5 = kept((k) => { k.setGame('chat', 'Rust'); k.noteAuthor('chat', 'PS5'); }, 'auf der Ps5 ist Rust');
+    expect(console5.links).toEqual([]);
+  });
+
+  it('says nothing of the capitals of its sentence', () => {
+    for (const name of ['Kevin7', 'Leo7']) {
+      const out = kept((k) => { k.setGame('chat', 'Rust'); k.noteAuthor('chat', name); }, `i think ${name} plays Rust better`);
+      expect(out.links, name).toContain('Rust');
+    }
+  });
+});
+
 describe('a name typed without its capitals', () => {
   it.each([
     ['BlueMoon', 'is bluemoon cheating', ['bluemoon']],
@@ -141,6 +161,47 @@ describe('a name typed without its capitals', () => {
     ['OverPower', 'they overpower us', []],
     ['EveryThing', 'everything is fine', []],
     ['MoonLight', 'in the moonlight', []],
+    ['HoneyComb', 'i love honeycomb cereal', []],
+    ['MatchMaking', 'the matchmaking is broken', []],
+    ['GateKeeping', 'stop gatekeeping please', []],
+    // The endings of a word: any first half takes one.
+    ['ThinKing', 'what are you thinking', []],
+    ['SwimMing', 'swimming is fun', []],
+    ['HopeFully', 'hopefully he wins', []],
+    ['FormAlly', 'he was formally invited', []],
+    ['KindNess', 'such kindness', []],
+    ['AcceptAble', 'that is acceptable', []],
+    ['AdapTation', 'a good adaptation', []],
+    // One half of many words, in the plural too.
+    ['WildCards', 'two wildcards left', []],
+    ['NightMares', 'it gives me nightmares', []],
+    ['HandCuffs', 'put the handcuffs on', []],
+    ['ThemSelves', 'they did it themselves', []],
+    ['DrumStick', 'he lost a drumstick', []],
+    // Two words that make none are still a name, one in -ing too.
+    ['DarkKing', 'darkking told me that', ['darkking']],
+    ['LionKing', 'lionking told me that', ['lionking']],
+    ['SilverKings', 'the silverkings won', ['silverkings']],
+    ['LostViking', 'is lostviking live', ['lostviking']],
+    ['NightWing', 'gg nightwing', ['nightwing']],
+    ['DarkNation', 'is darknation live', ['darknation']],
+    ['CrazySally', 'crazysally is right', ['crazysally']],
+    ['MoonRing', 'moonring is here', ['moonring']],
+    ['GhostTail', 'ghosttail is here', ['ghosttail']],
+    ['TimeLord', 'timelord is here', ['timelord']],
+    ['DestiNation', 'what a destination', []],
+    ['NetworKing', 'networking matters', []],
+    ['RethinKing', 'i am rethinking it', []],
+    ['SpeaKing', 'he is speaking', []],
+    ['CondemNation', 'such condemnation', []],
+    ['BlueKing', 'blueking is here', ['blueking']],
+    ['DragonKing', 'dragonking is here', ['dragonking']],
+    ['FireWing', 'gg firewing', ['firewing']],
+    ['FireNation', 'is firenation live', ['firenation']],
+    ['SoulTrap', 'soultrap is here', ['soultrap']],
+    ['PsychoQueen', 'psychoqueen is here', ['psychoqueen']],
+    ['TraffiCking', 'they caught him trafficking', []],
+    ['ShadowHunter', 'shadowhunter wins again', ['shadowhunter']],
   ])('of %s in "%s"', (name, line, links) => {
     expect(kept((k) => k.noteAuthor('chat', name), line).links).toEqual(links);
   });
