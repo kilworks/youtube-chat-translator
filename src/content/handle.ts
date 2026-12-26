@@ -68,7 +68,7 @@ const NO_DOTS = '(?!\\.{3})';
 const CALLED = `(?:${NO_DOTS}[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-])*[\\p{L}\\p{N}_]\\p{M}*`;
 const CALL = new RegExp(AT + CALLED, 'giu');
 /** "@first.last-one" goes on after what looks like a site: a name. */
-const GOES_ON = `(?:(?:${NO_DOTS}${SEPARATOR})+|・?(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
+const GOES_ON = `(?:(?:${NO_DOTS}${SEPARATOR})+|・*(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
 const NAME = new RegExp(`${AT}(?!${SITE}(?!${GOES_ON}))${CALLED}`, 'giu');
 /** A Latin handle with words of a script without spaces right after it. */
 const LATIN_GLUED = new RegExp(`^${LATIN_HANDLE}(?=[${NO_SPACE_SCRIPTS}])`, 'u');
@@ -81,9 +81,11 @@ const SIGN = '[^\\p{L}\\p{M}\\p{N}_]';
 /** How words start that are glued on after a name: by a sign, or in a script without spaces. */
 const APART = new RegExp(`^(?:${SIGN}|[${NO_SPACE_SCRIPTS}])`, 'u');
 const SIGNS_AT_END = new RegExp(`(?:${SIGN}\\p{M}*)+$`, 'u');
+/** What comes after a name for sure: a sign, and nowhere a separator, which the name may go on after. */
+const AFTER_NAME = /^[^\p{L}\p{M}\p{N}_.·-][^.·-]*$/u;
 
-/** A call as two of them compare, without its "@": an engine may change a capital or a middle dot. */
-const plain = (call: string): string => call.slice(1).toLowerCase().replaceAll('・', '·');
+/** A call as two of them compare, without its "@": an engine may change a capital or a middle dot. Only "İ" grows in small letters. */
+const plain = (call: string): string => call.slice(1).replaceAll('İ', 'i').toLowerCase().replaceAll('・', '·');
 
 /**
  * A line and its translation as the public report may show them. The rule all three sites share cuts a name of the
@@ -96,19 +98,20 @@ export function withoutHandles(original: string, translated: string): { original
   // A name is the same in both lines, the words glued on after it are not: what a call shares with one of the line goes
   // out, the rest is the translation and stays. The words may start alike too: they start at the sign before them, or
   // where a Latin handle meets a script without spaces. Not a rest that goes on in the middle of a word, nor one where
-  // the line still has a piece of the name.
+  // the line may still have a piece of the name: behind a wide at sign an engine reads it, and may change its letters.
   const words = (call: string): string => {
     const here = plain(call);
     const latin = LATIN_GLUED.exec(call.slice(1))?.[0].length ?? here.length;
-    const ends = known.map((there) => {
+    const names = known.map((there) => {
       let n = 0;
       while (n < here.length && here[n] === there[n]) n++;
-      return n < here.length && n < there.length ? here.slice(0, Math.min(n, latin)).replace(SIGNS_AT_END, '').length : n;
+      if (n === here.length || n === there.length) return { end: n, sure: true };
+      const end = Math.min(here.slice(0, n).replace(SIGNS_AT_END, '').length, latin);
+      return { end, sure: end === latin || AFTER_NAME.test(there.slice(end)) };
     });
-    const end = Math.max(...ends);
-    const sure = end > 0 && known.some((there, i) => ends[i] === end && !/[.·-]/.test(there.slice(end)));
+    const end = Math.max(...names.map((name) => name.end));
     const rest = call.slice(1 + end);
-    return sure && APART.test(rest) ? rest : '';
+    return APART.test(rest) && names.every((name) => name.end < end || name.sure) ? rest : '';
   };
   return { original: original.replace(NAME, NAME_OUT), translated: translated.replace(NAME, (call) => NAME_OUT + words(call)) };
 }

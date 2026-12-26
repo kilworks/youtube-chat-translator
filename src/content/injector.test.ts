@@ -1390,9 +1390,10 @@ describe('the report of a line that names someone', () => {
 
   it('keeps the words behind a sign where the line says that the name ends before it', () => {
     for (const sign of ['～', '・', '-', '..', '❤️']) expect(report('thanks @some-one', `@some-one${sign}感謝`, '')[1]).toBe(`@user${sign}感謝`);
+    expect(report('thanks @İsim-bir', '@İsim-birさんに感謝', '')[1]).toBe('@userさんに感謝');
     // Not where it holds another name that starts the same.
     expect(report('@some @some-oneさん', '@some-oneに感謝 @some', '').slice(0, 2)).toEqual(['@user @user', '@userに感謝 @user']);
-    expect(report('@하늘 @하늘★별님', '@하늘★별さん @하늘さん', '').slice(0, 2)).toEqual(['@user @user', '@userさん @userさん']);
+    expect(report('@하늘 @하늘★별님', '@하늘★별さん @하늘さん', '').slice(0, 2)).toEqual(['@user @user', '@user @userさん']);
     // Not a word cut in two where both lines start alike, nor one behind the same sign in both.
     expect(report('@some-one感謝します', '@some-one感谢你', '').slice(0, 2)).toEqual(['@user', '@user感谢你']);
     expect(report('@하늘~사랑해 @some-one', '@하늘~love you @some-one', '').slice(0, 2)).toEqual(['@user @user', '@user~love you @user']);
@@ -1411,7 +1412,8 @@ describe('the report of a line that names someone', () => {
     expect(report('thanks @some·one', '@some・one、感謝', '').slice(0, 2)).toEqual(['thanks @user', '@user、感謝']);
     // Behind a wide at sign an engine reads the name too, and may change its letters.
     expect(report('＠中島-愛子 こんにちは', '@中岛-爱子 你好', '').slice(0, 2)).toEqual(['@user こんにちは', '@user 你好']);
-    expect(report('＠some-king hi', '@some-roi salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+    expect(report('＠中島愛子 ＠中村 @some-one', '@中岛爱子 @中村 @some-one', '').slice(0, 2)).toEqual(['@user @user @user', '@user @user @user']);
+    expect(report('＠some-king ＠some hi', '@some-roi @some salut', '').slice(0, 2)).toEqual(['@user @user hi', '@user @user salut']);
   });
 
   it('still takes an address out whole', () => {
