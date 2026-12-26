@@ -225,6 +225,9 @@ describe('maskProtected / unmaskProtected', () => {
     const { tokens } = maskProtected("regarde https://example.com/wiki/Don't_Panic, puis (https://example.com/a_(b)).");
     expect(tokens).toEqual(["https://example.com/wiki/Don't_Panic", 'https://example.com/a_(b)']);
   });
+  it('leaves a laugh typed "www..." to the sentence', () => {
+    expect(maskProtected('草www...今日も最高').masked).toContain('今日も最高');
+  });
   it.each(["www.example.com/wiki/Don't_Panic", 'www.example.com/wiki/けいおん！の曲'])('keeps %s to the space, as with https', (link) => {
     expect(maskProtected(`regarde ${link} les amis`).tokens).toEqual([link]);
   });

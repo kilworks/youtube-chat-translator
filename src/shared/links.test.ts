@@ -93,6 +93,20 @@ describe('LINK_RE', () => {
     'https://example.com/C（言語、入門）/edit?token=abc',
     'https://example.com/C（言語、入門）?token=abc',
     'https://例え，b/c?token=abc',
+    // An https glued behind a letter starts no link: what follows it is still this address.
+    'https://example.com/a，seehttps://example.academy/x?token=abc',
+    'http://example.com/a，seehttp://example.academy/x?token=abc',
+    'HTTPS://EXAMPLE.COM/A，SEEHTTPS://EXAMPLE.ACADEMY/X?TOKEN=abc',
+    'www.example.com/a，seehttps://example.academy/x?token=abc',
+    'https://example.com/a，seewww.example.academy/x?token=abc',
+    'https://example.com/a。1https://example.academy/x?token=abc',
+    'https://example.com/a（seehttps://example.academy/x?token=abc）',
+    'https://example.com，seehttps://example.academy/x?token=abc',
+    'https://例え，seehttps://example.academy/x?token=abc',
+    'https://example.com/ahttps://example.academy/x?token=abc',
+    'https://example.com/a，b%3Ftoken%3Dabc',
+    'https://example.com/a%3Ftoken%3Dabc%26q%3D猫、犬',
+    'https://example.com/a%23猫、犬',
     'https://example.com，b/c?token=abc',
     'https://example.com:8080、a?token=abc',
     'https://example.com（a）/edit?token=abc',
@@ -100,6 +114,20 @@ describe('LINK_RE', () => {
   ])('keeps an address whole when more of it may follow the sign: %s', (link) => {
     expect(found(`${link} 見て`)).toEqual([link]);
     expect(maskLinks(`${link} 見て`).text).toBe('\u27e61\u27e7 見て');
+  });
+  it.each([
+    ['https://example.com/a，看https://example.academy/x?token=abc', '，看'],
+    ['https://example.com/a，https://example.academy/x?token=abc', '，'],
+    ['https://example.com/a（看https://example.academy/x?token=abc', '（看'],
+  ])('gives two whole addresses when the second starts a link: %s', (line, between) => {
+    expect(maskLinks(`${line} 見て`).text).toBe(`\u27e61\u27e7${between}\u27e62\u27e7 見て`);
+  });
+  it('reads a trap of 2000 characters in no time', () => {
+    for (const trap of ['，', '（', '（a', 'a）', '，http', '，xhttps:/', '，%3']) {
+      const from = performance.now();
+      maskLinks(`https://example.com/${trap.repeat(2000 / trap.length)}`);
+      expect(performance.now() - from, trap).toBeLessThan(500);
+    }
   });
   it('sends the sentence behind that punctuation, and puts the address back', () => {
     const sent = maskLinks('https://b23.tv/abc，太好笑了兄弟们');
