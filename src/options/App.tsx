@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Settings } from '~/shared/settings';
 import { defaultSettings } from '~/shared/settings';
+import { DEEPL_KEY_SETTLE_MS } from '~/shared/constants';
 import { send } from '~/shared/messages';
 import { I18nProvider, useLoadedLocale } from '~/shared/i18nContext';
 import { DiscordLink } from '~/shared/discord';
@@ -65,6 +66,13 @@ export function App() {
         });
       });
   }, []);
+
+  // The worker lets DeepL try a corrected key once the typing has stopped (background/index.ts). Read right
+  // after the save, its state was still "Paused", and stayed so on the page.
+  useEffect(() => {
+    const timer = setTimeout(() => void loadProviders().catch(() => undefined), DEEPL_KEY_SETTLE_MS + 200);
+    return () => clearTimeout(timer);
+  }, [settings.deeplApiKey, settings.deeplPlan]);
 
   useEffect(() => {
     document.documentElement.lang = locale;

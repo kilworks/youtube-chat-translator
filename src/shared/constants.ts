@@ -78,6 +78,9 @@ export const CLOUD_ANSWER_DEADLINE_MS = 20_000;
 export const DEEPL_USAGE_FREE = 'https://api-free.deepl.com/v2/usage';
 export const DEEPL_USAGE_PRO = 'https://api.deepl.com/v2/usage';
 
+/** The key is saved at every character: DeepL is tried again with a new one this long after the last. */
+export const DEEPL_KEY_SETTLE_MS = 1_000;
+
 export const CACHE_DB = 'kt-cache';
 export const CACHE_STORE = 'translations';
 

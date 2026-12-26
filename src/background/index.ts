@@ -10,7 +10,7 @@ import { TranslationCoalescer } from './coalescer';
 import { anyProviderReady, getProviderStatus, resetProviderHealth } from './translator';
 import { armKeepalive, installKeepalive, listenKeepalive, onLastTabGone } from './keepalive';
 import { getUpdateStatus, installUpdateCheck } from './updateChecker';
-import { DEEPL_USAGE_FREE, DEEPL_USAGE_PRO, MAX_TEXT_LENGTH, YOUTUBE_TABS } from '~/shared/constants';
+import { DEEPL_KEY_SETTLE_MS, DEEPL_USAGE_FREE, DEEPL_USAGE_PRO, MAX_TEXT_LENGTH, YOUTUBE_TABS } from '~/shared/constants';
 import { answerAround } from '~/shared/links';
 import { getSemanticOverride, phraseLanguage } from '~/shared/transliterationGuard';
 import { writeToYouTubeComposer } from './youtubeWrite';
@@ -75,7 +75,7 @@ function applySettings(next: Settings, announce = true): void {
   // Once the typing stops: the field saves at every character, and each half-typed key would be tried.
   if (settings.deeplApiKey !== next.deeplApiKey || settings.deeplPlan !== next.deeplPlan) {
     clearTimeout(deeplKeySettled);
-    deeplKeySettled = setTimeout(() => resetProviderHealth('deepl'), 1_000);
+    deeplKeySettled = setTimeout(() => resetProviderHealth('deepl'), DEEPL_KEY_SETTLE_MS);
   }
   if (settings.lingvaInstance !== next.lingvaInstance) resetProviderHealth('lingva');
   settings = next;
