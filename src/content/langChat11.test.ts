@@ -39,7 +39,8 @@ describe('le corpus 11, aveugle', () => {
     // avant toute passe : 0 / 48 / 2
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT11_ROMAN).total)).toEqual({ right: 3, silent: 46, wrong: 1 });
     // avant toute passe : 11 / 10 / 4
-    expect(plain(runMatrix(confidentLanguage, LANG_CHAT11_LAUGH).total)).toEqual({ right: 19, silent: 6, wrong: 0 });
+    // 19 / 6 / 0 before the laugh stopped naming the line (2026-12-24)
+    expect(plain(runMatrix(confidentLanguage, LANG_CHAT11_LAUGH).total)).toEqual({ right: 24, silent: 1, wrong: 0 });
   });
 
   it('mesure le chemin brut en totaux', () => {
@@ -49,7 +50,8 @@ describe('le corpus 11, aveugle', () => {
     expect(plain(runMatrix(detectLanguage, LANG_CHAT11).total)).toEqual({ right: 393, silent: 31, wrong: 1 });
     expect(plain(runMatrix(detectLanguage, LANG_CHAT11_ROMAN).total)).toEqual({ right: 4, silent: 45, wrong: 1 });
     // avant toute passe : 15 / 5 / 5
-    expect(plain(runMatrix(detectLanguage, LANG_CHAT11_LAUGH).total)).toEqual({ right: 19, silent: 5, wrong: 1 });
+    // 19 / 5 / 1 before the laugh stopped naming the line (2026-12-24)
+    expect(plain(runMatrix(detectLanguage, LANG_CHAT11_LAUGH).total)).toEqual({ right: 24, silent: 1, wrong: 0 });
   });
 
   it('n est lu par aucun autre fichier', () => {

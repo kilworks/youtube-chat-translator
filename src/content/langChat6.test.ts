@@ -49,11 +49,14 @@ describe('le corpus 6, aveugle', () => {
     // avant : 162 / 261 / 2
     // 159 / 266 / 0 avant fight/night, -iyor turc, hitto, -уть et коли ukrainiens (2026-11-04)
     // 160 / 265 / 0 avant la revue linguiste (2026-11-04)
-    expect(plain(runMatrix(confidentLanguage, LANG_CHAT6).total)).toEqual({ right: 333, silent: 78, wrong: 14 });
+    // 333 / 78 / 14 before the laugh stopped naming the line (2026-12-24)
+    expect(plain(runMatrix(confidentLanguage, LANG_CHAT6).total)).toEqual({ right: 334, silent: 77, wrong: 14 });
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT6_ROMAN).total)).toEqual({ right: 3, silent: 44, wrong: 3 });
     // avant : 7 / 9 / 9
     // 9 / 16 / 0 avant les mots partages retires (vse, iz, mia, давай) et le lexique ajoute (2026-11-04)
-    expect(plain(runMatrix(confidentLanguage, LANG_CHAT6_LAUGH).total)).toEqual({ right: 11, silent: 14, wrong: 0 });
+    // 11 / 14 / 0 before the laugh stopped naming the line (2026-12-24)
+    // 19 / 6 / 0 before 555 became an amount outside Thai and Chinese (2026-12-25)
+    expect(plain(runMatrix(confidentLanguage, LANG_CHAT6_LAUGH).total)).toEqual({ right: 18, silent: 7, wrong: 0 });
   });
 
   it('mesure le chemin brut en totaux', () => {
@@ -64,7 +67,9 @@ describe('le corpus 6, aveugle', () => {
     expect(plain(runMatrix(detectLanguage, LANG_CHAT6_ROMAN).total)).toEqual({ right: 5, silent: 42, wrong: 3 });
     // avant : 7 / 9 / 9
     // 9 / 9 / 7 avant les mots partages retires (vse, iz, mia, давай) et le lexique ajoute (2026-11-04)
-    expect(plain(runMatrix(detectLanguage, LANG_CHAT6_LAUGH).total)).toEqual({ right: 11, silent: 7, wrong: 7 });
+    // 11 / 7 / 7 before the laugh stopped naming the line (2026-12-24)
+    // 19 / 5 / 1 before 555 became an amount outside Thai and Chinese (2026-12-25)
+    expect(plain(runMatrix(detectLanguage, LANG_CHAT6_LAUGH).total)).toEqual({ right: 18, silent: 6, wrong: 1 });
   });
 
   it('n est lu par aucun autre fichier', () => {

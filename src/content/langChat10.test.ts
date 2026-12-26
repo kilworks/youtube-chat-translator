@@ -41,7 +41,8 @@ describe('le corpus 10, aveugle', () => {
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT10_ROMAN).total)).toEqual({ right: 2, silent: 48, wrong: 0 });
     // avant le rire : 6 / 14 / 5
     // 6 / 16 / 3 avant dah malais retire, rire coreen en syllabes, karne/baad (2026-11-04)
-    expect(plain(runMatrix(confidentLanguage, LANG_CHAT10_LAUGH).total)).toEqual({ right: 17, silent: 8, wrong: 0 });
+    // 17 / 8 / 0 before the laugh stopped naming the line (2026-12-24)
+    expect(plain(runMatrix(confidentLanguage, LANG_CHAT10_LAUGH).total)).toEqual({ right: 23, silent: 2, wrong: 0 });
   });
 
   it('mesure le chemin brut en totaux', () => {
@@ -49,9 +50,11 @@ describe('le corpus 10, aveugle', () => {
     // 256 / 84 / 85 avant les penchants du chemin brut (2026-11-04)
     expect(plain(runMatrix(detectLanguage, LANG_CHAT10).total)).toEqual({ right: 369, silent: 55, wrong: 1 });
     // 4 / 29 / 17 avant dah malais retire, rire coreen en syllabes, karne/baad (2026-11-04)
-    expect(plain(runMatrix(detectLanguage, LANG_CHAT10_ROMAN).total)).toEqual({ right: 6, silent: 43, wrong: 1 });
+    // 6 / 43 / 1 before the laugh stopped naming the line (2026-12-24)
+    expect(plain(runMatrix(detectLanguage, LANG_CHAT10_ROMAN).total)).toEqual({ right: 6, silent: 44, wrong: 0 });
     // 15 / 2 / 8 avant dah malais retire, rire coreen en syllabes, karne/baad (2026-11-04)
-    expect(plain(runMatrix(detectLanguage, LANG_CHAT10_LAUGH).total)).toEqual({ right: 17, silent: 6, wrong: 2 });
+    // 17 / 6 / 2 before the laugh stopped naming the line (2026-12-24)
+    expect(plain(runMatrix(detectLanguage, LANG_CHAT10_LAUGH).total)).toEqual({ right: 23, silent: 1, wrong: 1 });
   });
 
   it('n est lu par aucun autre fichier', () => {

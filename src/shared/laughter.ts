@@ -206,9 +206,16 @@ const FORMES: FormeDeRire[] = [
   { motif: /^(?:อิ){2,}$/ },
 ];
 
+/** The laugh without the marks around it: "kkkkk!" is "kkkkk". */
+const bare = (text: string): string => text.trim().replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '');
+
+/** A laugh in digits is one beside Thai or Chinese only: "donated 555" and "gold 2333" are amounts. */
+export const isAmount = (token: string, line: string): boolean =>
+  /^\d+$/.test(bare(token)) && !/[\p{Script=Thai}\p{Script=Han}]/u.test(line);
+
 /** Every message that is nothing but laughter, in any of the forms above. */
 export function isLaughter(text: string): boolean {
-  const t = text.trim();
+  const t = bare(text);
   if (!t) return false;
   return FORMES.some((f) => f.motif.test(t));
 }
@@ -221,7 +228,7 @@ export function isLaughter(text: string): boolean {
  * engine as the source language.
  */
 export function laughterLanguage(text: string): string | undefined {
-  const t = text.trim();
+  const t = bare(text);
   if (!t) return undefined;
   for (const f of FORMES) {
     if (f.langue && f.motif.test(t)) return f.langue;

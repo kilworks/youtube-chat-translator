@@ -1,6 +1,7 @@
 import { GOOGLE_CLIENTS, GOOGLE_MULTI_ENDPOINT, PROVIDER_ENDPOINTS } from '~/shared/constants';
 import { ConcurrencyQueue } from '../queue';
 import { createMetrics } from '~/shared/metrics';
+import { readsAsRomaji, romajiToKana } from '~/shared/romaji';
 import type { TranslationRequest } from '~/shared/types';
 import { ProviderError, type ProviderContext, type ProviderResult, type TranslationProvider } from './types';
 
@@ -85,6 +86,23 @@ async function tryWithClient(req: TranslationRequest, client: string, signal?: A
 /** Worth asking the other client at once: a throttle, or a server error, which is gone on the next request. */
 function otherClientMayAnswer(err: unknown): boolean {
   return err instanceof ProviderError && (err.code === 'rate_limit' || err.code.startsWith('http_5'));
+}
+
+/**
+ * Japanese typed in Latin letters goes out in kana. As typed, Google hands it back
+ * ("kore wa kateru") or takes it for another language ("ohayou" came back as "oh you").
+ */
+function inKana(req: TranslationRequest): TranslationRequest {
+  if ((req.sourceLangHint && req.sourceLangHint !== 'ja') || !readsAsRomaji(req.text)) return req;
+  return { ...req, text: romajiToKana(req.text) ?? req.text, sourceLangHint: 'ja' };
+}
+
+const lettersOf = (text: string): string => text.replace(/\P{L}+/gu, '');
+
+/** Kana handed back untranslated are not what the chatter typed: the line comes back as it was, like any other Google leaves. */
+function asTyped(req: TranslationRequest, res: ProviderResult): ProviderResult {
+  const sent = inKana(req).text;
+  return sent !== req.text && lettersOf(res.translatedText) === lettersOf(sent) ? { ...res, translatedText: req.text } : res;
 }
 
 // Smart client rotation: on rate-limit, immediately retry with the alternate
@@ -255,6 +273,6 @@ export const googleProvider: TranslationProvider = {
   requiresKey: false,
   supportsBatch: true,
   isConfigured: () => true,
-  translate: call,
-  translateBatch: batchCall,
+  translate: async (req, ctx) => asTyped(req, await call(inKana(req), ctx)),
+  translateBatch: async (reqs, ctx) => (await batchCall(reqs.map(inKana), ctx)).map((res, i) => asTyped(reqs[i]!, res)),
 };

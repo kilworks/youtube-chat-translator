@@ -1,6 +1,6 @@
 import { hasJaOnlyForm } from './hanJaForms';
 import { isSupportedLang, normalizeLang } from '~/shared/languages';
-import { isLaughter, laughterLanguage } from '~/shared/laughter';
+import { isAmount, isLaughter, laughterLanguage } from '~/shared/laughter';
 import { isArabizi } from '~/shared/arabizi';
 import { romanisedLanguage } from '~/shared/romanised';
 import { send } from '~/shared/messages';
@@ -2716,8 +2716,9 @@ function hanOnlyLength(trimmed: string): number {
 }
 
 function shouldSkipLid(trimmed: string): boolean {
-  if (LETTRES_MONGOLES.test(trimmed) || MOTS_MONGOLS.test(trimmed)) return true;
-  const letters = stripForScriptCheck(trimmed);
+  if (LETTRES_MONGOLES.test(trimmed) || MOTS_MONGOLS.test(trimmed) || loneWordByLaugh(trimmed)) return true;
+  // On what the classifier would read: a Latin laugh does not make a Chinese line mixed.
+  const letters = stripForScriptCheck(lidText(trimmed));
   if (letters.length < 2) return true;
   return HAN_ONLY_LETTERS.test(letters);
 }
@@ -2725,28 +2726,47 @@ function shouldSkipLid(trimmed: string): boolean {
 /**
  * Rules that feed flags and filters (`detectLanguage`) without claiming a cloud
  * source language (`confidentLanguage`): romanised non-Latin chat, Arabizi,
- * Arabic chat greetings, laughter alongside unknown words, and neighbour-pair
- * leanings (`PENCHANTS`). Checked before the linear classifier so it cannot
- * override explicit vetoes or mislabel romanised/Arabic chat.
+ * Arabic chat greetings and neighbour-pair leanings (`PENCHANTS`). Checked before
+ * the linear classifier so it cannot override explicit vetoes or mislabel
+ * romanised/Arabic chat.
  */
 function detectPreModel(trimmed: string): string | undefined {
   const romanise = romanisedLanguage(trimmed);
   if (romanise) return romanise;
   if (isArabizi(trimmed)) return 'ar';
   if (arabeDeChat(trimmed)) return 'ar';
-  if (trimmed.length <= SHORT_TEXT_MAX) {
-    const rire = detectByShortWords(trimmed, true);
-    if (rire) return rire;
-  }
-  return detectByPenchant(trimmed);
+  return (loneWordByLaugh(trimmed) ? detectByLaughter(trimmed) : undefined) ?? detectByPenchant(trimmed);
 }
 
+/** The words of a line without the laughter that marks a language, which people of every language type. */
+const wordsOf = (trimmed: string): string[] =>
+  memo(WORDS_MEMO, trimmed, (t) => t.split(/\s+/).filter((w) => !laughterLanguage(w) || isAmount(w, t)).join(' '))!.split(' ').filter(Boolean);
+
+/** One word beside a laugh is too little for the classifier: "kkkk mano 😂" came out Lithuanian. */
+function loneWordByLaugh(trimmed: string): boolean {
+  const words = wordsOf(trimmed);
+  return words.length < trimmed.split(/\s+/).length && words.filter((w) => /\p{L}/u.test(w)).length < 2;
+}
+
+/**
+ * Laughter beside words no table knows, asked only when the classifier is not sure. It used to come
+ * before, so the laugh named the line whatever the words said: "abi ne bu kkkkk" was Portuguese and
+ * "no puedo mas wkwk" Indonesian.
+ */
+const detectByLaughter = (trimmed: string): string | undefined =>
+  trimmed.length <= SHORT_TEXT_MAX ? detectByShortWords(trimmed, true) : undefined;
+
+/**
+ * What the classifier reads, and the key of its verdict: the words without that laughter ("le modo dort
+ * jajajaja" was Spanish). Lowercased, as the model does itself, so a shouted line shares the verdict.
+ */
+const lidText = (trimmed: string): string => (wordsOf(trimmed).join(' ') || trimmed).toLowerCase();
+
 function getCachedOrSyncLid(trimmed: string): LidPrediction | undefined {
-  // lidNormalize lowercases, so a shouted line and its lowercased retry share one verdict.
-  const key = trimmed.toLowerCase();
+  const key = lidText(trimmed);
   if (LID_MEMO.has(key)) return LID_MEMO.get(key);
   if (!syncLidPredictor) return undefined;
-  const pred = syncLidPredictor(trimmed);
+  const pred = syncLidPredictor(key);
   if (LID_MEMO.size >= MEMO_MAX) LID_MEMO.delete(LID_MEMO.keys().next().value!);
   LID_MEMO.set(key, pred);
   return pred;
@@ -2763,13 +2783,13 @@ export async function ensureLid(text: string): Promise<LidPrediction | undefined
   if (detectByLookup(trimmed) || estHinglish(trimmed) || detectPreModel(trimmed) || shouldSkipLid(trimmed)) {
     return undefined;
   }
-  const key = trimmed.toLowerCase();
+  const key = lidText(trimmed);
   if (LID_MEMO.has(key)) return LID_MEMO.get(key);
   if (syncLidPredictor) return getCachedOrSyncLid(trimmed);
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return undefined;
   const inflight = INFLIGHT_LID.get(key);
   if (inflight) return inflight;
-  const p = send({ type: 'lid.detect', text: trimmed })
+  const p = send({ type: 'lid.detect', text: key })
     .then((res) => (res.type === 'lid.result' ? res.payload : undefined))
     .catch(() => undefined)
     .then((pred) => {
@@ -2779,8 +2799,8 @@ export async function ensureLid(text: string): Promise<LidPrediction | undefined
       // Drop any pre-warm memo so confidentLanguage/detectLanguage pick up the verdict.
       LOOKUP_MEMO.delete(trimmed);
       DETECT_MEMO.delete(trimmed);
-      LOOKUP_MEMO.delete(key);
-      DETECT_MEMO.delete(key);
+      LOOKUP_MEMO.delete(trimmed.toLowerCase());
+      DETECT_MEMO.delete(trimmed.toLowerCase());
       return pred;
     });
   INFLIGHT_LID.set(key, p);
@@ -2819,6 +2839,7 @@ export function confidentLanguage(text: string): string | undefined {
  */
 const MEMO_MAX = 512;
 const TABLES_MEMO = new Map<string, string | undefined>();
+const WORDS_MEMO = new Map<string, string | undefined>();
 const LOOKUP_MEMO = new Map<string, string | undefined>();
 const DETECT_MEMO = new Map<string, string | undefined>();
 const BROWSER_MEMO = new Map<string, string | undefined>();
@@ -2908,7 +2929,7 @@ function detectUncached(trimmed: string): string | undefined {
     // Pure Han text without Simplified/Traditional/Japanese-only markers: keep
     // `confidentLanguage` silent so the cloud auto-detects zh vs zh-tw vs ja,
     // and match legacy franc (>= 3 Han chars -> 'zh') for flags and allowlist.
-    return hanOnlyLength(trimmed) >= 3 ? 'zh' : undefined;
+    return hanOnlyLength(lidText(trimmed)) >= 3 ? 'zh' : undefined;
   }
 
   const lid = getCachedOrSyncLid(trimmed);
@@ -2916,5 +2937,5 @@ function detectUncached(trimmed: string): string | undefined {
     const norm = normalizeLang(lid.lang);
     return isSupportedLang(norm) ? norm : undefined;
   }
-  return undefined;
+  return detectByLaughter(trimmed);
 }

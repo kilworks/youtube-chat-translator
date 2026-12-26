@@ -39,7 +39,8 @@ describe('le corpus 9, aveugle', () => {
     // avant les regles des corpus 7 et 8 : 0 / 48 / 2
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT9_ROMAN).total)).toEqual({ right: 1, silent: 47, wrong: 2 });
     // avant le rire : 10 / 11 / 4
-    expect(plain(runMatrix(confidentLanguage, LANG_CHAT9_LAUGH).total)).toEqual({ right: 17, silent: 7, wrong: 1 });
+    // 17 / 7 / 1 before the laugh stopped naming the line (2026-12-24)
+    expect(plain(runMatrix(confidentLanguage, LANG_CHAT9_LAUGH).total)).toEqual({ right: 20, silent: 5, wrong: 0 });
   });
 
   it('mesure le chemin brut en totaux', () => {
@@ -48,7 +49,8 @@ describe('le corpus 9, aveugle', () => {
     // 271 / 87 / 67 avant les penchants du chemin brut (2026-11-04)
     expect(plain(runMatrix(detectLanguage, LANG_CHAT9).total)).toEqual({ right: 389, silent: 35, wrong: 1 });
     expect(plain(runMatrix(detectLanguage, LANG_CHAT9_ROMAN).total)).toEqual({ right: 3, silent: 45, wrong: 2 });
-    expect(plain(runMatrix(detectLanguage, LANG_CHAT9_LAUGH).total)).toEqual({ right: 17, silent: 5, wrong: 3 });
+    // 17 / 5 / 3 before the laugh stopped naming the line (2026-12-24)
+    expect(plain(runMatrix(detectLanguage, LANG_CHAT9_LAUGH).total)).toEqual({ right: 20, silent: 5, wrong: 0 });
   });
 
   it('n est lu par aucun autre fichier', () => {
