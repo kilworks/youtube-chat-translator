@@ -1365,7 +1365,9 @@ describe('the report of a line that names someone', () => {
     // One that is nothing but a site name goes out as the link it may be, and the words glued on after it stay.
     expect(report('@first.last hola', 'salut @first.last.', '')).toEqual(['[link] hola', 'salut [link].', '']);
     expect(report('see @my-site.comを見て @some-one', 'see @my-site.com @some-one', '').slice(0, 2)).toEqual(['see [link]を見て @user', 'see [link] @user']);
-    expect(report('@my-site.com...hello @some-one', '@my-site.com・を見て @some-one', '').slice(0, 2)).toEqual(['[link]...hello @user', '[link]・を見て @user']);
+    expect(report('@my-site.com...hello @some-one', '@my-site.com・を見て @some-one', '').slice(0, 2)).toEqual(['[link]...hello @user', '@user・を見て @user']);
+    // An engine may write the middle dot of a name as the wide one.
+    expect(report('@first.last·太郎 hi', '@first.last・太郎 salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
   });
 
   it('is not fooled by a name that starts another', () => {
@@ -1393,10 +1395,10 @@ describe('the report of a line that names someone', () => {
     expect(report('thanks @İsim-bir', '@İsim-birさんに感謝', '')[1]).toBe('@userさんに感謝');
     // Not where it holds another name that starts the same.
     expect(report('@some @some-oneさん', '@some-oneに感謝 @some', '').slice(0, 2)).toEqual(['@user @user', '@userに感謝 @user']);
-    expect(report('@하늘 @하늘★별님', '@하늘★별さん @하늘さん', '').slice(0, 2)).toEqual(['@user @user', '@user @userさん']);
+    expect(report('@하늘 @하늘★별', '@하늘★별さん @하늘', '').slice(0, 2)).toEqual(['@user @user', '@userさん @user']);
     // Not a word cut in two where both lines start alike, nor one behind the same sign in both.
     expect(report('@some-one感謝します', '@some-one感谢你', '').slice(0, 2)).toEqual(['@user', '@user感谢你']);
-    expect(report('@하늘~사랑해 @some-one', '@하늘~love you @some-one', '').slice(0, 2)).toEqual(['@user @user', '@user~love you @user']);
+    expect(report('@some-one❤️ありがとう', '@some-one❤️thank you', '').slice(0, 2)).toEqual(['@user', '@user❤️thank you']);
     // An emoji right after a name is no part of it.
     expect(report('@하늘❤️ love you', '@하늘さん大好き', '@하늘さん愛してる')).toEqual(['@user love you', '@userさん大好き', '@userさん愛してる']);
   });
@@ -1414,6 +1416,10 @@ describe('the report of a line that names someone', () => {
     expect(report('＠中島-愛子 こんにちは', '@中岛-爱子 你好', '').slice(0, 2)).toEqual(['@user こんにちは', '@user 你好']);
     expect(report('＠中島愛子 ＠中村 @some-one', '@中岛爱子 @中村 @some-one', '').slice(0, 2)).toEqual(['@user @user @user', '@user @user @user']);
     expect(report('＠some-king ＠some hi', '@some-roi @some salut', '').slice(0, 2)).toEqual(['@user @user hi', '@user @user salut']);
+    expect(report('＠some-king hi', '@some王 你好', '').slice(0, 2)).toEqual(['@user hi', '@user 你好']);
+    // In doubt the words glued on go out too: the sign may stand in a name.
+    expect(report('＠田中★太郎 hi', '@田中★Taro salut', '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
+    expect(report('@하늘~사랑해', '@하늘~love you', '').slice(0, 2)).toEqual(['@user', '@user you']);
   });
 
   it('still takes an address out whole', () => {
