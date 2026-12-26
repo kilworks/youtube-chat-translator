@@ -62,10 +62,10 @@ try {
   fs.rmSync(requete, { force: true });
 }
 
-// Les chemins relatifs pointent depuis la racine du depot : on les absolutise
+// Les chemins relatifs partent du dossier du fichier source : on les absolutise
 // pour que la page rendue puisse vivre ailleurs.
 const absolu = corps.replace(/src="(?!https?:|data:|\/\/)([^"]+)"/g, (_, rel) => {
-  return `src="${pathToFileURL(path.join(ROOT, rel)).href}"`;
+  return `src="${pathToFileURL(path.resolve(path.dirname(CHEMIN), rel)).href}"`;
 });
 
 const page = `<!doctype html><meta charset="utf-8"><title>${SOURCE} rendu</title>

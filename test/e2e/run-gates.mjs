@@ -89,8 +89,10 @@ const GATES = [
   // les 621 tests verts et fait rougir cette porte.
   ['translate-navigation', 'node', ['test/e2e/translate-offline.mjs', '--navigation']],
   // La pause du bandeau est par chaine : elle ne doit ni deborder sur la
-  // suivante ni se perdre au retour. Chaque direct y a son document de chat,
-  // comme sur YouTube.
+  // suivante ni se perdre au retour. Couverture propre, mesuree : sans le
+  // rattrapage de route dans le rappel de l'observateur, le retour sur une
+  // chaine en pause la retrouve traduite (ligne D) et cette porte rougit ; les
+  // 39 autres restent vertes.
   ['nav-monde', 'node', ['test/e2e/nav-monde.mjs']],
   // Un onglet Kick ouvert pendant une mise a jour doit continuer de traduire,
   // avec une seule copie de chaque piece posee. Couverture propre, mesuree :
