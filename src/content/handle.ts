@@ -60,15 +60,18 @@ export function setWordsWithHandles(el: HTMLElement, text: string): void {
 const NAME_OUT = '\uE002';
 /** What that file takes out as a link, an "@" before it included: "bob@site.com", "@site.com/x". */
 const SITE = '(?:[\\p{sc=Latin}\\p{sc=Cyrillic}\\p{sc=Greek}\\p{N}_-]+\\.)+[a-z]{2,}(?![a-z0-9])';
-/** Two dots in a row end a name: "@bob...hello" calls "bob". */
-const ONE_DOT = '(?!\\.\\.)';
+/** Three dots end a name: "@bob...hello" calls "bob". */
+const NO_DOTS = '(?!\\.{3})';
 /** The "@" of a name, not of such an address. "@first.last-one" goes on after what looks like a site: a name. */
-const GOES_ON = `(?:(?:${ONE_DOT}${SEPARATOR})+|(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
+const GOES_ON = `(?:(?:${NO_DOTS}${SEPARATOR})+|・?(?![${NO_SPACE_SCRIPTS}]))[\\p{L}\\p{N}_]`;
 const CALL = `(?:(?<=[\\w.+-])[@＠](?!${SITE})|(?<![\\w.+-])[@＠](?!${SITE}(?!${GOES_ON})))`;
 /** All that may be a name after its "@", words glued on included: the signs are those that file counts in one. */
-const CALLED = new RegExp(`${CALL}(?:${ONE_DOT}[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-])*[\\p{L}\\p{M}\\p{N}_]`, 'giu');
+const CALLED = new RegExp(`${CALL}(?:${NO_DOTS}[\\p{L}\\p{M}\\p{N}\\p{S}\\p{Cf}_.・·-])*[\\p{L}\\p{N}_]\\p{M}*`, 'giu');
 const LATIN_NAME = new RegExp(`^${LATIN_HANDLE}`, 'u');
+const SIGN = /[^\p{L}\p{M}\p{N}_]/u;
+/** How words start that are glued on after a name: in a script without spaces, or by a sign too, where its end is sure. */
 const UNSPACED = new RegExp(`^[${NO_SPACE_SCRIPTS}]`, 'u');
+const APART = new RegExp(`^(?:[${NO_SPACE_SCRIPTS}]|${SIGN.source})`, 'u');
 
 /**
  * A line and its translation as the public report may show them. The rule all three sites share cuts a name of the
@@ -77,14 +80,16 @@ const UNSPACED = new RegExp(`^[${NO_SPACE_SCRIPTS}]`, 'u');
  */
 export function withoutHandles(original: string, translated: string): { original: string; translated: string } {
   const names = (original.match(CALLED) ?? []).map((called) => called.slice(1)).sort((a, b) => b.length - a.length);
-  if (!names.some((name) => /[^\p{L}\p{M}\p{N}_]/u.test(name))) return { original, translated };
+  if (!names.some((name) => SIGN.test(name))) return { original, translated };
   // Words glued on after a name, as Japanese does, are the translation: they stay. Where the name ends, the line
-  // itself says, or else the script: nobody can tell "@viewer1たなか" from a name and a word.
+  // itself says, unless it holds a longer one that starts the same. Else the script does: nobody can tell
+  // "@viewer1たなか" from a name and a word.
   const words = (after: string): string => {
     if (names.some((name) => name.startsWith(after))) return '';
-    const name = names.find((n) => after.startsWith(n)) ?? LATIN_NAME.exec(after)?.[0] ?? after;
-    const rest = after.slice(name.length);
-    return UNSPACED.test(rest) ? rest : '';
+    const known = names.find((name) => after.startsWith(name));
+    const sure = known !== undefined && !names.some((name) => name !== known && name.startsWith(known));
+    const rest = after.slice((sure ? known : (LATIN_NAME.exec(after)?.[0] ?? after)).length);
+    return (sure ? APART : UNSPACED).test(rest) ? rest : '';
   };
   return { original: original.replace(CALLED, NAME_OUT), translated: translated.replace(CALLED, (called) => NAME_OUT + words(called.slice(1))) };
 }

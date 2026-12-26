@@ -1384,12 +1384,21 @@ describe('the report of a line that names someone', () => {
     expect(report('thanks @viewer1', '@viewer1さんに感謝', '@viewer1さん感謝')).toEqual(['thanks @user', '@userさんに感謝', '@userさん感謝']);
   });
 
-  it('ends a name at two dots in a row', () => {
+  it('ends a name at three dots', () => {
     expect(report('@some-one...hello you', '@some-one...bonjour toi', '').slice(0, 2)).toEqual(['@user...hello you', '@user...bonjour toi']);
   });
 
+  it('keeps the words behind a sign where the line says that the name ends before it', () => {
+    for (const sign of ['～', '・', '-', '..', '❤️']) expect(report('thanks @some-one', `@some-one${sign}感謝`, '')[1]).toBe(`@user${sign}感謝`);
+    // Not where it holds another name that starts the same.
+    expect(report('@some @some-oneさん', '@some-oneに感謝 @some', '').slice(0, 2)).toEqual(['@user @user', '@userに感謝 @user']);
+    expect(report('@하늘 @하늘★별님', '@하늘★별さん @하늘', '').slice(0, 2)).toEqual(['@user @user', '@user @user']);
+    // An emoji right after a name is no part of it.
+    expect(report('@하늘❤️ love you', '@하늘さん大好き', '@하늘さん愛してる')).toEqual(['@user love you', '@userさん大好き', '@userさん愛してる']);
+  });
+
   it('takes out the whole of a name that holds a sign, as that of a channel may', () => {
-    for (const name of ['@하늘★별', '＠田中・太郎', '@می\u200Cخواهم', '@some★one']) {
+    for (const name of ['@하늘★별', '＠田中・太郎', '@می\u200Cخواهم', '@some★one', '@some..one-two', '@first.last・one']) {
       expect(report(`${name} hi`, `${name} salut`, '').slice(0, 2)).toEqual(['@user hi', '@user salut']);
       expect(report(`${name} @some-one hi`, `${name} @some-one salut`, '').slice(0, 2)).toEqual(['@user @user hi', '@user @user salut']);
     }
