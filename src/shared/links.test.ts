@@ -115,6 +115,90 @@ describe('LINK_RE', () => {
     expect(found(`${link} 見て`)).toEqual([link]);
     expect(maskLinks(`${link} 見て`).text).toBe('\u27e61\u27e7 見て');
   });
+  // A quote or an apostrophe ended the address, and the token behind it went out as words.
+  it.each([
+    "https://example.com/a'b?token=abc",
+    'https://example.com/a"b?token=abc',
+    "https://example.com/a'?token=abc",
+    "https://example.com/a?q=it's&token=abc",
+    "https://example.com/a?q='x'&token=abc",
+    'https://example.com/a?token=ab"cd',
+    "https://example.com/a#it's",
+    "https://example.com/a'b%3Ftoken%3Dabc",
+    "https://example.com/a'日本?token=abc",
+    "https://example.com/a?q=it's&w=猫、犬",
+    "https://example.com'b?token=abc",
+    'https://example.com"/x?token=abc',
+    'https://"x?token=abc',
+    "https://example.com/wiki/Don't_Panic",
+    "https://example.com/a，it's?token=abc",
+    'https://example.com/a，"b?token=abc',
+    "www.example.com/a'b?token=abc",
+    "x.com/a'b?token=abc",
+    'x.com/a"b?token=abc',
+    "x.com/a?q=it's&token=abc",
+    "x.com'b?token=abc",
+    'x.com’b?token=abc',
+    "example.de/a'b?token=abc",
+    "x.com/wiki/Don't_Panic",
+  ])('keeps an address whole around a quote in it: %s', (link) => {
+    for (const line of [`${link} 見て`, `${link}, ok`]) expect(found(line), line).toEqual([link]);
+    expect(maskLinks(`voir ${link} ok`).text).toBe('voir \u27e61\u27e7 ok');
+  });
+  it('keeps the token of an address in quotes too', () => {
+    expect(maskLinks(`voir "https://example.com/a"b?token=abc" et 'x.com/a'b?token=abc' ok`).text).not.toContain('token');
+  });
+  // Without https the address ended at the wide sign, and its token went out as words.
+  it.each([
+    'x.com/a，b?token=abc',
+    'example.com/a（b）?token=abc',
+    'example.com/a。b/c?token=abc',
+    'example.com/a，b/abc',
+    'example.com/a，看这个?token=abc',
+    'example.com/a，b%3Ftoken%3Dabc',
+    'example.com/日本/edit?token=abc',
+    'example.com/a?q=猫、犬&token=abc',
+    'example.com，b/c?token=abc',
+    'example.com:8080/a，b?token=abc',
+    'example.de/a，b?token=abc',
+    'clips.twitch.tv/a，b?token=abc',
+    'discord.gg/a，b?token=abc',
+    'X.COM/A，B?TOKEN=ABC',
+    'x.com/a，jean@example.com/b?token=abc',
+    'x.com/a，seehttps://example.academy/x?token=abc',
+  ])('keeps an address without https whole when more of it follows: %s', (link) => {
+    expect(found(`${link} 見て`)).toEqual([link]);
+    expect(maskLinks(`voir ${link} ok`).text).toBe('voir \u27e61\u27e7 ok');
+  });
+  it.each([
+    ["j'adore x.com, c'est top", "j'adore ⟦1⟧, c'est top"],
+    ["l'appli x.com/a c'est bien", "l'appli ⟦1⟧ c'est bien"],
+    ["l'adresse 'https://x.com/a' marche", "l'adresse '⟦1⟧' marche"],
+    ['"https://x.com/a?b=1", dit-il', '"⟦1⟧", dit-il'],
+    ['"x.com/a" et "x.com"', '"⟦1⟧" et "⟦2⟧"'],
+    ["'https://x.com/a','https://example.com/b?c=1'", "'⟦1⟧','⟦2⟧'"],
+    ["'x.com/a','example.com/b?c=1'", "'⟦1⟧','⟦2⟧'"],
+    ['"https://b23.tv/abc"太好笑了兄弟们', '"⟦1⟧"太好笑了兄弟们'],
+    ['"https://x.com/a"太好笑了，a/b', '"⟦1⟧"太好笑了，a/b'],
+    ['"https://x.com/a"，你看了吗?ok', '"⟦1⟧"，你看了吗?ok'],
+    ["'https://x.com/a'c'est top", "'⟦1⟧'c'est top"],
+    ['"x.com/a"is great', '"⟦1⟧"is great'],
+    ['"https://x.com/a","example.com/b"', '"⟦1⟧","⟦2⟧"'],
+    ['"https://x.com/a"、"youtube.com/watch?v=1"', '"⟦1⟧"、"⟦2⟧"'],
+    ['youtube.com/@bob，24/7直播', '⟦1⟧，24/7直播'],
+    ['x.com/a，5/2/10', '⟦1⟧，5/2/10'],
+    ['"https://x.com/a?b=c"[emote:1:KEKW]and/or', '"⟦1⟧"[emote:1:KEKW]and/or'],
+    ['x.com/a?b=c，[emote:1:KEKW]and/or', '⟦1⟧，[emote:1:KEKW]and/or'],
+    ["x.com's new look", "⟦1⟧'s new look"],
+    ['x.com/a，太好笑了兄弟们', '⟦1⟧，太好笑了兄弟们'],
+    ['x.com/a，你看了吗?', '⟦1⟧，你看了吗?'],
+    ['x.com/a，我觉得5/2/10很好', '⟦1⟧，我觉得5/2/10很好'],
+    ['x.com/aを見て、笑った/泣いた', '⟦1⟧を見て、笑った/泣いた'],
+    ['x.com，太好笑了a/b', '⟦1⟧，太好笑了a/b'],
+    ['x.com/aを見てからyoutube.com/watch?v=1も見て', '⟦1⟧を見てから⟦2⟧も見て'],
+    ['x.com/a，看https://example.academy/x?token=abc', '⟦1⟧，看⟦2⟧'],
+    ['x.com/a，看www.example.com/x?token=abc', '⟦1⟧，看⟦2⟧'],
+  ])('leaves the sentence around an address to be translated: %s', (line, text) => expect(maskLinks(line).text).toBe(text));
   it.each([
     ['https://example.com/a，看https://example.academy/x?token=abc', '，看'],
     ['https://example.com/a，https://example.academy/x?token=abc', '，'],
@@ -123,10 +207,13 @@ describe('LINK_RE', () => {
     expect(maskLinks(`${line} 見て`).text).toBe(`\u27e61\u27e7${between}\u27e62\u27e7 見て`);
   });
   it('reads a trap of 2000 characters in no time', () => {
-    for (const trap of ['，', '（', '（a', 'a）', '，http', '，xhttps:/', '，%3']) {
-      const from = performance.now();
-      maskLinks(`https://example.com/${trap.repeat(2000 / trap.length)}`);
-      expect(performance.now() - from, trap).toBeLessThan(500);
+    const traps = ['，', '（', '（a', 'a）', '，http', '，xhttps:/', '，%3', "'", "'a", '"，', "'-", '，-a', "'a.", '，a.a.a.a.', 'を', 'を?a', "'?", '，&a', '"\'', '，----'];
+    for (const start of ['https://example.com/', 'https://example.com/?', 'https://', 'example.com/', 'example.com', '']) {
+      for (const trap of traps) {
+        const from = performance.now();
+        maskLinks(start + trap.repeat(2000 / trap.length));
+        expect(performance.now() - from, start + trap).toBeLessThan(500);
+      }
     }
   });
   it('sends the sentence behind that punctuation, and puts the address back', () => {

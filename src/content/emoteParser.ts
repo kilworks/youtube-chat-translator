@@ -1,7 +1,7 @@
 import { LINK_RE, linkMark, trimLink, withoutMarks } from '~/shared/links';
 import { SHOUTED_END } from '~/shared/normalize';
 import type { TextToken } from '~/shared/types';
-import { CHANNEL_LINK_SOURCE, HANDLE_SOURCE } from './handle';
+import { CHANNEL_LINK_SOURCE, HANDLE_SOURCE, linksWithChannels } from './handle';
 
 // Emoji drawn by YouTube are images and never reach this text (selectors.ts reads text
 // fragments only). What does reach it: @mentions and bare URLs. `[emote:<id>:<name>]` is the composer's own markup for an emote (composeLogic).
@@ -95,9 +95,8 @@ export function parseChatContent(content: string, keep?: KeepWords): ParsedConte
     });
   }
 
-  for (const match of content.matchAll(ANY_LINK_RE)) {
-    if (match.index === undefined) continue;
-    const href = trimLink(match[0]);
+  for (const match of linksWithChannels(content, ANY_LINK_RE)) {
+    const href = trimLink(match.link);
     if (overlaps(markers, match.index, match.index + href.length)) continue;
     markers.push({
       start: match.index,

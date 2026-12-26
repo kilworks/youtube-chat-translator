@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseChatContent } from './emoteParser';
 import {
   COMPOSE_MAX_LEN,
   COMPOSE_PANEL_TOP_MARGIN,
@@ -228,6 +229,43 @@ describe('maskProtected / unmaskProtected', () => {
   it('leaves a laugh typed "www..." to the sentence', () => {
     expect(maskProtected('草www...今日も最高').masked).toContain('今日も最高');
   });
+  // The laugh was read with the address, which ended at the apostrophe.
+  it('keeps the address behind such a laugh whole', () => {
+    expect(maskProtected("草www...https://example.com/Don't?token=abc").tokens).toEqual(['www', "https://example.com/Don't?token=abc"]);
+  });
+  it.each([
+    ['www...@별빛', ['www', '@별빛']],
+    ['草www...今日も@별빛 最高', ['www', '@별빛']],
+    ['草www...hi@별빛', ['www', '@별빛']],
+    ['草www...(@별빛)', ['www', '@별빛']],
+    ['www..é.example/x?token=abc', ['www..é.example/x?token=abc']],
+    ['www...@some_user hi', ['www', '@some_user']],
+    ['草www...https://example.com/a', ['www', 'https://example.com/a']],
+    ['www..example.academy/x?token=abc', ['www..example.academy/x?token=abc']],
+  ])('keeps a name or an address behind such a laugh: %s', (line, kept) => {
+    const { masked, tokens } = maskProtected(line);
+    expect(tokens).toEqual(kept);
+    // A kept name may get a space before it.
+    expect(unmaskProtected(masked, tokens, line).replace('hi @', 'hi@')).toBe(line);
+  });
+  // The rule for a channel's address let its end go out as words.
+  it.each(["youtube.com/@some-name'b?token=abc", "youtube.com/@some-name?q=it's&token=abc", 'youtube.com/@some-name/a，b?token=abc', 'youtube.com/@some-name?q=猫、犬&token=abc', 'youtube.com/@some-name%3Ftoken%3Dabc', "youtube.com/@some.name/a'b?token=abc", 'youtube.com/@some.name/a，b?token=abc', "youtube.com/@some-name'b.html/x?token=abc", "youtube.com/@some-name/Don't_Panic", 'youtube.com/@some-name/a，b/abc', "youtube.com/@たなか太郎'b?token=abc", "m.youtube.com/@some-name'b?token=abc"])('keeps the address of a channel whole: %s', (link) => {
+    expect(maskProtected(`voir ${link} ok`).tokens).toEqual([link]);
+    expect(parseChatContent(`voir ${link} ok`).links).toEqual([link]);
+  });
+  it.each([
+    ['youtube.com/@たなか太郎，太好笑了', ['youtube.com/@たなか太郎']],
+    ['youtube.com/@some-name，24/7直播', ['youtube.com/@some-name']],
+    ['youtube.com/@たなか太郎、x.com/a?b=1', ['youtube.com/@たなか太郎', 'x.com/a?b=1']],
+    ['youtube.com/@bob,youtube.com/@たなか太郎 hi', ['youtube.com/@bob', 'youtube.com/@たなか太郎']],
+    ["youtube.com/@bob'youtube.com/@たなか太郎?token=abc", ['youtube.com/@bob', 'youtube.com/@たなか太郎?token=abc']],
+    ['youtube.com/@bob[emote:1:KEKW]youtube.com/@some-name?token=abc', ['youtube.com/@bob', 'youtube.com/@some-name?token=abc']],
+    ['youtube.com/@bob,hello friends', ['youtube.com/@bob']],
+    ['youtube.com/@bob...merci', ['youtube.com/@bob']],
+    ['youtube.com/@たなか太郎、x.com?b=1', ['youtube.com/@たなか太郎', 'x.com?b=1']],
+    ['youtube.com/@たなか太郎、youtube.com/@some-name', ['youtube.com/@たなか太郎', 'youtube.com/@some-name']],
+    ['www...@別-名', ['www', '@別-名']],
+  ])('still ends the address or the name of a channel where it ends: %s', (line, kept) => expect(maskProtected(line).tokens).toEqual(kept));
   it.each(["www.example.com/wiki/Don't_Panic", 'www.example.com/wiki/けいおん！の曲'])('keeps %s to the space, as with https', (link) => {
     expect(maskProtected(`regarde ${link} les amis`).tokens).toEqual([link]);
   });
