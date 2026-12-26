@@ -1,4 +1,4 @@
-import { GLUED, LINK_RE } from '~/shared/links';
+import { GLUED, LINK_RE, MAY_HOLD_LINK } from '~/shared/links';
 
 /**
  * The one rule for a handle after `@`, shared by the chat's mentions (emoteParser) and by the
@@ -48,6 +48,7 @@ const NEXT_LINK = /\bhttps?:\/\/|\bwww\.|(?:\bm\.)?youtube\.com\/@[\p{L}\p{N}_]|
  * `youtube.com/@name'b?token=abc` whole, whose end went to an engine.
  */
 export function* linksWithChannels(text: string, re: RegExp): Generator<{ index: number; link: string }> {
+  if (!MAY_HOLD_LINK.test(text)) return;
   const all = new RegExp(re);
   for (let m = all.exec(text); m; m = all.exec(text)) {
     let link = m[0];

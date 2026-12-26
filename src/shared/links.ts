@@ -133,6 +133,15 @@ export const LINK_RE = new RegExp(
   'giu',
 );
 
+/**
+ * Every address holds "://", or a dot with something behind it, but for a laugh typed "www.". LINK_RE is long: its first run alone takes the browser
+ * tens of milliseconds, and each line of a flood pays for the next ones. A line without either sign skips it.
+ */
+export const MAY_HOLD_LINK = /:\/\/\S|www\.|\.[^\s.]/i;
+
+/** The links of `text`, found by LINK_RE or by a rule built on it: one that needs neither sign would miss some here. */
+export const linksIn = (text: string, rule = LINK_RE): RegExpExecArray[] => (MAY_HOLD_LINK.test(text) ? [...text.matchAll(rule)] : []);
+
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{', '）': '（', '」': '「', '』': '『', '】': '【', '》': '《' };
 
 /** The link alone, without what belongs to the sentence: "seen x.com/a?", "(see x.com/a) ok". A bracket it opened itself stays. */
@@ -148,6 +157,7 @@ export function trimLink(match: string): string {
 }
 
 function replaceLinks(text: string, put: (link: string) => string): string {
+  if (!MAY_HOLD_LINK.test(text)) return text;
   return text.replace(LINK_RE, (match) => {
     const link = trimLink(match);
     return put(link) + match.slice(link.length);
