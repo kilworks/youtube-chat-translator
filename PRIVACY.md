@@ -110,9 +110,9 @@ These pieces of data live in your browser's extension storage:
   watched; the lists you wrote yourself (blocked words, blocked users, glossary)
   are in it.
 - A cache of recent translations (text + translation pair), keyed by text, on
-  this device. It holds chat messages and the drafts the compose preview
-  translated, without usernames or live. Entries are deleted after the age and count set in the options
-  (72 hours and 15,000 entries by default), checked once a day.
+  this device. It holds chat messages, without usernames or live. Entries are deleted after the age and count set in the
+  options (72 hours and 15,000 entries by default), checked once a day. What you type for the compose preview is not
+  stored there: its translations stay in the page and go when you close it.
 - A daily counter of how many requests you made, broken down by provider,
   detected language and channel. It stays on this device.
   The popup shows the counter and you can reset it.

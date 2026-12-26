@@ -28,7 +28,8 @@ this extension was tested on real lives.
 
 **Writing was not tested on the real site.** Type in your language, a preview shows the translation, and Tab or a click puts
 it in the box. YouTube does not say which language a stream speaks, so the preview writes in English until you pick another
-language from the flag beside the box. The box itself was measured signed in (an editable block), and the whole path runs in
+language from the flag beside the box. The emoji, links, `@names` and chat commands of your draft stay as you typed them,
+whichever engine answers. The box itself was measured signed in (an editable block), and the whole path runs in
 a real browser on a copy of it, but no draft has been written into the real one yet. If the box refuses the translation, it
 is copied instead, ready for Ctrl+V. The settings also say it was not tested.
 
@@ -44,8 +45,11 @@ is copied instead, ready for Ctrl+V. The settings also say it was not tested.
   `https://` server)
 - **On-device translation** in Chrome and Edge where the browser offers it: no network, no quota, and
   the text never leaves your computer
-- **Filters**: mute users or lives, hide lines containing a word, translate only the languages you pick, a glossary for
-  names the engines mangle
+- **Filters**: mute users or lives, hide the messages of the users you block (off by default), hide lines containing a word,
+  even disguised ("f1sh"), leave the languages you already read as they are, translate only the languages you pick, a
+  glossary for names the engines mangle. A change also counts for the messages already on screen
+- **Chat words**: slang that engines read word for word ("he is cooked", "que onda") is translated by what it means, and
+  links, `@names` and the names of people in this chat stay as typed
 - **Four display styles**: under the message, on the same line, in place of it, or only on hover
 - **Pause one live** from the chat bar without stopping the others. Changing lives or updating the extension keeps open
   tabs translating, no reload
@@ -114,7 +118,8 @@ The raw captures behind these choices show viewers' names, so they are not in th
 Translations make the list taller. A chat that thinks its reader scrolled up stops following, so the extension keeps the
 list on the newest message, lets go as soon as the reader scrolls up, and follows again once they are back at the end. A
 language change rewrites every translation and makes the browser move the list on its own; those moves decide nothing, so a
-reader who scrolled up stays where they are ([src/content/followBottom.ts](src/content/followBottom.ts)).
+reader who scrolled up stays where they are ([src/content/followBottom.ts](src/content/followBottom.ts)). The list is
+followed while the tab is hidden too, where a translation asked for before can still land.
 
 When YouTube changes its page, two tools say what broke:
 
@@ -142,6 +147,11 @@ Chromium's built-in translator needs no network and no quota. Chrome and Edge 13
 copy does, and each language pair needs its model downloaded once, with one click from the bar. Firefox does not have it.
 Wherever it is missing, the cloud chain takes over.
 
+A line leaves with its links, its `@names` and the names of people seen in this chat replaced by a mark, and they are put
+back where they stood. Such a name is kept without its `@` only when it cannot be a word: with a digit, an underscore or a
+capital inside. English chat slang, and about 110 expressions of twelve other languages, are said plainly before the line
+is sent; the message on screen is not touched. Japanese typed in Latin letters goes to Google in kana.
+
 The language of a line is settled by rules first, then by a small linear model that runs in the background worker
 (`public/lid/st3all-lin.bin`, 3.01 MB, checksum verified), then by the browser's own detector. No text leaves the browser
 for this step. The measurements on Han-only lines, made on Twitch chat, are in
@@ -155,7 +165,9 @@ Click the gear on the chat bar, or right-click the extension icon and choose Opt
   default), on-device first, or on-device only (the compose preview is then off, it only knows the cloud engines)
 - **Display**: target language, display style, original text and language badge, keeping messages deleted by a moderator (off by default), text size, line spacing, typeface, accent
   colour, chat theme, the compose preview (with its "not tested" note), and whether lives start on their own or on demand
-- **Filters**: bots, users, lives, keywords (matched as whole words), source languages, and a glossary of replacements
+- **Filters**: bots, users and a switch to hide their messages, lives, blocked words (one per line or separated by commas;
+  whole words, disguised ones included, and a star at the end for every word that starts the same), languages you already
+  read, source languages, and a glossary of replacements
 - **Advanced**: cache size and lifetime, concurrent requests, a per-live rate limit, backup and restore (the file never
   holds your DeepL key, your MyMemory email or your Lingva server)
 - **Activity**: messages translated, cache hits, every language seen in chat, and why each of the last 50 lines was
@@ -176,7 +188,10 @@ English · French · Spanish · Portuguese · Portuguese (Brazil) · German · I
 ## Known limits
 
 - Writing in the chat is untested on the real site (above).
-- YouTube does not tell the extension which language a stream speaks, so the compose preview starts in English.
+- YouTube does not tell the extension which language a stream speaks, so the compose preview starts in English. It does not
+  say which game is played either, so the name of a game can be translated like a word.
+- The lists read "-" and "_" as one: blocking `some-one` also blocks `some_one`.
+- A name with "-" or "." inside is kept as typed after its "@" only. Without it, its parts are read as words.
 - Settings kept per live (pause, remembered language) follow the video id. A channel's next stream has a new one.
 - The greeting YouTube draws exactly like a message is recognised by its text, in English and French only. In another
   YouTube language it is translated like a message until its wording is added to `NOTICE_TEXT`.
@@ -218,7 +233,7 @@ npm run icons            # the PNG icons, from the SVG
 
 Stack: Manifest V3, Vite 8, TypeScript 7, Preact 11, Tailwind 4, built on Node 26.
 
-Beyond the unit tests, 43 offline gates load the built extension into a real browser, drive it and assert what it does, with
+Beyond the unit tests, 44 offline gates load the built extension into a real browser, drive it and assert what it does, with
 a YouTube page and the translation engine both answered locally (`test/e2e/youtube-dom.mjs`, cut from the recon). They need
 Playwright, which is deliberately not a dependency: point `UX_KIT` at a folder whose `node_modules` holds it, or run
 `npm i -D playwright`.
@@ -234,7 +249,7 @@ pop-out chat: it adds made-up rows the extension reads like real ones.
 
 ### Files shared with the sister extensions
 
-The 326 files listed in [sister.txt](sister.txt) are the same byte for byte in Twitch Chat Translator: engines, cache,
+The 346 files listed in [sister.txt](sister.txt) are the same byte for byte in Twitch Chat Translator: engines, cache,
 language detection, settings, popup, options. Never edit one here: fix it there, then copy it. The check compares the two
 (also on every pull request, `.github/workflows/sister.yml`):
 
