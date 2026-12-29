@@ -117,6 +117,28 @@ describe('googleProvider batch', () => {
     expect(out.map((r) => r.translatedText)).toEqual(['T:one', 'T:two', 'T:three']);
   });
 
+  // Seen for two minutes on Japanese to French: every group came back blank from both clients, while each
+  // line asked alone was translated. Google was rested for every language.
+  it('asks the lines alone when a whole group comes back blank', async () => {
+    const seen: Seen[] = [];
+    fakeGoogle(seen, (q) => q.map(() => ['', 'ja']));
+    const out = await googleProvider.translateBatch!([req('1', 'PS5 ほしい'), req('2', 'おはよう'), req('3', '감사')], ctx);
+    expect(seen.map((s) => s.path)).toEqual(['t', 't', 'single', 'single', 'single']);
+    expect(out.map((r) => r.translatedText)).toEqual(['T:PS5 ほしい', 'T:おはよう', 'T:감사']);
+  });
+
+  it('asks one line only when Google answers nothing at all', async () => {
+    const asked: string[] = [];
+    globalThis.fetch = vi.fn(async (url: string) => {
+      const single = new URL(url).pathname.endsWith('/single');
+      asked.push(single ? 'single' : 't');
+      return new Response(JSON.stringify(single ? [[['', 'x']], null, 'ja'] : [[''], [''], ['']]), { status: 200 });
+    }) as unknown as typeof fetch;
+    await expect(googleProvider.translateBatch!([req('1', 'a'), req('2', 'b'), req('3', 'c')], ctx)).rejects.toMatchObject({ code: 'rate_limit' });
+    // Both clients for the group, both for the one line.
+    expect(asked).toEqual(['t', 't', 'single', 'single']);
+  });
+
   it('treats an empty reply as a soft block, like the single endpoint', async () => {
     const seen: Seen[] = [];
     fakeGoogle(seen, () => []);

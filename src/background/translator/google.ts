@@ -198,7 +198,7 @@ async function multiWithClient(reqs: TranslationRequest[], client: string, signa
     return { translatedText: pair[0], detectedLang: detected };
   });
   if (out.every((r) => !r.translatedText.trim())) {
-    throw new ProviderError('google', 'rate_limit', 'Google: blank translations (soft block)');
+    throw new BlankAnswer('google', 'rate_limit', 'Google: blank translations (soft block)');
   }
   return out;
 }
@@ -214,7 +214,15 @@ async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Prom
     } catch (err: unknown) {
       const fallback = GOOGLE_CLIENTS.find((c) => c !== primary) ?? primary;
       if (!otherClientMayAnswer(err) || fallback === primary) throw err;
-      out = await multiWithClient(reqs, fallback, ctx.signal);
+      out = await multiWithClient(reqs, fallback, ctx.signal).catch(async (second: unknown) => {
+        if (!(second instanceof BlankAnswer)) throw second;
+        // A refusal stays one, whatever blank the other client then gave.
+        if (!(err instanceof BlankAnswer)) throw err;
+        // The group endpoint can go blank for one pair of languages while the other endpoint still
+        // answers. One line asks: when it gets nothing either, this throws and Google rests.
+        const alone = await call(reqs[0]!, ctx);
+        return [alone, ...reqs.slice(1).map((): ProviderResult => ({ translatedText: '', detectedLang: 'auto' }))];
+      });
     }
   } catch (err: unknown) {
     if (!(err instanceof ShapeError)) throw err;
