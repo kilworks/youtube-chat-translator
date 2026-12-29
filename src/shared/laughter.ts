@@ -143,7 +143,7 @@ const FORMES: FormeDeRire[] = [
     motif: /^w{3,}$/i,
   },
   {
-    motif: /^ｗ{2,}$/,
+    motif: /^(?=.*ｗ)[wｗ]{2,}$/i,
     langue: 'ja',
   },
   {
@@ -161,11 +161,11 @@ const FORMES: FormeDeRire[] = [
   { motif: /^ه{3,}$/ },
   { motif: /^خ{3,}$/ },
   { motif: /^ח{3,}$/ },
-  { motif: /^[ㅋㅎ]{2,}$/ },
-  { motif: /^(?:하|크|키|히|흐){2,}$/ },
+  { motif: /^ㅍ?[ㅋㅎㅠㅜ]*[ㅋㅎ][ㅋㅎㅠㅜ]*(?:(?:(?<=[ㅋㅎ])ㅌ|(?<=[ㅋㅎ]{2})[ㄱㄴㅁ])(?=[ㅋㅎ])[ㅋㅎㅠㅜ]+)*$/ },
+  { motif: /^[푸크으아]?(?:([하크키히흐헤호후낄껄킥큭캬])\1+(?!\1))+[ㅋㅎㅠㅜ]*$/ },
   { motif: /^(?:哈){2,}$/ },
   { motif: /^(?:呵){2,}$/ },
-  { motif: /^(?:[wｗ]*草+[wｗ]*|大草原)$/ },
+  { motif: /^(?:[wｗ]*草+|大草原)[wｗ]*$/ },
   { motif: /^(?:हा){2,}$/ },
   { motif: /^(?:হা\s?){2,}$/ },
 
@@ -200,11 +200,37 @@ const FORMES: FormeDeRire[] = [
   { motif: /^(?:a?wok){2,}$/i },
   { motif: /^а?(?:за){2,}$/i },
   { motif: /^х+д+$/i },
-  { motif: /^ワロタ+$/ },
+  { motif: /^ワロタ+[wｗ]*$/ },
   { motif: /^笑死(?:了|我了)?$/ },
   { motif: /^xswl$/i },
   { motif: /^(?:อิ){2,}$/ },
 ];
+
+/** Letters that draw a face between brackets, and nothing longer than one of them at a time says a word there. */
+const FACE_LETTER = '[ωДдςσεзᴥᗜヽヾノﾉっつづヮェｪロﾛツー\uFF70益皿งಠಥ๑ʖoOТTm]';
+/** What makes the brackets a face: a sign no aside opens with. "(o, m)" and "(…)" hold none. */
+const FACE_SIGN = String.raw`(?!\p{Emoji_Presentation}|[()（）,.!?…/:;'"-])[\p{P}\p{S}゜ﾟˊˋ]`;
+const IN_FACE = String.raw`(?:(?!\p{Emoji_Presentation}|[()（）])[\p{P}\p{S}\p{M}゜ﾟﾞˊˋ ]|${FACE_LETTER}|(?<=[\p{S}\p{M}])[ㅂㅅㅁ](?=[\p{P}\p{S}]))`;
+/** A word or a name in the brackets, which never goes: (+ mom), (@Tom), (Tom & Tom), (ノー♪). */
+const WORD_IN_BRACKETS = String.raw`(?!(?:(?!⊂[ヽﾉノ])[^()（）]){0,14}?(?:[A-Za-zÀ-ɏ]{2}|[A-Za-zÀ-ɏ] +[^)）\s]|[@#&+] *\p{L}|[ノっつづロツー]{2}))`;
+/** One letter touching the brackets is an arm: not the end of the word before, nor the start of the next. */
+const FACE = new RegExp(
+  [
+    String.raw`(?:[ヽヾΣ٩ᕙ＼\\]|(?<!\p{Script=Latin})m|(?<![\p{L}\p{M}])[ノﾉづっつงoOლ])?[(（](?:${WORD_IN_BRACKETS}(?=[^()（）]{0,14}?${FACE_SIGN})${IN_FACE}{2,14}|T[oO]T|[ヽノ╯]?ಠ\S{1,3}ಠ)(?:[)）]|(?<=⊂[ヽﾉノ]))(?:[*~～☆♡♪]{0,3}(?:[ヽヾ／/]|(?:[ノﾉづっつوᕗงσლ]|[oOm](?=\s*(?:$|[^\p{L}\p{N}\s])))(?:(?![\p{L}\p{M}])|(?=\p{Script=Hangul})))[☆♡♪✧]?)?`,
+    String.raw`ʕ[^ʕʔ]{1,10}ʔ[っつﾉノ]?`,
+    String.raw`¯\\?_*[(（][ツシ][)）]_*/?¯`,
+  ].join('|'),
+  'gu',
+);
+
+/**
+ * The line without its faces: ヽ(´▽`)ノ, (｡･ω･｡)ﾉ, ʕ•ᴥ•ʔ. Their letters are drawings, whatever language they are from:
+ * "nice one ヽ(´▽`)ノ" was read as Japanese, and a face alone was sent to be translated. Words in brackets, (笑) or (今日), stay.
+ */
+export function withoutFaces(text: string): string {
+  const words = text.replace(FACE, ' ');
+  return words === text ? text : words.replace(/ {2,}/g, ' ').trim();
+}
 
 /** The laugh without the marks around it: "kkkkk!" is "kkkkk". */
 const bare = (text: string): string => text.trim().replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '');
@@ -288,8 +314,8 @@ export const LAUGHTER_NOTES: Readonly<Record<string, string>> = {
     'Thai: five is pronounced ha, so 555 reads hahaha. Also used in Lao',
   '^w{3,}$':
     'Japanese w for warai. Marks nothing: www is a hostname token too',
-  '^ｗ{2,}$':
-    'Japanese warai typed full-width, which no hostname ever is',
+  '^(?=.*ｗ)[wｗ]{2,}$':
+    'Japanese warai typed full-width, or both ways in one laugh, which no hostname ever is',
   '^2+3{3,}$':
     'Mandarin 2333. Three threes minimum: 233 on its own is the emoticon number, and a number',
   '^(?:x+d+|(?:xd){2,})$':
@@ -322,15 +348,15 @@ export const LAUGHTER_NOTES: Readonly<Record<string, string>> = {
     'Arabic and Persian khkhkh',
   '^ח{3,}$':
     'Hebrew chchch',
-  '^[ㅋㅎ]{2,}$':
-    'Korean jamo kk and hh typed on their own',
-  '^(?:하|크|키|히|흐){2,}$':
-    'Korean hahaha, keukeuke, kiki, hihi, heuheu typed as full syllables; the script already names the language',
+  '^ㅍ?[ㅋㅎㅠㅜ]*[ㅋㅎ][ㅋㅎㅠㅜ]*(?:(?:(?<=[ㅋㅎ])ㅌ|(?<=[ㅋㅎ]{2})[ㄱㄴㅁ])(?=[ㅋㅎ])[ㅋㅎㅠㅜ]+)*$':
+    'Korean jamo kk and hh typed on their own, with tears (ㅋㅋㅠㅠ), the p of puhaha (ㅍㅎㅎ) or one neighbouring key inside (ㅋㅋㅌㅋㅋ). A key at the head stays a word: ㅇㅋㅋㅋ is "ok" and a laugh',
+  '^[푸크으아]?(?:([하크키히흐헤호후낄껄킥큭캬])\\1+(?!\\1))+[ㅋㅎㅠㅜ]*$':
+    'Korean hahaha, keukeuke, kiki, hihi, hehe, hoho, puhaha typed as full syllables, each one twice or more: 하키 is hockey, 후크 a hook',
   '^(?:哈){2,}$':
     'Mandarin haha',
   '^(?:呵){2,}$':
     'Mandarin hehe, the dry register',
-  '^(?:[wｗ]*草+[wｗ]*|大草原)$':
+  '^(?:[wｗ]*草+|大草原)[wｗ]*$':
     'Japanese grass, from www looking like blades of it; repeated and mixed with w in chat',
   '^(?:हा){2,}$':
     'Devanagari haha',
@@ -370,7 +396,7 @@ export const LAUGHTER_NOTES: Readonly<Record<string, string>> = {
     'Russian azaza, an internet laugh; the script already names the language',
   '^х+д+$':
     'Russian xD typed on the Cyrillic layout; the script already names the language',
-  '^ワロタ+$':
+  '^ワロタ+[wｗ]*$':
     'Japanese net slang warota, I laughed; kana already names the language',
   '^笑死(?:了|我了)?$':
     'Chinese xiaosi, dying of laughter; Han does not decide zh against ja, so no mark',

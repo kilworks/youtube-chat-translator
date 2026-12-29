@@ -1,6 +1,6 @@
 import { hasJaOnlyForm } from './hanJaForms';
 import { isSupportedLang, normalizeLang } from '~/shared/languages';
-import { isAmount, isLaughter, laughterLanguage } from '~/shared/laughter';
+import { isAmount, isLaughter, laughterLanguage, withoutFaces } from '~/shared/laughter';
 import { isArabizi } from '~/shared/arabizi';
 import { romanisedLanguage } from '~/shared/romanised';
 import { send } from '~/shared/messages';
@@ -2811,13 +2811,16 @@ function getCachedOrSyncLid(trimmed: string): LidPrediction | undefined {
   return pred;
 }
 
+/** What names a language: the line without its faces, or the line itself when it is only that. */
+const wordsToName = (text: string): string => withoutFaces(text).trim() || text.trim();
+
 /**
  * Ensure the service-worker LID prediction is cached for `text` when fast lookup
  * rules did not already settle it. Zero IPC for lines settled by lookup rules,
  * pre-model rules, or guarded scripts (Mongolian Cyrillic, Han-only, < 2 letters).
  */
 export async function ensureLid(text: string): Promise<LidPrediction | undefined> {
-  const trimmed = text.trim();
+  const trimmed = wordsToName(text);
   if (!trimmed) return undefined;
   if (detectByLookup(trimmed) || estHinglish(trimmed) || detectPreModel(trimmed) || shouldSkipLid(trimmed)) {
     return undefined;
@@ -2859,7 +2862,7 @@ function detectConfident(trimmed: string): string | undefined {
 }
 
 export function confidentLanguage(text: string): string | undefined {
-  const trimmed = text.trim();
+  const trimmed = wordsToName(text);
   return trimmed.length === 0 ? undefined : memo(LOOKUP_MEMO, trimmed, detectConfident);
 }
 
@@ -2914,7 +2917,7 @@ function detectByPenchant(text: string): string | undefined {
 }
 
 export function detectLanguage(text: string): string | undefined {
-  const trimmed = text.trim();
+  const trimmed = wordsToName(text);
   return trimmed.length === 0 ? undefined : memo(DETECT_MEMO, trimmed, detectUncached);
 }
 
@@ -2933,7 +2936,7 @@ export function detectLanguage(text: string): string | undefined {
  * would take go from 6 of 620 to 1 and to 11.
  */
 export async function detectLanguageWithBrowser(text: string): Promise<string | undefined> {
-  const trimmed = text.trim();
+  const trimmed = wordsToName(text);
   if (!trimmed) return undefined;
   await ensureLid(trimmed);
   const guess = detectLanguage(trimmed);
