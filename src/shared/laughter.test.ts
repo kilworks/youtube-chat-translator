@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isNoise, trimForEngine } from '~/content/filters';
 import { isLaughter, laughterLanguage, LAUGHTER_FORMS, LAUGHTER_NOTES } from './laughter';
 
 describe('isLaughter', () => {
@@ -120,4 +121,55 @@ describe('la table elle-meme', () => {
       }
     }
   });
+});
+
+// Russian, Bulgarian, Arabic, Persian and Chinese laughs that were sent to the engine. Invented lines.
+describe('laughter typed in Cyrillic, Arabic and Han', () => {
+  it.each([
+    'хах', 'ххах', 'пхах', 'пхахаха', 'пхпхпх', 'ахпхпхп', 'вхахаха', 'вахахаха', 'уахаха', 'мхаха', 'бгг', 'бгггг',
+    'хаааха', 'хахахаххахв', 'ахахаъ', 'ахвхавхав', 'ихихи', 'хихи', 'вхаыхаывхахв', 'авхахвыхавыхав', 'хвахывах', 'АХЫВХАЫХАХ', 'ывахвыха', 'аъхъаъаъхахъъаъ', 'ХПАВПАВХЪХВВПАХ', 'АЪВЪАЪВАЪВАВАХЗВАА', 'ъаъаъъаъаъаъа', 'ХАХАХАХАЗ', 'ЗПАЪХПЗЪХАВПА', 'хехе', 'хехехе', 'хе-хе', 'эхехе', 'гыгы', 'лол', 'лолл',
+    'ахаха)0', 'лол)))', 'кекек', 'ПХАХАХ', 'хахаха, пхаха', 'ههه هههه',
+    'ههههه', 'ههههههاي', 'هخخخ', 'هاهاي', 'خخخهههه',
+    '哈哈哈啊', '哈哈哈哈啊啊', '噗哈哈', '哇哈哈哈', 'ههههههخ', 'خههه', '哈哈哈啊！',
+  ])('is skipped: "%s"', (text) => {
+    expect(isNoise(text)).toBe(true);
+  });
+
+  it.each([
+    'аха', 'ах', 'ха', 'хай', 'пах', 'запах', 'запахах', 'в запахах', 'выхватывать', 'вахтах', 'объезд', 'подъехали', 'захаха не то', 'похвала', 'хохол', 'ору', 'ржу', 'лола', 'кекс', 'вах', 'бг', 'гг вп',
+    'ха ха смешно', 'хехе ну ты даешь', 'ахаха что это',
+    'اها', 'هاه', 'هي', 'هيا', 'هنا', 'اه والله', 'خخخ عالي',
+    '啊哈', '哈尔滨', '哈哈哈太好了', '噗', '哇', '哇哈', '哈喽',
+  ])('stays a line to translate: "%s"', (text) => {
+    expect(isNoise(text)).toBe(false);
+  });
+});
+
+// Bulgarian verbs in the past, Russian words and short sentences that the laughs above also spell.
+describe('words spelled with the letters of a laugh', () => {
+  const WORDS = ['махах', 'махаха', 'махахва', 'хапвах', 'хапваха', 'хапаха', 'пъхвах', 'пъхаха', 'впъхвах', 'впъхваха', 'запъваха', 'възпах', 'възпъваха', 'хахав', 'хахава', 'папахах', 'пахах', 'вахах', 'пхп', 'пх', 'кек'];
+  it.each(WORDS)('sends "%s", alone and at either edge of a sentence', (word) => {
+    expect(isNoise(word)).toBe(false);
+    for (const line of [`${word} го от отбора`, `той го ${word}`]) expect(trimForEngine(line)).toBe(line);
+  });
+  it.each(['папа хаха', 'вы хаха', 'а вы, ахах', 'ах ах вы', 'ма хаха', 'в папахах', 'в пах ахах', 'ههه هي', 'ههه اها'])('does not read "%s" as one laugh', (line) => expect(isNoise(line)).toBe(false));
+});
+
+// "лол" is League of Legends too, "бгг" a board game site, "вахаха" and "哇哈哈" a brand of drinks. Alone, each is a laugh.
+describe('a laugh that is also a name', () => {
+  it.each(['го в лол', 'ты играешь в лол', 'лол или дота', 'стрим по ЛОЛ!', 'граю в лол', 'рейтинг на бгг', 'купил вахаха', '我想喝 哇哈哈'])('stays at the edge of "%s"', (line) => expect(trimForEngine(line)).toBe(line));
+  it.each(['лол', 'ЛОЛ)))', 'лол лол', 'бгг', 'вахаха', '哇哈哈'])('is skipped alone: "%s"', (line) => expect(isNoise(line)).toBe(true));
+  it('leaves the other laughs to be cut', () => expect(trimForEngine('ахаха го в лол пхахах')).toBe('го в лол'));
+});
+
+// A sigh or a cry of pain: in doubt, it is translated.
+it.each(['اههه', 'اههههه', 'اههه بطني يوجعني', 'اههه چقدر بد', 'بطني يوجعني اههه'])('sends the sigh in "%s"', (line) => {
+  expect(isNoise(line)).toBe(false);
+  expect(trimForEngine(line)).toBe(line);
+});
+
+it('stays quick on a long laugh in Cyrillic or Arabic that ends badly', () => {
+  const t0 = performance.now();
+  for (const u of ['ха', 'ах', 'хав', 'ъх', 'хы', 'пх', 'хе-', '\u0647\u0627']) isNoise(u.repeat(500) + '!?q');
+  expect(performance.now() - t0).toBeLessThan(200);
 });

@@ -496,7 +496,8 @@ export function isNoise(text: string): boolean {
   // langue une forme releve quand elle en marque une.
   if (isLaughter(lower, lower !== t.toLowerCase()) || JAMO_FACE.test(lower)) return true;
   // Two kinds side by side, "mdr xd": the test above reads the line without its spaces.
-  if (t.replace(EMOJI_OR_SYMBOL, ' ').trim().split(/\s+/).every((w) => isLaughter(w))) return true;
+  // A hyphen or a smile inside a laugh does not cut it: "хе-хе", "ахаха)0".
+  if (t.replace(/(?<=\S)[-)]+(?=\S)/g, '').replace(EMOJI_OR_SYMBOL, ' ').trim().split(/\s+/).every((w) => isLaughter(w))) return true;
   // Sur le texte ORIGINAL, pas sur `lower` : le filtrage ci-dessus retire les
   // espaces, et le martelement se reconnait a ce qu'il est d'un seul mot. Passe
   // la version sans espaces, "hahaha ha que risa" devient un mot de quinze
@@ -648,6 +649,9 @@ function collapseRepeat(t: string): string {
   return m[1]!.toLowerCase().startsWith(m[2]!.toLowerCase()) ? m[1]!.trim() : t;
 }
 
+/** Laughs that are names too: League of Legends, the BoardGameGeek site, a brand of drinks. At the edge of a sentence they stay. */
+const LAUGH_AND_NAME = /^(?:лол|бгг|вахаха|哇哈哈)$/i;
+
 /**
  * Laughter, keyboard smash or emoji at either end of a line with real words in
  * it. Punctuation stays (`????` and `))` carry meaning), so do digits (`10 ضغط`),
@@ -659,7 +663,7 @@ function trimEdgeNoise(t: string, keepJaja: boolean): string {
     const core = w.replace(/^\p{P}+|\p{P}+$/gu, '');
     // No isKeyboardSmash here: it calls "equipo" a smash (every letter on the
     // top row), and at the edge of a sentence that deletes a real word.
-    return core.length >= 2 && ((isLaughter(core) && !isAmount(core, t) && !(keepJaja && /^jaja$/i.test(core))) || EMOJI_ONLY.test(core));
+    return core.length >= 2 && ((isLaughter(core) && !isAmount(core, t) && !(keepJaja && /^jaja$/i.test(core)) && !LAUGH_AND_NAME.test(core)) || EMOJI_ONLY.test(core));
   };
   let a = 0;
   let b = toks.length - 1;
