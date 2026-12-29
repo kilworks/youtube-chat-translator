@@ -341,10 +341,11 @@ export function isDoubtfulVerdict(verdict: string, text: string, channelLang: st
 }
 const CYRILLIC = new Set(['ru', 'uk', 'bg']);
 
-/** Case, accents, spacing and stretched letters aside, the reader would read the same line twice. */
+/** Case, accents, narrow or wide letters, spacing and stretched letters aside, the reader would read the same line twice. */
 export function readsTheSame(translated: string, original: string): boolean {
+  // Signs go first: NFKC would write ™ as the letters TM.
   const bare = (s: string) =>
-    withoutAccents(s).replace(/[^\p{L}\p{M}\p{N}]/gu, '').replace(/(\p{L})\1{2,}/gu, '$1');
+    withoutAccents(s.replace(/\p{S}/gu, '').normalize('NFKC')).replace(/[^\p{L}\p{M}\p{N}]/gu, '').replace(/(\p{L})\1{2,}/gu, '$1');
   return /^[\s.…]*$/u.test(translated) || translated.trim() === original.trim() || (bare(translated) !== '' && bare(translated) === bare(original));
 }
 

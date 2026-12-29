@@ -72,10 +72,18 @@
     text-transform: none;
     letter-spacing: normal;
   }
+  /* The switch and the link below reach the 24px target floor (WCAG 2.5.8) by padding that the margin gives back:
+     the popup has no height to spare. */
+  .kt-switch {
+    padding-block: 2px;
+    margin-block: -2px;
+  }
   /* A text action: the underline carries it. Not green, which belongs to the
      one primary button of each state. */
   .kt-link {
     @apply rounded text-xs text-kick-text underline underline-offset-2 hover:no-underline;
+    padding-block: 4px;
+    margin-block: -4px;
   }
   .kt-link:focus-visible {
     outline: 2px solid var(--kt-green);

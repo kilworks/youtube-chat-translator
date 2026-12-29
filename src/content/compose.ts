@@ -252,6 +252,13 @@ export class ComposeController {
     const prevTarget = this.settings.composeTargetLang;
     const wasOff = this.previewOff();
     const hadChip = this.settings.showComposerChip;
+    // Paused: nothing asked for before may still change the box.
+    if (this.settings.enabled && !next.enabled) {
+      this.cancelInsert();
+      // The words typed are still there: their preview is owed again.
+      if (this.writing) this.lastSource = undefined;
+      this.abandon();
+    }
     this.settings = next;
     // Avant les sorties anticipees qui suivent : le marqueur doit suivre le
     // reglage meme quand l'apercu est simplement rallume ou eteint.

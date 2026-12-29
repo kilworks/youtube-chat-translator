@@ -347,3 +347,4 @@ src/shared/report.test.ts
 src/content/report.ts
 src/content/report.test.ts
 src/options/sections/HelpSection.tsx
+src/shared/settings.eval.test.ts

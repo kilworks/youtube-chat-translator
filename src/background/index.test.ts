@@ -327,6 +327,32 @@ describe('storage is closed to content scripts', () => {
     }
   });
 
+  // Holding every group for the longest window under a quarter of the budget made one line in five
+  // wait 260 ms more than it had to (2026-12-29): the wait follows what is left instead.
+  it('holds a line no longer than the budget asks for', async () => {
+    const w = await loadWorker({ [STORAGE_KEY_SETTINGS]: { engineModeMoved: true, perChannelBudgetPerMin: 200 } }, {});
+    await settle();
+    vi.stubGlobal('fetch', googleAnswers);
+    vi.useFakeTimers();
+    try {
+      const waits: number[] = [];
+      let refused = 0;
+      // Five lines a second for five minutes: 300 requests a minute one by one, for a budget of 200.
+      for (let i = 0; i < 5 * 60 * 5; i++) {
+        const at = Date.now();
+        void w.ask({ type: 'translate', payload: { messageId: 'm', text: `steady line ${i}`, targetLang: 'fr', channel: 'steady', noCache: true } }, YOUTUBE_TAB).then((r) => {
+          waits.push(Date.now() - at);
+          if (JSON.stringify(r).includes('channel_budget')) refused++;
+        });
+        await vi.advanceTimersByTimeAsync(i % 2 ? 130 : 270);
+      }
+      expect(refused).toBe(0);
+      expect(waits.sort((a, b) => a - b)[Math.floor(waits.length * 0.95)]).toBeLessThan(250);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // Google resting refuses every line before asking anything, yet each one spent the budget: ten
   // seconds of rest on a fast chat emptied it, and the lines after it were refused too.
   it('spends no budget on lines no service is asked for', async () => {

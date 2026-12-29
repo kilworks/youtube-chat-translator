@@ -130,7 +130,7 @@ export function EngineCard({ settings, onPatch }: Props) {
   return (
     <section class="kt-card space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="kt-section">{t('Engine')}</h2>
+        <h2 class="kt-section shrink-0">{t('Engine')}</h2>
         <span
           class={`text-xs font-medium ${present ? 'text-kick-primary' : 'text-kick-muted'}`}
         >

@@ -14,7 +14,7 @@
  *
  * Usage, after `npm run build`:
  *   node test/e2e/measure-popup.mjs
- * Exits 1 if any state x language overflows, 2 if a state's required card
+ * Exits 1 if any state x language overflows or draws a control under 24px, 2 if a state's required card
  * did not render (that state was not measured).
  *
  * Needs playwright, which lives with the UX kit rather than in this repo:
@@ -177,6 +177,18 @@ function shim([locale, st, defaults]) {
   };
 }
 
+/** Runs in the page: every control under 24px tall or wide (WCAG 2.5.8), its label counted. A link inside a sentence is exempt. */
+function tooSmall() {
+  const found = [];
+  for (const e of document.querySelectorAll('button, a, select, input')) {
+    const box = (e.closest('label') ?? e).getBoundingClientRect();
+    const inSentence = [...e.parentNode.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim());
+    if (!e.checkVisibility() || inSentence || (box.width >= 24 && box.height >= 24)) continue;
+    found.push(`"${(e.textContent || e.closest('label')?.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 30)}" at ${Math.round(box.width)}x${Math.round(box.height)}px, too small for a finger`);
+  }
+  return found;
+}
+
 const browser = await chromium.launch();
 const over = [];
 const muettes = [];
@@ -194,6 +206,7 @@ async function measure([name, st, locale]) {
     await page.goto(`http://localhost:${port}/src/popup/index.html`);
     await page.waitForTimeout(1300);
     const h = await page.evaluate(() => document.body.scrollHeight);
+    const small = await page.evaluate(tooSmall);
     // The quota has no button to press: its bar on screen is the proof the state was measured.
     if (await page.locator('.h-1\\.5').count()) await page.evaluate(() => globalThis.__ktSeen.push('quota'));
     if (SHOTS) {
@@ -214,6 +227,7 @@ async function measure([name, st, locale]) {
     if (missing.length) muettes.push(`${name}/${locale} (${missing.join('+')})`);
     const banned = (st.bans ?? []).filter((n) => seen.includes(n));
     if (banned.length) over.push(`${name}/${locale} shows ${banned.join('+')}`);
+    for (const o of small) over.push(`${name}/${locale} has ${o}`);
     if (h > BUDGET) over.push(`${name}/${locale} ${h}px`);
     table[name][locale] = h;
     await page.close();
@@ -245,7 +259,7 @@ if (muettes.length) {
   process.exit(2);
 }
 if (over.length) {
-  console.error(`\nFAIL: ${over.length} state/language pair(s) overflow: ${over.join(', ')}`);
+  console.error(`\nFAIL: ${over.length} state/language pair(s) overflow or draw a control under 24px: ${over.join(', ')}`);
   process.exit(1);
 }
-console.log('\nOK: every state fits without a scrollbar in every interface language.');
+console.log('\nOK: every state fits without a scrollbar or a control under 24px in every interface language.');

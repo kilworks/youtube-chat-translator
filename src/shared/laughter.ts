@@ -229,9 +229,11 @@ const FORMES: FormeDeRire[] = [
 
 /** Letters that draw a face between brackets, and nothing longer than one of them at a time says a word there. */
 const FACE_LETTER = '[ωДдςσεзᴥᗜヽヾノﾉっつづヮェｪロﾛツー\uFF70益皿งಠಥ๑ʖoOТTm]';
+/** Mouths that are also a unit (m³) and a blank or a yes (〇〇, 〇/×): only between the marks that draw cheeks or eyes. */
+const MOUTH = String.raw`(?<=\p{Sk} ?)[³〇](?= ?\p{Sk})`;
 /** What makes the brackets a face: a sign no aside opens with. "(o, m)" and "(…)" hold none. */
 const FACE_SIGN = String.raw`(?!\p{Emoji_Presentation}|[()（）,.!?…/:;'"-])[\p{P}\p{S}゜ﾟˊˋ]`;
-const IN_FACE = String.raw`(?:(?!\p{Emoji_Presentation}|[()（）])[\p{P}\p{S}\p{M}゜ﾟﾞˊˋ ]|${FACE_LETTER}|(?<=[\p{S}\p{M}])[ㅂㅅㅁ](?=[\p{P}\p{S}]))`;
+const IN_FACE = String.raw`(?:(?!\p{Emoji_Presentation}|[()（）])[\p{P}\p{S}\p{M}゜ﾟﾞˊˋ ]|${FACE_LETTER}|${MOUTH}|(?<=[\p{S}\p{M}])[ㅂㅅㅁ](?=[\p{P}\p{S}]))`;
 /**
  * One sign repeated says something: a price ($$/$$$), a censored word (***!), a rating (★★★☆☆). So do two around
  * a slash, (+/-), and legal marks. Any other pair is a face, (*_*), and so is one with an arm: on a side, or m(**)m on both.

@@ -35,7 +35,7 @@ function googleTargetCode(code: string): string {
 }
 
 /** A 200 with no translation in it: a soft block when nothing else answers, else a fact about that line. */
-class BlankAnswer extends ProviderError {}
+export class BlankAnswer extends ProviderError {}
 
 async function tryWithClient(req: TranslationRequest, client: string, signal?: AbortSignal): Promise<ProviderResult> {
   const url = new URL(PROVIDER_ENDPOINTS.google);
@@ -272,7 +272,8 @@ async function perLine(
     which.map((i) =>
       pool.add(async () => {
         results[i] = await call(reqs[i]!, ctx).catch((err: unknown) => {
-          refused = err instanceof Error ? err : new ProviderError('google', 'unknown', String(err));
+          // A blank after a throttle leaves the throttle as the reason.
+          if (!(err instanceof BlankAnswer && refused instanceof ProviderError && refused.code === 'rate_limit')) refused = err instanceof Error ? err : new ProviderError('google', 'unknown', String(err));
           const throttled = !groupAnswered && err instanceof ProviderError && err.code === 'rate_limit' && !(err instanceof BlankAnswer) ? err : undefined;
           return { translatedText: '', detectedLang: 'auto', throttled };
         });

@@ -58,6 +58,25 @@ describe('LINK_RE', () => {
     }
   });
 
+  // A video link pasted before its particle: the link was shown with it, and the sentence went out without it.
+  it('leaves a Korean particle glued behind a query to the sentence', () => {
+    for (const [line, link] of [
+      ['https://example.com/p?v=Ab1에서 봐요', 'https://example.com/p?v=Ab1'],
+      ['https://example.com/a?b=1&t=12부터 보세요', 'https://example.com/a?b=1&t=12'],
+      ['www.example.com/a?b=1는 재밌다', 'www.example.com/a?b=1'],
+      ['이거 https://example.com/a?b=1에서도, 봤어', 'https://example.com/a?b=1'],
+      // Words of the address itself stay in it, and so does all that a sign of an address follows.
+      ['https://example.com/s?q=한국에서 봐요', 'https://example.com/s?q=한국에서'],
+      ['https://example.com/s?q=K팝 봐요', 'https://example.com/s?q=K팝'],
+      ['https://example.com/a?b=1에서&token=abc 봐요', 'https://example.com/a?b=1에서&token=abc'],
+      ['https://example.com/s?price=5만 봐요', 'https://example.com/s?price=5만'],
+      ['https://example.com/a?b=1#T1의 봐요', 'https://example.com/a?b=1#T1의'],
+      ['https://ko.wikipedia.org/wiki/T1의 봐요', 'https://ko.wikipedia.org/wiki/T1의'],
+    ] as const) {
+      expect(found(line), line).toEqual([link]);
+    }
+  });
+
   // Cut after "C", the end of the address went to an engine as words. A full address ends at the space.
   it('takes a full address to the space once it is in its path', () => {
     for (const [line, link] of [
@@ -65,7 +84,6 @@ describe('LINK_RE', () => {
       ['https://ko.wikipedia.org/wiki/K-팝 봐요', 'https://ko.wikipedia.org/wiki/K-팝'],
       ['https://th.wikipedia.org/wiki/2ภาษา ok', 'https://th.wikipedia.org/wiki/2ภาษา'],
       ['www.example.com/pathカタカナ ok', 'www.example.com/pathカタカナ'],
-      ['https://example.com/p?v=Ab1에서 봐요', 'https://example.com/p?v=Ab1에서'],
       ['https://example.com?q=C言語 ok', 'https://example.com?q=C言語'],
       ['（https://example.com/a）。', 'https://example.com/a'],
       ['https://ja.wikipedia.org/wiki/C言語。', 'https://ja.wikipedia.org/wiki/C言語'],

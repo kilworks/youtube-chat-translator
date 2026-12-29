@@ -75,16 +75,22 @@ function wordToKana(w: string): string | undefined {
   return out;
 }
 
+/** A name inside a line, applause and thanks taken out: yabai123, yabai_neko. Not 8ji30 nor gogo3ji, a time. */
+const NAME = /_|^\p{L}.*\p{N}$/u;
+
 /** The line in kana, or undefined when one of its words cannot be Japanese in Latin letters. */
 export function romajiToKana(text: string): string | undefined {
   let words = 0;
   let foreign = false;
-  const kana = text.replace(/\p{L}[\p{L}\p{M}]*/gu, (word) => {
-    if (isLaughter(word)) return word;
-    const w = wordToKana(plain(word));
-    words += 1;
-    foreign ||= w === undefined;
-    return w ?? word;
+  const kana = text.replace(/[\p{L}\p{M}\p{N}_＿]+/gu, (token) => {
+    const named = NAME.test(token.normalize('NFKC').replace(SPOKEN_FIGURES, ' ').trim());
+    return token.replace(/\p{L}[\p{L}\p{M}]*/gu, (word) => {
+      if (isLaughter(word)) return word;
+      const w = wordToKana(plain(word));
+      words += 1;
+      foreign ||= w === undefined;
+      return w === undefined || named ? word : w;
+    });
   });
   if (foreign || words === 0) return undefined;
   // Japanese puts no space between words.

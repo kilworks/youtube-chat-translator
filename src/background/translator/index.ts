@@ -9,7 +9,7 @@ import { isTransliteration } from '~/shared/transliterationGuard';
 import { maskLinks, unmaskLinks, wordsAlone } from '~/shared/links';
 import { CLOUD_ANSWER_DEADLINE_MS, PROVIDER_BATCH_DEADLINE_MS, PROVIDER_ITEM_DEADLINE_MS } from '~/shared/constants';
 import { ConcurrencyQueue } from '../queue';
-import { googleProvider } from './google';
+import { BlankAnswer, googleProvider } from './google';
 import { deeplProvider } from './deepl';
 import { myMemoryProvider } from './mymemory';
 import { lingvaProvider } from './lingva';
@@ -29,6 +29,7 @@ const PROVIDERS: Record<CloudProviderId, TranslationProvider> = {
 
 interface ProviderHealth {
   lastError?: string;
+  lastCode?: string;
   lastErrorMs?: number;
   lastUsedMs?: number;
   consecutiveFailures: number;
@@ -86,6 +87,7 @@ function markFailure(id: CloudProviderId, h: ProviderHealth, code: string, messa
   // problem. Skip it for this request without cooling the provider down.
   if (code === 'unsupported') return;
   h.lastError = message;
+  h.lastCode = code;
   h.lastErrorMs = Date.now();
   h.consecutiveFailures += 1;
   const cf = h.consecutiveFailures;
@@ -241,7 +243,15 @@ async function translateMasked(
   const healthThen = { ...health };
   const results = new Array<TranslationOutcome | undefined>(reqs.length);
   const unresolved = new Set<number>(reqs.map((_, i) => i));
-  let lastError: ProviderError | undefined;
+  const order = eligibleOrder(settings, ctx, reqs[0]?.targetLang);
+  // The first engine resting on a throttle is a refusal too: what the others cannot say about a line does not hide it.
+  const first = routeForBudget(settings.providerOrder, reqs[0]?.targetLang, settings.deeplSmartRouting).find((id) => isConfiguredAndAllowed(id, ctx));
+  let lastError =
+    first && !order.includes(first) && health[first].lastCode === 'rate_limit' ? new ProviderError(first, 'rate_limit', health[first].lastError ?? 'resting') : undefined;
+  // A blank from Google is about the line as soon as another engine has nothing to say either: it hides no refusal and is hidden by any reason.
+  const failed = (err: ProviderError): void => {
+    if (!lastError || lastError instanceof BlankAnswer || (err.code !== 'unsupported' && err.code !== 'empty' && !(err instanceof BlankAnswer))) lastError = err;
+  };
 
   // How deep the chain had to go before something answered. `byProvider` in
   // stats.ts only ever counted the winner, so a first choice that fails on every
@@ -270,7 +280,7 @@ async function translateMasked(
   // without the slack, that millisecond meant no other provider was asked.
   const cascadeBudgetMs = CLOUD_ANSWER_DEADLINE_MS - PROVIDER_ITEM_DEADLINE_MS + TIMER_SLACK_MS;
 
-  for (const id of eligibleOrder(settings, ctx, reqs[0]?.targetLang)) {
+  for (const id of order) {
     if (unresolved.size === 0) break;
     if (depth > 0 && Date.now() - startedAt > cascadeBudgetMs) break;
     const provider = PROVIDERS[id];
@@ -297,7 +307,7 @@ async function translateMasked(
         out.forEach((r, k) => {
           const idx = indices[k]!;
           if (!r.translatedText.trim()) {
-            lastError = new ProviderError(id, 'empty', 'empty');
+            failed(r.throttled ?? new ProviderError(id, 'empty', 'empty'));
             return;
           }
           const outcome = ok(reqs[idx]!, id, saidTo(reqs[idx]!, r.translatedText), r.detectedLang);
@@ -310,9 +320,10 @@ async function translateMasked(
         });
         continue;
       } catch (err: unknown) {
-        lastError = asProviderError(id, err);
-        log.warn(`batch ${id} failed:`, lastError.code, lastError.message);
-        markFailure(id, healthThen[id], lastError.code, lastError.message);
+        const error = asProviderError(id, err);
+        failed(error);
+        log.warn(`batch ${id} failed:`, error.code, error.message);
+        markFailure(id, healthThen[id], error.code, error.message);
         // fall through to next provider with the same unresolved set
         continue;
       }
@@ -325,6 +336,7 @@ async function translateMasked(
     const pool = itemPool;
     let anySuccess = false;
     let anyFail = false;
+    let itemError: ProviderError | undefined;
     // Its quota is gone: the answer holds for every line, and asking each one would hammer it for nothing.
     let refusal: ProviderError | undefined;
     await Promise.all(
@@ -348,18 +360,19 @@ async function translateMasked(
             results[idx] = outcome;
             unresolved.delete(idx);
           } catch (err: unknown) {
-            const failed = asProviderError(id, err);
+            const error = asProviderError(id, err);
             // A line it cannot take must not stand for the ones it failed: the rest and the reason are theirs.
-            if (failed.code !== 'unsupported' || !anyFail) lastError = failed;
-            anyFail ||= failed.code !== 'unsupported';
-            if (failed.code === 'daily_cap' || failed.code === 'quota') refusal = failed;
+            if (error.code !== 'unsupported' || !anyFail) itemError = error;
+            anyFail ||= error.code !== 'unsupported';
+            if (error.code === 'daily_cap' || error.code === 'quota') refusal = error;
           }
         }),
       ),
     );
     // Also over the calls already out, which answered or failed after it.
+    itemError = refusal ?? itemError;
+    if (itemError) failed(itemError);
     if (refusal) {
-      lastError = refusal;
       answered ||= anySuccess;
       markFailure(id, healthThen[id], refusal.code, refusal.message);
     } else if (anySuccess) {
@@ -367,7 +380,7 @@ async function translateMasked(
       answered = true;
       if (__KT_METRICS__) metrics.count(`chain.depth.${depth}`);
     } else if (anyFail) {
-      markFailure(id, healthThen[id], lastError?.code ?? 'unknown', lastError?.message ?? 'failed');
+      markFailure(id, healthThen[id], itemError?.code ?? 'unknown', itemError?.message ?? 'failed');
     }
   }
 

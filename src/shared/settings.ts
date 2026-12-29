@@ -3,6 +3,10 @@ import { FAVORITE_LANGS_MAX, GA_MEASUREMENT_ID, MIN_TEXT_LENGTH, STORAGE_KEY_DEE
 import { withPause, type ChannelPause } from './channelLang';
 import { AUTO, isSupportedLang, normalizeLang } from './languages';
 
+// Zod's faster path writes code from text, which an extension may not run: it tried once per page, and
+// Firefox put an error in the console each time.
+z.config({ jitless: true });
+
 // A language setting is either 'auto' or a supported ISO code; anything else
 // (stale value from an older build, hand-edited storage) is coerced back to 'auto'.
 // Written another way ("pt-BR", "zh-CN", "es-419"), it is still that language.
@@ -464,6 +468,9 @@ function unreadable(raw: unknown): (keyof Settings)[] {
   );
 }
 
+/** In every file a published version ever exported. Other programs write a "targetLang" or an "enabled" too: one name proves nothing. */
+const BACKUP_KEYS = ['targetLang', 'displayStyle', 'providerOrder', 'composeInsertMode'];
+
 /**
  * Parse + validate a settings backup. Throws when the payload is unusable.
  * Missing fields fall back to defaults and unknown ones are dropped, so a file
@@ -473,7 +480,8 @@ export function parseSettingsJson(json: string): Settings {
   const raw: unknown = JSON.parse(json);
   const known = isRecord(raw) ? Object.keys(raw).filter((k) => Object.hasOwn(SettingsSchema.shape, k)) : [];
   // Read as the storage is: one value unknown here must not cost the others. Nothing readable is no settings file.
-  const file = unreadable(raw).length < known.length ? readStored(raw) : undefined;
+  const ours = BACKUP_KEYS.every((k) => known.includes(k));
+  const file = ours && unreadable(raw).length < known.length ? readStored(raw) : undefined;
   if (!file) throw new Error('Invalid settings JSON');
   // The old default engine, written down by every save, picked or not: moved here as loadSettings moves it.
   return file.engineMode === 'local-first' && !known.includes('engineModeMoved') ? { ...file, engineMode: 'cloud-first' } : file;

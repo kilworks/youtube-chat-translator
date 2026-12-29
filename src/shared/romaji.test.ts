@@ -27,6 +27,18 @@ describe('romajiToKana', () => {
     expect(romajiToKana('⟦1⟧ yabai 100 lol')).toBe('⟦1⟧ やばい 100 lol');
   });
 
+  // A name in a longer line went out as やばい123. Figures before a word count something, and 888 is applause.
+  it.each([
+    ['kore wa yabai123 desu', 'これは yabai123 です'],
+    ['arigato kowai_2', 'ありがと kowai_2'],
+    ['hontou ni yabai１２３', 'ほんとうに yabai１２３'],
+    ['kyou wa 8ji30pun kara haishin desu', 'きょうは 8じ30ぷんからはいしんです'],
+    ['kyou wa gogo3ji kara desu', 'きょうはごご3じからです'],
+    ['yabai_neko wa kowai desu', 'yabai_neko はこわいです'],
+    ['sugoi888 desu', 'すごい888 です'],
+    ['totemo yabai<3', 'とてもやばい<3'],
+  ])('writes %s as %s', (romaji, kana) => expect(romajiToKana(romaji)).toBe(kana));
+
   it.each(['kore wa clip desu', 'hola amigos', 'すごい', '', '123', 'lol', 'nani constructor'])('refuses %s', (text) => {
     expect(romajiToKana(text)).toBeUndefined();
   });
