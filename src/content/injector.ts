@@ -952,7 +952,7 @@ function setBarEnabled(
     power.title = enabled
       ? msg('barPause', 'Pause on this channel')
       : offAll
-        ? msg('barResumeAll', 'Turn on for all channels (paused ones stay paused)')
+        ? msg('barResumeAll', 'Turn on for all channels (other paused ones stay paused)')
         : msg('barResume', 'Resume on this channel');
     power.setAttribute('aria-label', power.title);
   }

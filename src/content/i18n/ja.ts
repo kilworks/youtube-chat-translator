@@ -15,7 +15,7 @@ export const ja: Record<string, string> = {
   barOptionsTip: 'オプション',
   barPause: 'このチャンネルで一時停止',
   barResume: 'このチャンネルで再開',
-  barResumeAll: 'すべてのチャンネルでオンにする（一時停止中のチャンネルはそのまま）',
+  barResumeAll: 'すべてのチャンネルでオンにする（一時停止中の他のチャンネルはそのまま）',
   barPausedFull: '一時停止できません：すでに$N$チャンネルを一時停止中です',
   barThrottled: 'レート制限のため、一部のメッセージをスキップしました',
   barVia: '$BASE$ · $PROVIDER$ 経由',

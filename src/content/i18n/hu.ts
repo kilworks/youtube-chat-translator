@@ -15,7 +15,7 @@ export const hu: Record<string, string> = {
   barOptionsTip: 'Beállítások',
   barPause: 'Szünet ezen a csatornán',
   barResume: 'Folytatás ezen a csatornán',
-  barResumeAll: 'Bekapcsolás minden csatornán (a szüneteltetettek szüneteltetve maradnak)',
+  barResumeAll: 'Bekapcsolás minden csatornán (a többi szüneteltetett szüneteltetve marad)',
   barPausedFull: 'Nincs szüneteltetve: már $N$ csatorna szünetel',
   barThrottled: 'Kéréskorlát elérve, néhány üzenet kimaradt',
   barVia: '$BASE$ · $PROVIDER$ útján',

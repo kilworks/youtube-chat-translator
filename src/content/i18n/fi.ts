@@ -15,7 +15,7 @@ export const fi: Record<string, string> = {
   barOptionsTip: 'Asetukset',
   barPause: 'Keskeytä tällä kanavalla',
   barResume: 'Jatka tällä kanavalla',
-  barResumeAll: 'Ota käyttöön kaikilla kanavilla (keskeytetyt pysyvät keskeytettyinä)',
+  barResumeAll: 'Ota käyttöön kaikilla kanavilla (muut keskeytetyt pysyvät keskeytettyinä)',
   barPausedFull: 'Ei keskeytetty: $N$ kanavaa on jo keskeytetty',
   barThrottled: 'Nopeutta rajoitettu, joitakin viestejä jäi väliin',
   barVia: '$BASE$ · palvelu $PROVIDER$',

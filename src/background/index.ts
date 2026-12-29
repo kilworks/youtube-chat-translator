@@ -195,7 +195,10 @@ async function handleTranslate(req: TranslationRequest): Promise<TranslationOutc
   // around. Second, so the lines one loud channel is refused do not use up the other tabs' share.
   const { channel } = req;
   const joins = coalescer.joins(key, req.targetLang, req.sourceLangHint);
-  if ((channel && !joins && !bucketFor(channel).tryTake()) || !globalBucket.tryTake()) {
+  const own = channel && !joins ? bucketFor(channel) : undefined;
+  const allowed = !own || own.tryTake();
+  if (!allowed || !globalBucket.tryTake()) {
+    if (allowed) own?.giveBack();
     // Compte le refus : sans lui, le reglage qui plafonne ce seau ne peut pas
     // dire s'il a deja servi a quelque chose, et le lecteur regle un nombre a
     // l'aveugle.

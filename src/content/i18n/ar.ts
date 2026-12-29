@@ -15,7 +15,7 @@ export const ar: Record<string, string> = {
   barOptionsTip: 'الإعدادات',
   barPause: 'إيقاف مؤقت في هذه القناة',
   barResume: 'استئناف في هذه القناة',
-  barResumeAll: 'تشغيل في كل القنوات (القنوات المتوقفة مؤقتًا تبقى كذلك)',
+  barResumeAll: 'تشغيل في كل القنوات (القنوات الأخرى المتوقفة مؤقتًا تبقى كذلك)',
   barPausedFull: 'لم يتم الإيقاف المؤقت: عدد القنوات المتوقفة مؤقتًا بالفعل $N$',
   barThrottled: 'بلغ حد الطلبات، وتُخطيت بعض الرسائل',
   barVia: '$BASE$ · عبر $PROVIDER$',

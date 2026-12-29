@@ -15,7 +15,7 @@ export const de: Record<string, string> = {
   barOptionsTip: 'Optionen',
   barPause: 'In diesem Kanal pausieren',
   barResume: 'In diesem Kanal fortsetzen',
-  barResumeAll: 'In allen Kanälen einschalten (pausierte bleiben pausiert)',
+  barResumeAll: 'In allen Kanälen einschalten (andere pausierte bleiben pausiert)',
   barPausedFull: 'Nicht pausiert: $N$ Kanäle sind bereits pausiert',
   barThrottled: 'Ratenlimit erreicht, einige Nachrichten übersprungen',
   barVia: '$BASE$ · über $PROVIDER$',

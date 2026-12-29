@@ -15,7 +15,7 @@ export const zh: Record<string, string> = {
   barOptionsTip: '选项',
   barPause: '在此频道暂停',
   barResume: '在此频道继续',
-  barResumeAll: '在所有频道开启（已暂停的频道保持暂停）',
+  barResumeAll: '在所有频道开启（其他已暂停的频道保持暂停）',
   barPausedFull: '未暂停：已有 $N$ 个频道处于暂停状态',
   barThrottled: '已触发频率限制，部分消息被跳过',
   barVia: '$BASE$ · 由 $PROVIDER$ 翻译',

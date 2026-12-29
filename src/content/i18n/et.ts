@@ -15,7 +15,7 @@ export const et: Record<string, string> = {
   barOptionsTip: 'Seaded',
   barPause: 'Peata sellel kanalil',
   barResume: 'Jätka sellel kanalil',
-  barResumeAll: 'Lülita sisse kõigil kanalitel (peatatud jäävad peatatuks)',
+  barResumeAll: 'Lülita sisse kõigil kanalitel (teised peatatud jäävad peatatuks)',
   barPausedFull: 'Ei peatatud: juba on peatatud $N$ kanalit',
   barThrottled: 'Päringupiir täis, mõni sõnum jäeti vahele',
   barVia: '$BASE$ · teenus $PROVIDER$',

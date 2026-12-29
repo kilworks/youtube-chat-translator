@@ -15,7 +15,7 @@ export const th: Record<string, string> = {
   barOptionsTip: 'ตัวเลือก',
   barPause: 'หยุดชั่วคราวในช่องนี้',
   barResume: 'ทำต่อในช่องนี้',
-  barResumeAll: 'เปิดในทุกช่อง (ช่องที่หยุดชั่วคราวจะยังหยุดอยู่)',
+  barResumeAll: 'เปิดในทุกช่อง (ช่องอื่นที่หยุดชั่วคราวจะยังหยุดอยู่)',
   barPausedFull: 'ไม่ได้หยุดชั่วคราว: มี $N$ ช่องที่หยุดอยู่แล้ว',
   barThrottled: 'ถูกจำกัดอัตรา จึงข้ามบางข้อความ',
   barVia: '$BASE$ · ผ่าน $PROVIDER$',

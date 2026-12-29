@@ -15,7 +15,7 @@ export const cs: Record<string, string> = {
   barOptionsTip: 'Možnosti',
   barPause: 'Pozastavit na tomto kanálu',
   barResume: 'Pokračovat na tomto kanálu',
-  barResumeAll: 'Zapnout na všech kanálech (pozastavené zůstanou pozastavené)',
+  barResumeAll: 'Zapnout na všech kanálech (ostatní pozastavené zůstanou pozastavené)',
   barPausedFull: 'Nepozastaveno: už je pozastaveno $N$ kanálů',
   barThrottled: 'Dosažen limit požadavků, některé zprávy byly přeskočeny',
   barVia: '$BASE$ · přes $PROVIDER$',

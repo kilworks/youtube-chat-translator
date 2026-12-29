@@ -15,7 +15,7 @@ export const ro: Record<string, string> = {
   barOptionsTip: 'Setări',
   barPause: 'Pauză pe acest canal',
   barResume: 'Reia pe acest canal',
-  barResumeAll: 'Activează pe toate canalele (cele în pauză rămân în pauză)',
+  barResumeAll: 'Activează pe toate canalele (celelalte în pauză rămân în pauză)',
   barPausedFull: 'Nu a fost pus în pauză: sunt deja $N$ de canale în pauză',
   barThrottled: 'Limită de cereri atinsă, unele mesaje au fost sărite',
   barVia: '$BASE$ · prin $PROVIDER$',

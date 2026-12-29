@@ -15,7 +15,7 @@ export const lt: Record<string, string> = {
   barOptionsTip: 'Nustatymai',
   barPause: 'Sustabdyti šiame kanale',
   barResume: 'Tęsti šiame kanale',
-  barResumeAll: 'Įjungti visuose kanaluose (sustabdyti lieka sustabdyti)',
+  barResumeAll: 'Įjungti visuose kanaluose (kiti sustabdyti lieka sustabdyti)',
   barPausedFull: 'Nesustabdyta: jau sustabdytų kanalų yra $N$',
   barThrottled: 'Užklausos apribotos, kai kurios žinutės praleistos',
   barVia: '$BASE$ · per $PROVIDER$',

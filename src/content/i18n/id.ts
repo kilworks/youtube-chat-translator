@@ -15,7 +15,7 @@ export const id: Record<string, string> = {
   barOptionsTip: 'Pengaturan',
   barPause: 'Jeda di channel ini',
   barResume: 'Lanjutkan di channel ini',
-  barResumeAll: 'Aktifkan di semua channel (yang dijeda tetap dijeda)',
+  barResumeAll: 'Aktifkan di semua channel (yang lain yang dijeda tetap dijeda)',
   barPausedFull: 'Tidak dijeda: sudah ada $N$ channel yang dijeda',
   barThrottled: 'Laju dibatasi, beberapa pesan dilewati',
   barVia: '$BASE$ · via $PROVIDER$',

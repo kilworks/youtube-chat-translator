@@ -151,6 +151,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - While every translation service rested, each line it refused still used up the budget, and the lines after the rest were refused too.
 - The interface in 42 languages was read line by line and about a thousand texts were corrected. Four of them said the opposite of the English in Hungarian, Vietnamese, Tamil and Bulgarian, among them "chat text is never encrypted". The last texts added spoke to the reader formally in catalogues written informally, and options such as "On-device" were used as if they were the subject of a sentence.
 - After an outage, one line no service can translate stopped all the other lines waiting from being asked again. They now go on without it.
+- With translation off everywhere, the tooltip of the power button said paused channels stay paused, while the one being watched is turned back on: it now says the other ones do.
+- After a change of interface language, the preview of a message kept its old language for a screen reader and in its tooltips.
+- The options page stayed empty when the settings could not be read at first: it now asks again until they come.
+- A face drawn with one sign was sent as words when it had arms, "m(**)m" or "＼(**)／", and a bow right after a Japanese or Korean word left its second "m".
+- "(★★★☆☆)", "($$/$$$)", "($$$+)" and "(+/-)" were taken for faces and left out of the translation.
+- Searching a language by its Korean name found nothing on the first consonant of a syllable.
+- Two quick changes of interface language could leave the bar in the first one, marked as the second.
+- A line refused because all channels together had reached the limit still used up one request of its own channel.
 
 ### Added
 

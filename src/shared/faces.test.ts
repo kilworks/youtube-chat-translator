@@ -85,8 +85,16 @@ describe('laughter and tears typed together', () => {
   it.each(['ㅎㄴㅎ', 'ㅋㄱㅋ', 'ㅋㅁㅋ'])('%s is not laughter: a lone key between two may be an initial', (line) => expect(isLaughter(line)).toBe(false));
 });
 
-// One sign repeated is a price, a censored word or a rating, not a face.
-it.each(['that steak place ($$$) is worth it', 'he called me a (***) again', 'rent is high (€€)', 'solid phone (+++) overall', 'the good stuff ($$$)', 'he called me a (***!) again', 'that place ($$-$$$) is good', 'so (* * *) dumb', 'only (₽₽₽) here', 'rated (★★★) by me', 'the (＊＊＊) word', 'i write C(++) all day'])('sends "%s" whole', (line) => {
+// Between brackets, one sign repeated is a price, a censored word or a rating: it is sent.
+it.each([
+  'that steak place ($$$) is worth it', 'the good stuff ($$$)', 'rent is high (€€)', 'only (₽₽₽) here', 'that place ($$-$$$) is good', 'that place ($$/$$$) is good',
+  'that place ($$$+) is good', 'around (~$$$) for two', 'grand hotel($$$) tonight', '高級バッグ($$$)ほしい', 'カジノ(***)行く', 'dinner ($$$)/night',
+  'he called me a (***) again', 'he called me a (***!) again', 'the (＊＊＊) word', 'so (* * *) dumb', 'he is a (***)m', 'com o (***) hoje', "I'm(***) done",
+  'rated (★★★) by me', 'rated (★★★☆☆) by me', 'rated (★★☆) by me', 'solid phone (+++) overall', 'i write C(++) all day',
+  'give or take (+/-) ten', 'the price ($/€) today', 'rated (★★★★☆) by me',
+  "I'm(***)m done", '10m(++)m wide', 'C:\\($$$) path', 'path\\(**) here', 'カジノ(***)っていい', '高い($$$)って',
+  '高級($$$)ノート', 'pay o($$$)/ month', 'only o(***)m today', 'ΟΔΟΣ($$$) σήμερα', '高い($$$)ノシャツ', '高い($$$)ノ高級', '(***)ノhi', '高い($$$)ノに', '高い($$)ノに', 'カジノ(***)ノほう',
+])('sends "%s" whole', (line) => {
   expect(withoutFaces(line)).toBe(line);
   expect(trimForEngine(line)).toBe(line);
 });
@@ -95,11 +103,23 @@ it.each(['($$$)', '(***)'])('leaves "%s" alone when nothing else is said', (line
   expect(isNoise(line)).toBe(true);
 });
 
-it.each(['(*_*)', '(*^^*)', '(+_+)', '($_$)', '(*+*)', '($-$)', '(*-*)', '(* *)', '(++)ノ', '(**)ﾉ'])('still takes "%s" for a face', (face) => {
+it('takes no legal mark for a face', () => expect(withoutFaces('their name (™ ®) here')).toBe('their name (™ ®) here'));
+
+// Two different signs, or an arm: on a side, or a letter on both.
+it.each([
+  '(*_*)', '(*^^*)', '(+_+)', '($_$)', '(*+*)', '($-$)', '(*-*)', '(* *)', '(++)ノ', '(**)ﾉ', '(★_★)', '(★ω★)', '(®_®)', '(®ω®)', '(*/ω＼*)', '(//∇//)', '(+-+)',
+  'm(**)m', 'm(++)m', '＼(**)／', '＼(★★)／', '\\(**)/', '\\(^o^)', 'ヽ(**)ノ', 'ヽ(**)', '٩(**)و', '(**)ヽ', 'o(**)o',
+])('still takes "%s" for a face', (face) => {
   expect(withoutFaces(`nice one ${face}`).trim()).toBe('nice one');
+  expect(withoutFaces(`${face} thanks`).trim()).toBe('thanks');
 });
 
 // The bow has an arm on each side: the second one stayed as a word when words followed.
-it.each([['m(_ _)m よろしく', 'よろしく'], ['m(_ _)m thanks', 'thanks'], ['m(__)mよろしく', 'よろしく'], ['(^_^) my friend', 'my friend'], ['(^_^)my friend', 'my friend']])('takes both arms of the bow in "%s"', (line, words) => {
+it.each([['m(_ _)m よろしく', 'よろしく'], ['m(_ _)m thanks', 'thanks'], ['m(__)mよろしく', 'よろしく'], ['ごめんm(_ _)m', 'ごめん'], ['8888m(_ _)m よろしく', '8888 よろしく'], ['8888m(_ _)m', '8888'], ['ごめんm(_ _)m よろしく', 'ごめん よろしく'], ['すみませんm(__)mよろしく', 'すみません よろしく'],
+  ['감사합니다m(_ _)m 네', '감사합니다 네'], ['спасибоm(_ _)m друг', 'спасибо друг'], ['(^_^) my friend', 'my friend'], ['(^_^)my friend', 'my friend']])('takes both arms of the bow in "%s"', (line, words) => {
   expect(withoutFaces(line).trim()).toBe(words);
+});
+
+it.each([['バイバイ(**)ノシ', 'バイバイ ノシ'], ["I'm(^_^) here", "I'm here"], ['\\(^o^)o que foi isso', 'o que foi isso'], ['m(^o^)o que foi isso', 'o que foi isso'], ['(**)ノありがとう', 'ノありがとう'], ['I am 10m(^_^) tall', 'I am 10m tall'], ['100m(^o^)', '100m'], ['10m(^_^)maybe', '10m maybe'], ['(**)ノシまた', 'ノシまた'], ['o(^o^)m thanks', 'thanks']])('takes the face of "%s" and not the word beside it', (line, words) => {
+  expect(withoutFaces(line)).toBe(words);
 });

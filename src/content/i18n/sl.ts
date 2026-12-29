@@ -15,7 +15,7 @@ export const sl: Record<string, string> = {
   barOptionsTip: 'Nastavitve',
   barPause: 'Začasno ustavi na tem kanalu',
   barResume: 'Nadaljuj na tem kanalu',
-  barResumeAll: 'Vklopi na vseh kanalih (začasno ustavljeni ostanejo ustavljeni)',
+  barResumeAll: 'Vklopi na vseh kanalih (drugi začasno ustavljeni ostanejo ustavljeni)',
   barPausedFull: 'Ni ustavljeno: začasno ustavljenih kanalov je že $N$',
   barThrottled: 'Omejitev zahtev dosežena, nekatera sporočila so preskočena',
   barVia: '$BASE$ · prek $PROVIDER$',

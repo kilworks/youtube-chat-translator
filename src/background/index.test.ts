@@ -283,6 +283,28 @@ describe('storage is closed to content scripts', () => {
     expect(await tr('calm', 'fr')).not.toContain('channel_budget');
   });
 
+  it('takes nothing from a channel for the lines the ceiling of all channels refuses', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { perChannelBudgetPerMin: 10 } }, {});
+      await settle();
+      vi.stubGlobal('fetch', googleAnswers);
+      vi.setSystemTime(Date.now() + 1_000);
+      const refused = async (channel: string, targetLang: string) =>
+        JSON.stringify(await ask({ type: 'translate', payload: { messageId: 'm', text: 'hello there', targetLang, channel, noCache: true } } as RuntimeMessage, YOUTUBE_TAB)).includes('channel_budget');
+      // The ceiling is four channels of ten.
+      const spent = await Promise.all(Array.from({ length: 40 }, (_, i) => refused(`c${i}`, 'fr')));
+      expect(spent).not.toContain(true);
+      const late = ['es', 'de', 'it', 'pl', 'pt', 'nl', 'sv', 'da', 'fi', 'cs'];
+      expect(await Promise.all(late.map((l) => refused('late', l)))).not.toContain(false);
+      // Six seconds give one request back to a channel, and four to the ceiling.
+      vi.setSystemTime(Date.now() + 6_000);
+      expect(await Promise.all(late.slice(0, 3).map((l) => refused('late', l)))).not.toContain(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // A chat at the edge of its budget spent it a little faster than it came back, and once it was
   // empty lost the lines that opened a group.
   it('groups more once the budget runs low, instead of refusing lines', async () => {
