@@ -1,6 +1,6 @@
 import type { UsageStats } from '~/shared/types';
 import { useT } from '~/shared/i18nContext';
-import { resolveUiLocale } from '~/shared/i18n';
+import { localDay, localNumber, resolveUiLocale } from '~/shared/i18n';
 import { localLangName } from '~/shared/languages';
 
 /**
@@ -47,9 +47,9 @@ export function UsageTrend({ stats, uiLang }: { stats: UsageStats; uiLang?: stri
           En tete, gros, avant tout graphique : un total se lit, il ne se
           deduit pas d'une serie de barres. */}
       <div class="flex flex-wrap gap-x-8 gap-y-3">
-        <Figure value={stats.totalRequests.toLocaleString()} label={t('messages translated')} />
+        <Figure value={localNumber(stats.totalRequests, uiLang)} label={t('messages translated')} />
         <Figure value={`${hitRate}%`} label={t('served from cache')} />
-        <Figure value={reseau.toLocaleString()} label={t('sent to a provider')} />
+        <Figure value={localNumber(reseau, uiLang)} label={t('sent to a provider')} />
       </div>
 
       {trend.length > 0 && (
@@ -71,7 +71,7 @@ export function UsageTrend({ stats, uiLang }: { stats: UsageStats; uiLang?: stri
                   </div>
                   <div class="text-xs tabular-nums text-kick-text">{pct}%</div>
                   <div class="text-xs tabular-nums text-kick-muted">
-                    {d.day.slice(5).replace('-', '/')}
+                    {localDay(d.day, uiLang)}
                   </div>
                 </div>
               );
@@ -89,7 +89,7 @@ export function UsageTrend({ stats, uiLang }: { stats: UsageStats; uiLang?: stri
                 <span class="w-28 shrink-0 truncate text-kick-text">
                   {localLangName(lang, lang.toUpperCase(), locale)}
                 </span>
-                <span class="tabular-nums text-kick-muted">{count.toLocaleString()}</span>
+                <span class="tabular-nums text-kick-muted">{localNumber(count, uiLang)}</span>
               </li>
             ))}
           </ul>

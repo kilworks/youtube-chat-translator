@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { exportSettings, importSettings, type Settings } from '~/shared/settings';
 import { send } from '~/shared/messages';
+import { localNumber } from '~/shared/i18n';
 import { useT } from '~/shared/i18nContext';
 import { Check } from '../components/Check';
 import { numberField } from '../numberField';
@@ -36,7 +37,7 @@ export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
   const remplissage =
     cacheStats === undefined
       ? undefined
-      : `${t('Entries:')} ${cacheStats.entries.toLocaleString()} · ${t('Cap used:')} ${Math.round(
+      : `${t('Entries:')} ${localNumber(cacheStats.entries, settings.uiLang)} · ${t('Cap used:')} ${Math.round(
           (cacheStats.entries / Math.max(1, settings.cacheMaxEntries)) * 100,
         )}%`;
 
@@ -140,7 +141,7 @@ export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
           live={
             reseau === undefined
               ? undefined
-              : `${t('Requests sent through this limit:')} ${reseau.toLocaleString()}`
+              : `${t('Requests sent through this limit:')} ${localNumber(reseau, settings.uiLang)}`
           }
           input={
             <input
@@ -164,7 +165,7 @@ export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
               ? undefined
               : bloques === 0
                 ? t('never reached so far')
-                : `${t('Messages held back by this cap:')} ${bloques.toLocaleString()}`
+                : `${t('Messages held back by this cap:')} ${localNumber(bloques, settings.uiLang)}`
           }
           input={
             <input

@@ -241,7 +241,7 @@ export function App() {
           {tab === 'activity' && (
             <>
               {stats && <UsageTrend stats={stats} uiLang={settings.uiLang} />}
-              <DebugSection />
+              <DebugSection uiLang={settings.uiLang} />
             </>
           )}
           {tab === 'about' && (

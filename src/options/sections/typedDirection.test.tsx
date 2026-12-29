@@ -70,4 +70,17 @@ describe('the last decisions', () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
     expect(el.querySelector('td[title]')!.getAttribute('dir')).toBe('auto');
   });
+
+  it.each([['en', /[AP]M$/], ['fr', /^\d\d:\d\d:\d\d$/]])('writes the time as the interface language does (%s)', async (uiLang, as) => {
+    vi.stubGlobal('chrome', {
+      tabs: {
+        query: vi.fn(async () => [{ id: 1 }]),
+        sendMessage: vi.fn(async () => ({ type: 'debug.decisions', payload: decisions })),
+      },
+    });
+    const el = mount(<DebugSection uiLang={uiLang} />);
+    el.querySelector('button')!.click();
+    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(el.querySelector('td')!.textContent!.trim()).toMatch(as);
+  });
 });

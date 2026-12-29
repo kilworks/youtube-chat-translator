@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import type { UiLocale } from './i18n';
 import { SettingsSchema } from './settings';
-import { UI_LOCALES, UI_LOCALE_NAMES, isRtlLocale, detectUiLocale, resolveUiLocale, makeT, loadUiMessages } from './i18n';
+import { UI_LOCALES, UI_LOCALE_NAMES, isRtlLocale, detectUiLocale, resolveUiLocale, makeT, loadUiMessages, localDay, localNumber } from './i18n';
 import { UI_LOADERS } from './i18n.messages';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -109,4 +109,13 @@ describe('every offered locale can actually be saved', () => {
       expect(UI_LOCALES as readonly string[]).toContain(loc);
     }
   });
+});
+
+describe('counts and days in the interface language', () => {
+  const plain = (s: string): string => s.replace(/\s/g, ' ');
+  it.each([['en', '48,213', '12/11'], ['fr', '48 213', '11/12'], ['pl', '48 213', '11.12'], ['tr', '48.213', '11/12'], ['es', '48.213', '11/12'], ['pt', '48.213', '11/12'], ['fa', '48,213', '12/11']])(
+    'writes them as %s does, whatever the browser speaks', (lang, count, day) => {
+      expect(plain(localNumber(48213, lang))).toBe(count);
+      expect(localDay('2026-12-11', lang)).toBe(day);
+    });
 });
