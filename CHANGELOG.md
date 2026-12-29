@@ -136,6 +136,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Two settings changed at the same moment are both kept. A display slider is saved when you let it go, and your glossary writes "$" signs exactly as you typed them.
 - The numbers in the options follow what you do: engine states, the DeepL characters of the current key, cleared cache and statistics, and a new day at midnight. The languages of the Activity tab have their names in your language.
 - Options say what three settings really do: what the compose preview is, which messages in your language are still skipped, and when DeepL is used. They no longer speak of a DeepL quota by the month: the free plan gives its characters once.
+- A Chinese visitor on a Japanese channel is translated as Chinese: "加油" came back in English as "Added oil" and "恭喜" as "Kyouki", and a Japanese reader got no translation of them at all. Now "come on" and "Congratulations".
+- A number with its unit, such as "x2", "1.5x", "200k" or "1080p", stays as typed. It got a translation that said the same ("1,5x") and the badge of a language nobody wrote.
+- Once a day, the clean-up of old translations held the chat's new lines for 1 to 3 seconds, longer on a large store. They no longer wait for it.
+- Enter pressed while the translation was still being written into the box sent the line untranslated. The key is now held until the write answers, three seconds at most.
+- With the default budget, a long fast chat spent its requests a little faster than it came back, then lost lines. Under a quarter of the budget, lines are grouped a little more instead.
+- While every translation service rested, each line it refused still used up the budget, and the lines after the rest were refused too.
+- The interface in 42 languages was read line by line and about a thousand texts were corrected. Four of them said the opposite of the English in Hungarian, Vietnamese, Tamil and Bulgarian, among them "chat text is never encrypted". The last texts added spoke to the reader formally in catalogues written informally, and options such as "On-device" were used as if they were the subject of a sentence.
 
 ### Added
 

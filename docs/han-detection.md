@@ -85,3 +85,12 @@ The Kick extension settles Han-only lines by the language of the channel (decisi
 
 Same change and tests as the Kick extension (rule, the real-service comparison and the gold-label check are in its `docs/han-detection.md`). The pipeline returns the stream family as the source hint of a Han-only line no rule names. Three pipeline tests, two seen red with the change neutralised.
 
+## Chinese words on a Japanese stream (`src/content/chineseWords.ts`)
+
+The stream prior is right for 93.3 percent of the Han-only lines of a Japanese channel. The rest is a Chinese visitor, whose line was sent with source `ja`. Google then hands it back as Japanese to a Japanese reader, who never sees it translated, and invents a reading for the others: `加油` "Added oil", `恭喜` "Kyouki", `大家好` "Landlord Yoshi" (real service, 2026-12-29). With source `zh`: "come on", "Congratulations", "Hello everyone".
+
+A Han-only line that holds one of a short list of words and characters is now sent with source `zh` when the prior is Japanese. Nothing changes on any other stream.
+
+How the list was made: common Chinese chat words written alike in Simplified and Traditional (the character lists already name the others), minus every one found in the 249,030 Japanese sentences of Tatoeba (CC BY 2.0) or known to the IPADIC dictionary (read through `kuromoji`, Apache-2.0). Neither is shipped. `支持`, `知道`, `小心`, `無聊`, `老公`, `多謝` and `高手` left for that reason. Two Japanese words side by side can spell a Chinese one across them (`許可` + `以外`): these are kept out by what stands around the word, and pinned in `chineseWords.test.ts`.
+
+Measured: 0 of the 249,030 Japanese sentences, 0 of the 104 Han-only ones no rule names. Of the 8,976 Chinese Han-only sentences of eight characters or fewer that no rule names, 2,744 (31 percent) are caught. The others still go as Japanese on such a stream. `tinyld` was tried instead of a list: it names 3 of 23 Japanese kanji-only words Japanese. Not measured: how often it happens on a live Japanese chat.
