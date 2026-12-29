@@ -51,3 +51,32 @@ describe('chat words around a mention', () => {
     expect(el.textContent).toBe('مرحبا @mysite.com/drop و @name. شكرا');
   });
 });
+
+describe('a right to left sentence that opens on a Latin name', () => {
+  it.each([
+    'Valorant لعبة رائعة!',
+    'GG يا شباب',
+    'Counter Strike رائعة جدا اليوم',
+    'Kappa این خیلی خوب بود.',
+    'Fortnite משחק ממש טוב!',
+    '@viewer_23 GTA ممتعة',
+    '7 PUBG بهترین بازی است',
+    'Minecraft مُمْتِعَةٌ',
+  ])('reads right to left: "%s"', (text) => {
+    const el = drawn(text);
+    expect(el.dir).toBe('rtl');
+    expect(el.textContent).toBe(text);
+  });
+
+  it.each([
+    'the word سلام means peace',
+    'hello مرحبا my friends',
+    '@مرحبا hello there',
+    'مرحبا كيف حالك',
+    'Valorant is great',
+    'see https://example.com/a/b/c',
+    '',
+  ])('leaves the direction to the words: "%s"', (text) => {
+    expect(drawn(text).dir).toBe('auto');
+  });
+});

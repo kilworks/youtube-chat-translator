@@ -3,6 +3,21 @@ import { linksIn } from '~/shared/links';
 /** A mention as the chat shows one: Latin, or the viewer's own script on Twitch. Not the "@" of an address, nor one before it ("@site.com/x"). */
 const MENTION = /(?<![\p{L}\p{M}\p{N}_.])@[\p{L}\p{M}\p{N}_]+(?![\p{L}\p{M}\p{N}_]|\.[\p{L}\p{N}])/gu;
 
+/** A letter of Hebrew, Arabic or Persian. */
+const RTL_LETTER = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
+
+/**
+ * Whether a right to left sentence opens on a name left to right, "Valorant …", which `dir="auto"` follows:
+ * as many of its words run right to left as not. Mentions and links do not count.
+ */
+function opensAgainstItsWords(text: string): boolean {
+  let words = text.replace(MENTION, ' ');
+  for (const link of linksIn(words).reverse()) words = words.slice(0, link.index) + ' ' + words.slice(link.index + link[0].length);
+  const letters = words.match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
+  const rtl = letters.filter((w) => RTL_LETTER.test(w)).length;
+  return rtl > 0 && rtl * 2 >= letters.length && !RTL_LETTER.test(letters[0]!);
+}
+
 /**
  * Write chat words into `el` so that Arabic, Hebrew and Persian read the right way round.
  *
@@ -31,4 +46,5 @@ export function setChatWords(el: HTMLElement, text: string, lang?: string): void
     from = m.index + m[0].length;
   }
   if (from < text.length) el.append(text.slice(from));
+  if (opensAgainstItsWords(text)) el.dir = 'rtl';
 }
