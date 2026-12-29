@@ -17,6 +17,7 @@ export const de: Record<string, string> = {
   barResume: 'In diesem Kanal fortsetzen',
   barResumeAll: 'In allen Kanälen einschalten (andere pausierte bleiben pausiert)',
   barPausedFull: 'Nicht pausiert: $N$ Kanäle sind bereits pausiert',
+  barOwnLang: 'Chat in deiner Sprache',
   barThrottled: 'Ratenlimit erreicht, einige Nachrichten übersprungen',
   barVia: '$BASE$ · über $PROVIDER$',
   chipAuto: 'Sprache des Kanals',

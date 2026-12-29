@@ -286,4 +286,6 @@ export const th: Record<string, string> = {
   "Report a bug": "รายงานบั๊ก",
   "Correct the interface text": "แก้ข้อความในอินเทอร์เฟซ",
   "The browser refused the copy. Select the text and copy it yourself.": "เบราว์เซอร์ไม่ยอมให้คัดลอก เลือกข้อความแล้วคัดลอกเอง",
+  "Translate slang": "แปลสแลง",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "สแลงและตัวย่อจะถูกเขียนเป็นคำธรรมดาก่อน: \"tysm for the sub\" อ่านเป็น \"ขอบคุณมากสำหรับการสมัครสมาชิก\" เมื่อปิด ข้อความจะถูกแปลตามที่พิมพ์",
 };

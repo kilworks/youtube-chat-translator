@@ -17,6 +17,7 @@ export const nl: Record<string, string> = {
   barResume: 'Hervatten op dit kanaal',
   barResumeAll: 'Aanzetten op alle kanalen (andere gepauzeerde blijven gepauzeerd)',
   barPausedFull: 'Niet gepauzeerd: er zijn al $N$ kanalen gepauzeerd',
+  barOwnLang: 'Chat in jouw taal',
   barThrottled: 'Limiet bereikt, sommige berichten zijn overgeslagen',
   barVia: '$BASE$ · via $PROVIDER$',
   chipAuto: 'Taal van het kanaal',

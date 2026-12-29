@@ -286,4 +286,6 @@ export const no: Record<string, string> = {
   "Report a bug": "Rapporter en feil",
   "Correct the interface text": "Rett tekstene i grensesnittet",
   "The browser refused the copy. Select the text and copy it yourself.": "Nettleseren nektet kopieringen. Marker teksten og kopier den selv.",
+  "Translate slang": "Oversett slang",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Slang og forkortelser skrives først om til vanlige ord: «tysm for the sub» leses som «tusen takk for abonnementet». Når dette er av, oversettes meldinger slik de er skrevet.",
 };

@@ -17,6 +17,7 @@ export const fi: Record<string, string> = {
   barResume: 'Jatka tällä kanavalla',
   barResumeAll: 'Ota käyttöön kaikilla kanavilla (muut keskeytetyt pysyvät keskeytettyinä)',
   barPausedFull: 'Ei keskeytetty: $N$ kanavaa on jo keskeytetty',
+  barOwnLang: 'Chat on kielelläsi',
   barThrottled: 'Nopeutta rajoitettu, joitakin viestejä jäi väliin',
   barVia: '$BASE$ · palvelu $PROVIDER$',
   chipAuto: 'Kanavan kieli',

@@ -300,7 +300,11 @@ export function App() {
         )}
 
         <section class="kt-card flex flex-col gap-2">
-          <span class="kt-label">{t('Target language')}</span>
+          <div class="-my-0.5 flex items-center justify-between gap-2">
+            <span class="kt-label">{t('Target language')}</span>
+            {/* On the heading's line, and no taller than it: the 600px budget has no more room in Russian. */}
+            <Toggle checked={settings.translateSlang} onChange={(v) => void patch('translateSlang', v)} label={t('Translate slang')} />
+          </div>
           <select
             aria-label={t('Target language')}
             class="kt-select"

@@ -7,7 +7,9 @@ import {
   chatLength,
   hasBlockedKeyword,
   isHiddenUser,
+  isDoubtfulVerdict,
   isKeyboardSmash,
+  trimForEngine,
   isNoise,
   isReadLang,
   isSameLanguageAsTarget,
@@ -760,3 +762,42 @@ it.each([['es-419', 'es'], ['zh-CN', 'zh'], ['zh-Hant', 'zh-tw'], ['en-GB', 'en'
 it.each([['iw', 'he'], ['nb', 'no'], ['pt_BR', 'pt'], ['zh-CN', 'zh']])('lets a line through when the only languages to translate name it "%s" (%s)', (listed, said) =>
   expect(shouldDropBySourceLang(said, { ...defaultSettings(), sourceLangAllowlist: [listed] })).toBeUndefined(),
 );
+
+describe('the edges a mutation pass found unheld', () => {
+  it('doubts a third language only on a few words of the channel alphabet', () => {
+    // A verdict of its own, English or unnamed is never doubted; neither is a longer line.
+    for (const said of ['auto', 'en', 'de-DE']) expect(isDoubtfulVerdict(said, 'ja genau', 'de'), said).toBe(false);
+    expect(isDoubtfulVerdict('et', 'eins zwei drei', 'de')).toBe(true);
+    expect(isDoubtfulVerdict('et', 'eins zwei drei vier', 'de')).toBe(false);
+    // Japanese typed in Latin letters is read by its own words.
+    expect(isDoubtfulVerdict('ja', 'konnichiwa', 'de')).toBe(false);
+    expect(isDoubtfulVerdict('ja', 'genau', 'de')).toBe(true);
+    // On an English channel a language of the list is taken at its word.
+    expect(isDoubtfulVerdict('et', 'ja genau', 'en')).toBe(false);
+    expect(isDoubtfulVerdict('ha', 'ja genau', 'en')).toBe(true);
+    // Another alphabet than the channel's is no misread of its chat.
+    expect(isDoubtfulVerdict('et', 'привет', 'de')).toBe(false);
+    expect(isDoubtfulVerdict('et', 'ja', 'ja')).toBe(false);
+    expect(isDoubtfulVerdict('et', 'ja', 'ko')).toBe(false);
+  });
+
+  it('takes three stretched copies of one word as the word, and two different lines as two', () => {
+    expect(trimForEngine('FUGA FUGAAAA FUGAA FUGA')).toBe('FUGA');
+    expect(trimForEngine('GO GOO GOOO')).toBe('GO GOO GOOO');
+    expect(trimForEngine('abc abcc abd')).toBe('abc abcc abd');
+    // A repeated unit of two characters stays as typed: "ja ja ja" must not become "ja".
+    expect(trimForEngine('no no no ok')).toBe('no no no ok');
+    expect(trimForEngine('vem vem vem ve')).toBe('vem');
+  });
+
+  it('keeps the distinct words of a line that is mostly repeats, from eight words on', () => {
+    // Four words kept out of eight is over the share; two out of eight is under it.
+    expect(trimForEngine('yo quiero yo quiero yo quiero yo quiero remix')).toBe('yo quiero remix');
+    expect(trimForEngine('yo quiero el remix yo quiero el remix')).toBe('yo quiero el remix yo quiero el remix');
+  });
+
+  it('drops a word of junk after an emoji only when it has one letter or three and more', () => {
+    expect(trimForEngine('te amo 👺 qqq')).toBe('te amo');
+    expect(trimForEngine('te amo 👺 si')).toBe('te amo 👺 si');
+  });
+});

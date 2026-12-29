@@ -12,6 +12,7 @@ import {
 } from './langMenu';
 import { CHAT_PANEL_SELECTOR, findChatPanel } from './selectors';
 import { firstKept } from './kept';
+import { barNews, onBarNews } from './barNews';
 import { chatDir, chatLang, msg } from './msg';
 import { EXT_NAME } from '~/shared/constants';
 import { channelBlockedBy } from './filters';
@@ -940,6 +941,14 @@ function setBarEnabled(
     : offAll
       ? msg('barOffAll', 'Off everywhere')
       : msg('chipPaused', 'Translation paused');
+  const news = enabled && !blocked ? barNews() : undefined;
+  if (news) bar.dataset.news = news;
+  else delete bar.dataset.news;
+  if (news === 'own') label.textContent = msg('barOwnLang', 'Chat in your language');
+  if (news === 'down') {
+    label.textContent = msg('errTranslateFailed', 'Translation failed');
+    label.title = msg('toastAllDown', 'Every translation provider is down. Retrying shortly.');
+  }
   // The title no longer names a provider: updateActiveProvider has to write it again.
   delete bar.dataset.provider;
   // Scoped to the bar we were handed, never to the document: there are two chat
@@ -971,6 +980,12 @@ function nameParts(bar: HTMLElement): void {
     el.setAttribute('aria-label', name);
   }
 }
+
+onBarNews(() => {
+  const bar = findBar();
+  const label = bar?.querySelector<HTMLElement>('.kt-float-label');
+  if (bar && label) setBarEnabled(bar, label, bar.dataset.enabled === 'true', bar.dataset.lang ?? 'auto');
+});
 
 /** `offAll`: the general switch is off, so the button turns every channel on, not this one alone. */
 export function updateFloatingBar(settings: Settings, waiting = false, offAll = false): void {
@@ -1040,7 +1055,8 @@ export function showThrottleIndicator(throttled: boolean): void {
  */
 export function updateActiveProvider(provider: string): void {
   const bar = findBar();
-  if (!bar) return;
+  // An answer kept from before the outage: the tooltip says no service answers.
+  if (!bar || bar.dataset.news === 'down') return;
   const label = bar.querySelector<HTMLElement>('.kt-float-label');
   // Same provider and the tooltip still says so (setBarEnabled rewrites it, and drops the "via"):
   // nothing to write, and this is called for every translated line.

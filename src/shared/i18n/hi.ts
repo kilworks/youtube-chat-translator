@@ -286,4 +286,6 @@ export const hi: Record<string, string> = {
   "Report a bug": "बग की रिपोर्ट करें",
   "Correct the interface text": "इंटरफ़ेस का टेक्स्ट सुधारें",
   "The browser refused the copy. Select the text and copy it yourself.": "ब्राउज़र ने कॉपी करने से मना कर दिया। टेक्स्ट चुनकर खुद कॉपी करें।",
+  "Translate slang": "स्लैंग का अनुवाद",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "स्लैंग और छोटे शब्द पहले आसान शब्दों में लिखे जाते हैं: \"tysm for the sub\" को \"सब्सक्रिप्शन के लिए बहुत धन्यवाद\" पढ़ा जाता है। बंद होने पर संदेश जैसे लिखे गए वैसे ही अनुवाद होते हैं।",
 };

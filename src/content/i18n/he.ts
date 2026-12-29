@@ -17,6 +17,7 @@ export const he: Record<string, string> = {
   barResume: 'המשך בערוץ הזה',
   barResumeAll: 'הפעלה בכל הערוצים (ערוצים מושהים אחרים יישארו מושהים)',
   barPausedFull: 'לא הושהה: כבר יש $N$ ערוצים מושהים',
+  barOwnLang: "הצ'אט בשפה שלך",
   barThrottled: 'חריגה ממגבלת הבקשות, חלק מההודעות דולגו',
   barVia: '$BASE$ · דרך $PROVIDER$',
   chipAuto: 'שפת הערוץ',

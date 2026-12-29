@@ -17,6 +17,7 @@ export const uk: Record<string, string> = {
   barResume: 'Відновити на цьому каналі',
   barResumeAll: 'Увімкнути на всіх каналах (інші призупинені залишаться призупиненими)',
   barPausedFull: 'Не можна призупинити: каналів на паузі вже $N$',
+  barOwnLang: 'Чат вашою мовою',
   barThrottled: 'Досягнуто ліміту запитів, частину повідомлень пропущено',
   barVia: '$BASE$ · через $PROVIDER$',
   chipAuto: 'Мова каналу',

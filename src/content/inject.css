@@ -200,6 +200,12 @@
     border-radius: 4px;
     background: var(--kt-surface);
   }
+  /* On the message's own line it comes over the end of the error, for no width of its own. */
+  .kt-error .kt-retry {
+    margin-inline-start: -24px;
+    border-radius: 4px;
+    background: var(--kt-surface);
+  }
 }
 
 /* The report of one line, a native modal dialog. */
@@ -437,6 +443,28 @@ html[data-kt-scheme='light'] .kt-translation-replace {
   }
 }
 
+@media (hover: hover) {
+  /* Under a message both leave the text, side by side just above the end of the block. In the text the
+     arrow held 30px that nobody sees at rest: when they did not fit after the last word, the translation
+     ended with a blank line. Above it, they hide none of its words. Alone on the message's line
+     (kt-hide-original) there is nothing of its own above it: the arrow stays after the text. */
+  html:not(.kt-hide-original) .kt-translation .kt-retry {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-end: 0;
+    margin: 0;
+    border-radius: 4px;
+    background: var(--kt-surface);
+  }
+  html:not(.kt-hide-original) .kt-translation .kt-report {
+    inset-inline-end: 24px;
+  }
+  /* Unseen, it must not take a click meant for the message under it. */
+  html:not(.kt-hide-original) .kt-translation:not(:hover) .kt-retry {
+    pointer-events: none;
+  }
+}
+
 /* #7 Toast notification */
 .kt-toast {
   position: fixed;
@@ -500,6 +528,10 @@ html[data-kt-scheme='light'] .kt-translation-replace {
 .kt-float[data-enabled='true'] .kt-float-dot {
   background: var(--kt-green);
 }
+/* No service answers: on, and translating nothing. */
+.kt-float[data-news='down'] .kt-float-dot {
+  background: var(--kt-off);
+}
 
 /* Kick's chat panel is about 340px wide and the bar has to fit inside it.
    Order of what gives when it does not: the label first, then the language
@@ -513,6 +545,17 @@ html[data-kt-scheme='light'] .kt-translation-replace {
   white-space: nowrap;
   font-weight: 600;
   letter-spacing: 0.01em;
+}
+/* No service answers: these are the words to read, so they get a line and the controls go under it.
+   Beside the on-device button, which comes at that very moment, a Russian reader saw 27px of them. */
+.kt-float[data-news='down'] {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.kt-float[data-news='down'] .kt-float-label {
+  /* The line but the dot and its gap. */
+  flex-basis: calc(100% - 16px);
+  white-space: normal;
 }
 
 .kt-float-opts {

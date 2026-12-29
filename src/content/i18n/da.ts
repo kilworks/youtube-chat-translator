@@ -17,6 +17,7 @@ export const da: Record<string, string> = {
   barResume: 'Genoptag på denne kanal',
   barResumeAll: 'Slå til på alle kanaler (andre på pause forbliver på pause)',
   barPausedFull: 'Ikke sat på pause: $N$ kanaler er allerede på pause',
+  barOwnLang: 'Chatten er på dit sprog',
   barThrottled: 'Grænsen er nået, nogle beskeder blev sprunget over',
   barVia: '$BASE$ · via $PROVIDER$',
   chipAuto: 'Kanalens sprog',

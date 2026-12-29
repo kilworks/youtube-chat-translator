@@ -17,6 +17,7 @@ export const id: Record<string, string> = {
   barResume: 'Lanjutkan di channel ini',
   barResumeAll: 'Aktifkan di semua channel (yang lain yang dijeda tetap dijeda)',
   barPausedFull: 'Tidak dijeda: sudah ada $N$ channel yang dijeda',
+  barOwnLang: 'Chat dalam bahasa Anda',
   barThrottled: 'Laju dibatasi, beberapa pesan dilewati',
   barVia: '$BASE$ · via $PROVIDER$',
   chipAuto: 'Bahasa channel',

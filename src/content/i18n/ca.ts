@@ -17,6 +17,7 @@ export const ca: Record<string, string> = {
   barResume: 'Reprèn en aquest canal',
   barResumeAll: 'Activa a tots els canals (els altres que estan en pausa hi continuen)',
   barPausedFull: "No s'ha posat en pausa: ja hi ha $N$ canals en pausa",
+  barOwnLang: 'Xat en el teu idioma',
   barThrottled: 'Límit de sol·licituds assolit, s\'ometen alguns missatges',
   barVia: '$BASE$ · via $PROVIDER$',
   chipAuto: 'Idioma del canal',

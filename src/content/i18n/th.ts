@@ -17,6 +17,7 @@ export const th: Record<string, string> = {
   barResume: 'ทำต่อในช่องนี้',
   barResumeAll: 'เปิดในทุกช่อง (ช่องอื่นที่หยุดชั่วคราวจะยังหยุดอยู่)',
   barPausedFull: 'ไม่ได้หยุดชั่วคราว: มี $N$ ช่องที่หยุดอยู่แล้ว',
+  barOwnLang: 'แชทเป็นภาษาของคุณ',
   barThrottled: 'ถูกจำกัดอัตรา จึงข้ามบางข้อความ',
   barVia: '$BASE$ · ผ่าน $PROVIDER$',
   chipAuto: 'ภาษาของช่อง',

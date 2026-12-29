@@ -17,6 +17,7 @@ export const zh_tw: Record<string, string> = {
   barResume: '在此頻道繼續',
   barResumeAll: '在所有頻道開啟（其他已暫停的頻道維持暫停）',
   barPausedFull: '未暫停：已有 $N$ 個頻道處於暫停狀態',
+  barOwnLang: '聊天室是你的語言',
   barThrottled: '已觸發頻率限制，部分訊息被略過',
   barVia: '$BASE$ · 由 $PROVIDER$ 翻譯',
   chipAuto: '頻道語言',

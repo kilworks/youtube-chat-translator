@@ -17,6 +17,7 @@ export const sl: Record<string, string> = {
   barResume: 'Nadaljuj na tem kanalu',
   barResumeAll: 'Vklopi na vseh kanalih (drugi začasno ustavljeni ostanejo ustavljeni)',
   barPausedFull: 'Ni ustavljeno: začasno ustavljenih kanalov je že $N$',
+  barOwnLang: 'Klepet je v vašem jeziku',
   barThrottled: 'Omejitev zahtev dosežena, nekatera sporočila so preskočena',
   barVia: '$BASE$ · prek $PROVIDER$',
   chipAuto: 'Jezik kanala',

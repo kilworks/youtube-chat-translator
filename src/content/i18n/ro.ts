@@ -17,6 +17,7 @@ export const ro: Record<string, string> = {
   barResume: 'Reia pe acest canal',
   barResumeAll: 'Activează pe toate canalele (celelalte în pauză rămân în pauză)',
   barPausedFull: 'Nu a fost pus în pauză: sunt deja $N$ de canale în pauză',
+  barOwnLang: 'Chat în limba ta',
   barThrottled: 'Limită de cereri atinsă, unele mesaje au fost sărite',
   barVia: '$BASE$ · prin $PROVIDER$',
   chipAuto: 'Limba canalului',

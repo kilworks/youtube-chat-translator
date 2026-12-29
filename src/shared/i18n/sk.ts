@@ -318,4 +318,6 @@ export const sk: Record<string, string> = {
   "Report a bug": "Nahlásiť chybu",
   "Correct the interface text": "Opraviť texty rozhrania",
   "The browser refused the copy. Select the text and copy it yourself.": "Prehliadač kopírovanie odmietol. Označ text a skopíruj ho ručne.",
+  "Translate slang": "Prekladať slang",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Slang a skratky sa najprv prepíšu bežnými slovami: „tysm for the sub“ sa číta ako „veľmi pekne ďakujem za predplatné“. Keď je to vypnuté, správy sa prekladajú tak, ako sú napísané.",
 };

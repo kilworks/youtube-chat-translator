@@ -17,6 +17,7 @@ export const fr: Record<string, string> = {
   barResume: 'Reprendre sur cette chaîne',
   barResumeAll: 'Activer sur toutes les chaînes (les autres en pause le restent)',
   barPausedFull: 'Pas mise en pause : $N$ chaînes le sont déjà',
+  barOwnLang: 'Chat dans ta langue',
   barThrottled: 'Limite de débit atteinte, certains messages sont ignorés',
   barVia: '$BASE$ · via $PROVIDER$',
   chipAuto: 'Langue de la chaîne',

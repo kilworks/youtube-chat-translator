@@ -286,4 +286,6 @@ export const nl: Record<string, string> = {
   "Report a bug": "Een bug melden",
   "Correct the interface text": "Teksten van de interface verbeteren",
   "The browser refused the copy. Select the text and copy it yourself.": "De browser weigerde te kopiëren. Selecteer de tekst en kopieer hem zelf.",
+  "Translate slang": "Straattaal vertalen",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Straattaal en afkortingen worden eerst in gewone woorden gezet: \"tysm for the sub\" wordt gelezen als \"heel erg bedankt voor het abonnement\". Staat dit uit, dan worden berichten vertaald zoals ze zijn getypt.",
 };

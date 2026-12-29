@@ -17,6 +17,7 @@ export const fa: Record<string, string> = {
   barResume: 'ادامه در این کانال',
   barResumeAll: 'روشن کردن در همهٔ کانال‌ها (کانال‌های متوقف‌شدهٔ دیگر متوقف می‌مانند)',
   barPausedFull: 'متوقف نشد: همین حالا $N$ کانال متوقف است',
+  barOwnLang: 'چت به زبان شماست',
   barThrottled: 'سقف درخواست پر شده و بعضی پیام‌ها رد شدند',
   barVia: '$BASE$ · با $PROVIDER$',
   chipAuto: 'زبان کانال',

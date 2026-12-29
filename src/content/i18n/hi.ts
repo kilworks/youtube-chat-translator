@@ -17,6 +17,7 @@ export const hi: Record<string, string> = {
   barResume: 'इस चैनल पर फिर शुरू करें',
   barResumeAll: 'सभी चैनलों पर चालू करें (रुके हुए दूसरे चैनल रुके रहेंगे)',
   barPausedFull: 'रोका नहीं गया: $N$ चैनल पहले से रुके हुए हैं',
+  barOwnLang: 'चैट आपकी भाषा में है',
   barThrottled: 'रेट लिमिट लग गई, कुछ मैसेज छोड़े गए',
   barVia: '$BASE$ · $PROVIDER$ से',
   chipAuto: 'चैनल की भाषा',

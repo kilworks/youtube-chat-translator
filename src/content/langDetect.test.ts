@@ -699,3 +699,20 @@ it('stops waiting for a late answer, and uses it the next time the line is said'
     vi.useRealTimers();
   }
 });
+
+describe('English chat abbreviations on their own', () => {
+  it.each(['idgaf', 'IDGAF!!', 'wdym', 'wdym?', 'idgaf bro', 'wdym bro', 'bro idgaf', 'lol wdym', '@viewer wdym', 'idgaf ngl', 'wyd rn chat', 'k nvm', 'idk wdym', 'idfk', 'idrc', 'idts', 'idgi',
+    'iykyk', 'ykwim', 'wbu', 'wya', 'stfu', 'gtfo', 'gtfoh', 'sybau', 'tysm', 'tyvm', 'nty', 'yw', 'ttyl', 'brb', 'omw', 'hmu', 'ihy', 'ilysm', 'ikyfl', 'wdyt', 'icymi', 'smfh', 'smh', 'wth', 'gtg',
+    'istg', 'idc', 'idek', 'ikr', 'lmk', 'hbu', 'wyd', 'iirc', 'nvm', 'tbh', 'ofc'])('%s is English', (line) => {
+    expect(confidentLanguage(line)).toBe('en');
+  });
+
+  // The same letters are a word or a local abbreviation elsewhere: alone, they name nothing.
+  it.each(['ty', 'np', 'gn', 'hru', 'kys', 'ong', 'dw', 'atp', 'fs', 'rn', 'gl', 'imo', 'tmr', 'wsp', 'ffs', 'fml', 'ily', 'jk', 'wym', 'idec', 'nbd', 'ty bro', 'np bro', 'gn chat', '!brb', 'ofc ty', 'ofc w', 'idc np'])('%s is not surely English', (line) => {
+    expect(confidentLanguage(line)).not.toBe('en');
+  });
+
+  it('do not make another language English', () => {
+    for (const line of ['idk det mit bedste bud', 'tbh so diggar jag denna', 'wym ui k zebi', 'sem idk co robi', 'nvm mano que lag', 'wdym je comprends rien']) expect(confidentLanguage(line), line).not.toBe('en');
+  });
+});

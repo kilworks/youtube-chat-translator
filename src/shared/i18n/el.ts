@@ -286,4 +286,6 @@ export const el: Record<string, string> = {
   "Report a bug": "Αναφορά σφάλματος",
   "Correct the interface text": "Διόρθωση των κειμένων της διεπαφής",
   "The browser refused the copy. Select the text and copy it yourself.": "Το πρόγραμμα περιήγησης αρνήθηκε την αντιγραφή. Επίλεξε το κείμενο και αντίγραψέ το χειροκίνητα.",
+  "Translate slang": "Απόδοση αργκό",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Η αργκό και οι συντομογραφίες γράφονται πρώτα με απλά λόγια: το «tysm for the sub» διαβάζεται ως «ευχαριστώ πολύ για τη συνδρομή». Όταν είναι ανενεργό, τα μηνύματα μεταφράζονται όπως γράφτηκαν.",
 };

@@ -17,6 +17,7 @@ export const ko: Record<string, string> = {
   barResume: '이 채널에서 다시 시작',
   barResumeAll: '모든 채널에서 켜기(일시 중지한 다른 채널은 그대로 유지)',
   barPausedFull: '일시 중지하지 못함: 이미 채널 $N$개가 일시 중지됨',
+  barOwnLang: '내 언어로 된 채팅',
   barThrottled: '요청 제한으로 일부 메시지를 건너뛰었습니다',
   barVia: '$BASE$ · $PROVIDER$ 경유',
   chipAuto: '채널 언어',

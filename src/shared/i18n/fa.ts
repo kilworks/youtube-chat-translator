@@ -286,4 +286,6 @@ export const fa: Record<string, string> = {
   "Report a bug": "گزارش اشکال",
   "Correct the interface text": "اصلاح متن‌های رابط کاربری",
   "The browser refused the copy. Select the text and copy it yourself.": "مرورگر اجازهٔ کپی نداد. متن را انتخاب کنید و خودتان کپی کنید.",
+  "Translate slang": "ترجمهٔ عامیانه",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "اصطلاحات عامیانه و مخفف‌ها اول به زبان ساده نوشته می‌شوند: «tysm for the sub» به‌صورت «خیلی ممنون بابت اشتراک» خوانده می‌شود. وقتی خاموش است، پیام‌ها همان‌طور که نوشته شده‌اند ترجمه می‌شوند.",
 };

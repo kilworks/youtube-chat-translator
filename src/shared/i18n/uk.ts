@@ -286,4 +286,6 @@ export const uk: Record<string, string> = {
   "Report a bug": "Повідомити про помилку",
   "Correct the interface text": "Виправити тексти інтерфейсу",
   "The browser refused the copy. Select the text and copy it yourself.": "Браузер не дозволив копіювання. Виділіть текст і скопіюйте його вручну.",
+  "Translate slang": "Перекладати сленг",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Сленг і скорочення спершу записуються звичайними словами: «tysm for the sub» читається як «дуже дякую за підписку». Якщо вимкнено, повідомлення перекладаються так, як набрані.",
 };

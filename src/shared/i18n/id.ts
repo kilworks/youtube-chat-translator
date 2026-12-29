@@ -286,4 +286,6 @@ export const id: Record<string, string> = {
   "Report a bug": "Laporkan bug",
   "Correct the interface text": "Perbaiki teks antarmuka",
   "The browser refused the copy. Select the text and copy it yourself.": "Browser menolak menyalin. Pilih teksnya lalu salin sendiri.",
+  "Translate slang": "Terjemahkan bahasa gaul",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Bahasa gaul dan singkatan ditulis dulu dengan kata biasa: \"tysm for the sub\" dibaca \"terima kasih banyak atas langganannya\". Jika dimatikan, pesan diterjemahkan seperti yang diketik.",
 };

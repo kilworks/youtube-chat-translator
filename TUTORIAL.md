@@ -138,6 +138,7 @@ If your browser has it (Chrome and Edge 138 and later; **Brave disables it**), y
 3. After that, that language translates on your computer.
 
 Where it isn't available, the extension uses the cloud chain instead. Nothing to do.
+   The bar then says **"Chat in your language"**.
 
 ---
 

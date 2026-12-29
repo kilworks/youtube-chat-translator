@@ -284,5 +284,7 @@
   "Each button copies a form and opens Discord. Nothing is sent until you paste it in a post there.",
   "Report a bug",
   "Correct the interface text",
-  "The browser refused the copy. Select the text and copy it yourself."
+  "The browser refused the copy. Select the text and copy it yourself.",
+  "Translate slang",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed."
 ]

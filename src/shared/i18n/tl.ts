@@ -286,4 +286,6 @@ export const tl: Record<string, string> = {
   "Report a bug": "Mag-ulat ng bug",
   "Correct the interface text": "Itama ang mga teksto ng interface",
   "The browser refused the copy. Select the text and copy it yourself.": "Tumanggi ang browser na kumopya. Piliin ang teksto at ikaw na ang kumopya.",
+  "Translate slang": "Isalin ang slang",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Isinusulat muna sa karaniwang salita ang slang at mga daglat: binabasa ang \"tysm for the sub\" bilang \"maraming salamat sa subscription\". Kapag naka-off, isinasalin ang mga mensahe ayon sa pagkaka-type.",
 };

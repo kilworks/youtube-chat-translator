@@ -17,13 +17,102 @@ describe('spellOutForLanguage', () => {
 
 describe('spellOutAbbreviations', () => {
   it('spells out whole words only, in any case', () => {
-    expect(spellOutAbbreviations('NGL that was a huge L')).toBe('not gonna lie that was a huge loss');
+    expect(spellOutAbbreviations('NGL that was a huge L')).toBe('honestly, that was a huge loss');
     expect(spellOutAbbreviations('lmk when he goes live')).toBe('let me know when he goes live');
     expect(spellOutAbbreviations('fresh frames')).toBe('fresh frames');
   });
 
   it('ignores words that only exist on Object.prototype', () => {
     expect(spellOutAbbreviations('constructor toString')).toBe('constructor toString');
+  });
+});
+
+/** One sentence each, as sent. Their pages and their other meanings: docs/chat-abbreviations.md. */
+const SENTENCES = [
+  ['idgaf what he says', "I don't give a fuck what he says"],
+  ['idfk why he did that', "I don't fucking know why he did that"],
+  ['idrc about the skins', "I don't really care about the skins"],
+  ['idec anymore', "I don't even care anymore"],
+  ['idts he already played it', "I don't think he already played it"],
+  ['idgi why is it funny', "I don't get it why is it funny"],
+  ['this song is special iykyk', 'this song is special if you know, you know'],
+  ['the map feels empty ykwim', 'the map feels empty you know what I mean'],
+  ['i am good wbu', 'i am good what about you'],
+  ['wya we are waiting', 'where are you we are waiting'],
+  ['wym he already left', 'what do you mean he already left'],
+  ['wtv you say man', 'whatever you say man'],
+  ['stfu and play the game', 'shut the fuck up and play the game'],
+  ['sybau nobody asked you', 'shut the fuck up nobody asked you'],
+  ['gtfo of my chat', 'get the fuck out of my chat'],
+  ['gtfoh he did not win', 'get the fuck out of here he did not win'],
+  ["just shoot him ffs", "just shoot him for fuck's sake"],
+  ['fml i lost again', 'my life is fucked i lost again'],
+  ['jfc that was close', 'fucking hell that was close'],
+  ['wth is he doing', 'what the hell is he doing'],
+  ['ikyfl he did not say that', "you're fucking lying he did not say that"],
+  ['ihy for that joke', 'I hate you for that joke'],
+  ['ily all good night', 'I love you all good night'],
+  ['ilysm you made my day', 'I love you so much you made my day'],
+  ['ty for the stream', 'thank you for the stream'],
+  ['tysm for the sub', 'thank you so much for the subscription'],
+  ['tyvm for the raid', 'thank you very much for the RAID'],
+  ['nty i already ate', 'no thank you i already ate'],
+  ['np man you deserve it', 'no problem man you deserve it'],
+  ['yw enjoy the sub', "you're welcome enjoy the subscription"],
+  ['gn everyone i am going to bed', 'good night everyone i am going to bed'],
+  ['brb getting some food', 'be right back getting some food'],
+  ['i gtg see you tomorrow', 'i gotta go, see you tomorrow'],
+  ['i have to work ttyl', 'i have to work talk to you later'],
+  ['omw to the store', 'on my way to the store'],
+  ['hmu if you want to play', 'contact me if you want to play'],
+  ['hey hru today', 'hey how are you today'],
+  ['wsp how is the stream', "what's up how is the stream"],
+  ['wsg how is the stream', "what's up how is the stream"],
+  ['i bought a new mic wdyt', 'i bought a new mic what do you think'],
+  ['he won the final icymi', 'he won the final in case you missed it'],
+  ['oml he is so funny', 'oh my god he is so funny'],
+  ['it was only one round nbd', 'it was only one round no big deal'],
+  ['these mfs never learn', 'these people never learn'],
+  ['smfh he died again', 'what a shame, he died again'],
+  ['this team ftw', 'this team for the win'],
+  ['that was tmi man', 'that was too much information man'],
+  ['he nvr wins these', 'he never wins these'],
+  ['are you streaming tmr', 'are you streaming tomorrow'],
+  ['are you streaming tmrw', 'are you streaming tomorrow'],
+  ['he told me to kys', 'he told me to kill yourself'],
+  ['i lwk like this song', 'i kind of like this song'],
+  ['lwk this is good', 'honestly this is good'],
+] as const;
+
+describe('chat abbreviations in a sentence', () => {
+  it.each(SENTENCES)('%s', (typed, plain) => {
+    expect(spellOutAbbreviations(typed)).toBe(plain);
+  });
+
+  it('are left alone in a name, a command, a hashtag, a link or a file', () => {
+    for (const line of ['thanks @ngl for the help', 'type !np in the chat', '!gn is broken', 'look at #ftw', 'go to ty.com', 'see example.com/idk/wdym', 'he is stfu_guy', 'open brb.png', 'type /ty in the chat']) {
+      expect(spellOutAbbreviations(line)).toBe(line);
+    }
+  });
+
+  it('are left alone where they are something else in English', () => {
+    for (const line of ['Ty is the best player here', 'i think Ty won', "Ty's team lost", 'put the brb screen on', 'we are gtg', "i'm gtg", 'he has 500 mb left', 'it is 5 kms away', 'lfg for ranked', 'he rq again', 'watch this g2g tip', 'playing wth others', 'are you a fan np?']) {
+      expect(spellOutAbbreviations(line)).toBe(line);
+    }
+    // Lines of Czech, Polish and Slovak kind that the detector can read as English: "ty" is "you" there.
+    for (const line of ['ty nikdy nejsi right', 'a ty vole', 'v ty hre', '1 ty stupid', 'ty elity za 1k', 'ty jestes super', 'co ty', 'a ty?']) expect(spellOutAbbreviations(line)).toBe(line);
+    expect(spellOutAbbreviations('Ty for the raid')).toBe('thank you for the RAID');
+    expect(spellOutAbbreviations('Ty!')).toBe('thank you!');
+  });
+});
+
+describe('chat abbreviations, by what stands beside them', () => {
+  it.each([
+    ['idts bro', "I don't think so bro"], ['idts', "I don't think so"],
+    ['ty sm for the raid', 'thank you so much for the RAID'], ['i am good no ty', 'i am good no thank you'], ['ty lol', 'thank you lol'],
+    ['nvm.he left the game', 'never mind.he left the game'], ['he is good.ngl', 'he is good.honestly'], ['idc/idek what he said', "I don't care/I don't even know what he said"],
+  ])('%s', (typed, plain) => {
+    expect(spellOutAbbreviations(typed)).toBe(plain);
   });
 });
 
@@ -46,7 +135,7 @@ describe('W and L', () => {
 const SAID_PLAINLY = [
     ['he is cooked', 'he is doomed'],
     ["we're so cooked", "we're so doomed"],
-    ['hes cooked fr', 'hes doomed for real'],
+    ['hes cooked fr', 'hes doomed, for real'],
     ['he got cooked', 'he got destroyed'],
     ['let him cook', 'let him do it'],
     ['no cap this is good', 'seriously this is good'],
@@ -62,7 +151,9 @@ const SAID_PLAINLY = [
     ['lowkey scared', 'kind of scared'],
     ['he is tilted', 'he is angry'],
     ['stop glazing him', 'stop flattering him'],
-    ['lock in bro', 'focus bro'],
+    ['lock in bro', 'stay focused bro'],
+    ['he is so locked in', 'he is so focused'],
+    ['we need to lock in', 'we need to stay focused'],
     ['he is good no cap', 'he is good seriously'],
     ['no cap', 'seriously'],
     ["that's all cap", "that's a lie"],
@@ -114,7 +205,7 @@ describe('slang the engine takes word for word', () => {
       // Each of these was changed by an earlier, wider rule.
       'there is literally no cap', 'there aint no cap', 'no cap needed', 'no cap required for this bottle', 'no cap was found', 'the bottle came with no cap',
       'we have no cap on this and no limit', 'they put it all cap', 'write it in all cap', "it's mid", 'this is mid', 'that one is mid', "it's just mid now", 'he is locked in', 'the door is locked in',
-      'he is locked in his room', 'we need to lock in', 'you cant touch grass', 'dont touch grass', "don't go touch grass", 'the ball did not touch grass',
+      'he is locked in his room', 'you cant touch grass', 'dont touch grass', "don't go touch grass", 'the ball did not touch grass',
       'this house is built different', 'these two are built different', 'careful that is fire', 'that is fire', 'the clip was fire and smoke',
       'he is washed and fed', 'he is washed now', 'he is so washed and clean', 'that was sick', 'this was so sick', 'stop throwing', 'stop throwing, bro is hurt', 'stop throwing the ball bro',
       "there's no cap", "it's no cap", 'put the lock in bro', 'turn the lock in dude', 'stop throwing the matches and pick up the lighter',

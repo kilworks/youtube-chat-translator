@@ -125,6 +125,8 @@ export const SettingsSchema = z.object({
   // hardcoded, so an existing install keeps its current behaviour.
   minTextLength: z.number().int().min(1).max(50).default(MIN_TEXT_LENGTH),
   ignoreEnglish: z.boolean().default(true),
+  // Slang and chat abbreviations are said in plain words before the line goes to the engine, in every language that has a table.
+  translateSlang: z.boolean().default(true),
   ignoreBots: z.boolean().default(true),
   // Bots a room uses, by name: YouTube has no built-in list (shared/bots).
   extraBots: z.array(z.string()).default([]),

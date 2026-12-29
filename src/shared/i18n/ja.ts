@@ -286,4 +286,6 @@ export const ja: Record<string, string> = {
   "Report a bug": "不具合を報告",
   "Correct the interface text": "画面の文言を直す",
   "The browser refused the copy. Select the text and copy it yourself.": "ブラウザがコピーを拒否しました。テキストを選択して手動でコピーしてください。",
+  "Translate slang": "スラングを翻訳",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "スラングや略語を、先に普通の言葉に直します。「tysm for the sub」は「サブスク本当にありがとう」と読み取ります。オフにすると、入力されたまま翻訳します。",
 };

@@ -17,6 +17,7 @@ export const vi: Record<string, string> = {
   barResume: 'Tiếp tục ở kênh này',
   barResumeAll: 'Bật trên mọi kênh (kênh khác đang tạm dừng vẫn tạm dừng)',
   barPausedFull: 'Chưa tạm dừng: đã có $N$ kênh đang tạm dừng',
+  barOwnLang: 'Chat bằng ngôn ngữ của bạn',
   barThrottled: 'Bị giới hạn tốc độ, một số tin nhắn đã bị bỏ qua',
   barVia: '$BASE$ · qua $PROVIDER$',
   chipAuto: 'Ngôn ngữ của kênh',

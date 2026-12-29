@@ -466,4 +466,6 @@ export const sv: Record<string, string> = {
   "Report a bug": "Rapportera en bugg",
   "Correct the interface text": "Rätta texterna i gränssnittet",
   "The browser refused the copy. Select the text and copy it yourself.": "Webbläsaren nekade kopieringen. Markera texten och kopiera den själv.",
+  "Translate slang": "Översätt slang",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Slang och förkortningar skrivs först om till vanliga ord: ”tysm for the sub” läses som ”tack så mycket för prenumerationen”. När det är av översätts meddelanden som de är skrivna.",
 };
