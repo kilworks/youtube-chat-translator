@@ -451,13 +451,14 @@ html[data-kt-scheme='light'] .kt-translation-replace {
   html:not(.kt-hide-original) .kt-translation .kt-retry {
     position: absolute;
     inset-block-end: 100%;
-    inset-inline-end: 0;
+    /* YouTube's menu overlaps the end of the text by 8px. */
+    inset-inline-end: 8px;
     margin: 0;
     border-radius: 4px;
     background: var(--kt-surface);
   }
   html:not(.kt-hide-original) .kt-translation .kt-report {
-    inset-inline-end: 24px;
+    inset-inline-end: 32px;
   }
   /* Unseen, it must not take a click meant for the message under it. */
   html:not(.kt-hide-original) .kt-translation:not(:hover) .kt-retry {

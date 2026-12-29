@@ -453,7 +453,7 @@ if (OVERRIDE) {
     .catch(() => {});
 
   // Le remplacement sur place : memes noeuds de rangee, autres messages.
-  const seconds = Array.from({ length: RANGEES }, (_, i) => `主播再唱${i}首好不好`);
+  const seconds = Array.from({ length: RANGEES }, (_, i) => `歌手再唱${i}首好不好`);
   await remplacerTextes(seconds);
   await page.waitForTimeout(6000);
   rangees = await lireRangees();
@@ -827,7 +827,7 @@ if (RECYCLAGE) {
   // n appartient pas.
   const portees = rangees.reduce((n, r) => n + r.traductions.length, 0);
   // Le temoin du pilote : si le texte n'a pas ete remplace, la porte ne mesurerait rien.
-  if (rangees.length !== RANGEES || rangees.some((r) => !r.source.includes('主播再唱')))
+  if (rangees.length !== RANGEES || rangees.some((r) => !r.source.includes('歌手再唱')))
     fails.push(`le remplacement sur place n a pas touche les ${RANGEES} rangees (sources : ${rangees.map((r) => r.source).join(' / ')})`);
   if (portees > rangees.length)
     fails.push(`${portees} traductions pour ${rangees.length} rangees : il en reste des anciennes`);

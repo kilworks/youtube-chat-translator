@@ -782,7 +782,7 @@ export class TranslationPipeline {
       if (!ofLine && msg.channel === this.news.channel && (code !== 'rate_limit' || (!quiet && ++this.news.throttled >= THROTTLED_MIN))) this.noteDown(true);
       // Refused before any service was asked: a line asked again keeps its chance.
       const again = (code === 'channel_budget' || code === 'saturated') && this.askedBack.delete(msg);
-      if (code !== 'channel_budget' || again) this.noteRefused(msg, () => this.translateAndApply(msg, real, sourceLang, hint), !ofLine);
+      if (code !== 'channel_budget' || again) this.noteRefused(msg, () => this.translateAndApply(msg, real, sourceLang, hint), code);
     }
     if (!outcome) {
       this.showFailure(msg, real);
@@ -951,7 +951,7 @@ export class TranslationPipeline {
     // Turned off meanwhile: nothing failed, and what the line shows is still good.
     if (outcome?.ok === false && outcome.error.code === 'disabled') return this.leaveStale(msg);
     if (!outcome || !outcome.ok) {
-      if (waiting) this.noteRefused(msg, waiting.ask);
+      if (waiting) this.noteRefused(msg, waiting.ask, outcome?.error.code);
       // A failed retry must not delete the button that started it.
       this.showFailure(msg, real);
       return;
@@ -1036,9 +1036,11 @@ export class TranslationPipeline {
   /** The last answer was a failure. */
   private servicesDown = false;
 
-  private noteRefused(msg: IncomingDomMessage, ask: () => Promise<void>, probe = true): void {
+  private noteRefused(msg: IncomingDomMessage, ask: () => Promise<void>, code = ''): void {
     if (this.disposed) return;
-    this.servicesDown = true;
+    const ofLine = LINE_REFUSALS.has(code);
+    // A line refused for itself says nothing of the services: the others go on at the quick pace. A spent budget does slow them.
+    if (!ofLine || code === 'channel_budget') this.servicesDown = true;
     // One is always kept while nothing answers, to see the services come back.
     if (!this.askedBack.has(msg) || (this.news.down && this.refused.size === 0)) {
       // As many as a chat shows at once, and more: the oldest goes.
@@ -1047,7 +1049,7 @@ export class TranslationPipeline {
     }
     // Still failing: the others wait for the next answer. A refusal about the line alone says nothing of the
     // services: a retry already on its way is left to run, or nothing would ask the refused lines again.
-    if (!probe) return;
+    if (ofLine) return;
     clearTimeout(this.refusedTimer);
     this.refusedTimer = undefined;
     this.askRefused(REFUSED_PROBE_MS);
