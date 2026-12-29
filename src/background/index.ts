@@ -244,8 +244,20 @@ let settingsLoaded: () => void = () => undefined;
 /** Settled once the settings are read: enough for the messages that touch nothing else. */
 const settingsReady = new Promise<void>((resolve) => (settingsLoaded = resolve));
 
+/** Tried again: after one failed read, the factory settings stayed for the worker's life, cloud engines included. */
+async function readSettings(): Promise<Settings> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await loadSettings();
+    } catch (err: unknown) {
+      if (attempt >= 3) throw err;
+      await new Promise((r) => setTimeout(r, 200 * attempt));
+    }
+  }
+}
+
 async function init(): Promise<void> {
-  settings = await loadSettings();
+  settings = await readSettings();
   applySettings(settings, false);
   settingsLoaded();
   await stats.load();
