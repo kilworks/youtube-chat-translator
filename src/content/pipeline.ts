@@ -1139,7 +1139,7 @@ export class TranslationPipeline {
     const { text: tt, words: said } = this.shown(msg, real, result);
     const typed = linkFree(real);
     if (!tt || readsTheSame(said, this.slangIn.get(msg)?.typed ?? restoreNames(typed, typed)) || isSameLanguageAsTarget(result.detectedLang, this.effTarget) || this.leftByVerdict(result, typed, this.langAwaited.has(msg), first)) return;
-    translateKept(msg.rowElement, msg.text, tt);
+    translateKept(msg.rowElement, msg.text, tt, this.effTarget);
   }
 
   /** The error and its retry, unless the row went to another message while the answer was on its way. */

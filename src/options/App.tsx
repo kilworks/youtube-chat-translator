@@ -341,7 +341,10 @@ function UiLangPicker({ value, onPick }: { value: Settings['uiLang']; onPick: (v
         onClick={() => setOpen(!open)}
       >
         {flag(value)}
-        <span lang={value === 'auto' ? undefined : value}>{label(value)}</span>
+        {/* Over inject.css too, which this page loads for its preview. */}
+        <span class="break-keep wrap-normal!" lang={value === 'auto' ? undefined : value}>
+          {label(value)}
+        </span>
       </button>
       {open && (
         <ul

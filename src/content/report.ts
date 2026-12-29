@@ -1,6 +1,6 @@
 import { DISCORD_REPORT_URL, EXT_NAME } from '~/shared/constants';
 import { copyAndOpen, translationReport, type ReportLine, type ReportReason } from '~/shared/report';
-import { chatDir, msg } from './msg';
+import { chatDir, chatLang, msg } from './msg';
 
 const DIALOG_ID = 'kt-report';
 
@@ -26,6 +26,7 @@ export function openReport(line: ReportLine): void {
   box.className = 'kt-report-box';
   // The site runs left to right: an Arabic sentence with "Discord" in it read in the wrong order.
   box.dir = chatDir();
+  box.lang = chatLang();
   box.addEventListener('close', () => box.remove());
   // The site has single-letter shortcuts: what is typed here stays here.
   for (const type of ['keydown', 'keyup', 'keypress', 'paste'] as const)

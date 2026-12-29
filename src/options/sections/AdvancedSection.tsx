@@ -309,7 +309,7 @@ function Row({
   live?: string;
 }) {
   return (
-    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,140px)] gap-3 items-start">
+    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,96px)] sm:grid-cols-[minmax(0,1fr)_minmax(0,140px)] gap-3 items-start">
       <div class="wrap-anywhere">
         <div class="text-sm">{label}</div>
         <div class="text-xs text-kick-muted">{hint}</div>

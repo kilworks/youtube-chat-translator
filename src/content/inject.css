@@ -810,6 +810,14 @@ html[data-kt-scheme='light'] .kt-translation-replace {
   background: rgb(var(--kt-green-rgb) / 0.13);
 }
 
+/* A Korean word is cut between two syllables like Chinese unless told otherwise: "안녕하세" and "요" on two
+   lines. Spaces are where Korean breaks; a word longer than the line still does. Ours only: the site's
+   root may say Korean too. */
+[lang='ko']:not(:root) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 /* The translation, the hero. Shows in full (grows the chip upward); scrolls only
    if the message is genuinely huge (compose is capped at 500 chars anyway). */
 .kt-compose-text {

@@ -1,4 +1,5 @@
 import { GLUED, LINK_RE, MAY_HOLD_LINK } from '~/shared/links';
+import { setChatWords } from './bidi';
 
 /**
  * The one rule for a handle after `@`, shared by the chat's mentions (emoteParser) and by the
@@ -71,8 +72,9 @@ const MENTION = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_./])@${HANDLE_SOURCE}(?![\\p
  * Arabic or Hebrew sentence left to right. As setChatWords of bidi.ts, whose names stop at "-" and ".":
  * "@user-a1b2c3", as YouTube names a viewer who picked no handle, was cut in two and drawn end first.
  */
-export function setWordsWithHandles(el: HTMLElement, text: string): void {
-  el.dir = 'auto';
+export function setWordsWithHandles(el: HTMLElement, text: string, lang?: string): void {
+  // The direction and the language by the rule of the other sites (bidi.ts), which cuts a handle: written again below.
+  setChatWords(el, text.replace(MENTION, ' '), lang);
   el.textContent = '';
   let from = 0;
   for (const m of text.matchAll(MENTION)) {

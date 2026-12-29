@@ -10,9 +10,14 @@ const MENTION = /(?<![\p{L}\p{M}\p{N}_.])@[\p{L}\p{M}\p{N}_]+(?![\p{L}\p{M}\p{N}
  * "@name" turned the whole Arabic sentence left to right, its punctuation on the wrong side. Each
  * mention goes in a `<bdi>`, which `dir="auto"` skips when it looks for that letter and which keeps
  * the "@" on its name. The text itself does not change.
+ *
+ * `lang` is the language of the words, when it is known: the page says it is in its own, and Japanese
+ * then took the Chinese shape of its characters (直, 骨) and the page's voice in a screen reader.
  */
-export function setChatWords(el: HTMLElement, text: string): void {
+export function setChatWords(el: HTMLElement, text: string, lang?: string): void {
   el.dir = 'auto';
+  if (lang) el.lang = lang;
+  else el.removeAttribute('lang');
   el.textContent = '';
   let from = 0;
   // "tiktok.com/@user/video/12": the at sign of a link is the link's, which stays in one piece.

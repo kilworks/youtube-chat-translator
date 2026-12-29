@@ -117,11 +117,11 @@ describe('a line deleted where it stands', () => {
     k.remember(row, target, 'hola', 'ana');
     k.keepHere(row, target);
     const tr = () => Array.from(target.querySelectorAll('.kt-kept-tr')).map((e) => e.textContent);
-    translateKept(row, 'otro', 'other');
-    translateKept(row, 'hola', 'hola');
+    translateKept(row, 'otro', 'other', 'en');
+    translateKept(row, 'hola', 'hola', 'en');
     expect(tr()).toEqual([]);
-    translateKept(row, 'hola', 'hello');
-    translateKept(row, 'hola', 'hi');
+    translateKept(row, 'hola', 'hello', 'en');
+    translateKept(row, 'hola', 'hi', 'en');
     expect(tr()).toEqual(['hello']);
   });
 
@@ -169,7 +169,7 @@ describe('a line taken off the page', () => {
     const { k, rows, targets } = chat('uno', 'dos', 'tres');
     rows[1]!.querySelector('.kt-translation')!.remove();
     batch(k, rows[1]!)();
-    translateKept(rows[1]!, 'dos', 'two');
+    translateKept(rows[1]!, 'dos', 'two', 'en');
     expect(targets[0]!.querySelector('.kt-kept-tr')?.textContent).toBe('two');
   });
 

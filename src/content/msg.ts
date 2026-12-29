@@ -74,6 +74,14 @@ export function chatDir(): 'rtl' | 'ltr' {
   return /^(ar|he|fa)\b/.test(uiLocale()) ? 'rtl' : 'ltr';
 }
 
+/**
+ * The language of the sentences above, for the same boxes: the page says it is in its own. A Japanese notice
+ * read as English takes the Chinese shape of its characters and the English voice of a screen reader.
+ */
+export function chatLang(): string {
+  return table ? uiLocale().replace('_', '-') : 'en';
+}
+
 export function msg(key: string, fallback: string, subs?: string[]): string {
   const text = table?.[key] ?? fallback;
   if (!subs?.length) return text;
