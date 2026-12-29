@@ -408,6 +408,17 @@ function ListField({
       onCommit(next);
     } else edited.current = false;
   };
+  // The page closed inside the pause below: its timer never runs, so what it held goes out now.
+  const leave = useRef<() => void>(undefined);
+  leave.current = () => {
+    clearTimeout(timer.current);
+    if (!sent.current) commit(draft);
+  };
+  useEffect(() => {
+    const onLeave = (): void => leave.current?.();
+    window.addEventListener('pagehide', onLeave);
+    return () => window.removeEventListener('pagehide', onLeave);
+  }, []);
   // No count on an empty list (4 of 6 in a default install), and none on the
   // glossary, whose label is hidden: the count sat alone on its own row there.
   const entries = parse(draft).length;

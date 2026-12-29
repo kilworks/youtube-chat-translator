@@ -454,6 +454,9 @@ export async function exportSettings(): Promise<string> {
  */
 export function parseSettingsJson(json: string): Settings {
   const raw: unknown = JSON.parse(json);
+  // The Kick and Twitch extensions do not offer the same accents: a colour missing here gives the
+  // site's own (the default), it does not refuse the file.
+  if (isRecord(raw) && typeof raw.accent === 'string' && !SettingsSchema.shape.accent.safeParse(raw.accent).success) delete raw.accent;
   const parsed = SettingsSchema.safeParse(raw);
   if (!parsed.success) throw new Error('Invalid settings JSON');
   return parsed.data;

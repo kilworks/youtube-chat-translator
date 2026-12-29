@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEY_DEEPL_KEY, STORAGE_KEY_MYMEMORY_EMAIL, STORAGE_KEY_SETTINGS } from './constants';
-import { defaultSettings, loadSettings, saveSettings, watchSettings } from './settings';
+import { defaultSettings, exportSettings, importSettings, loadSettings, saveSettings, SettingsSchema, watchSettings } from './settings';
 
 /** Edges of the settings that no test held. */
 
@@ -89,4 +89,21 @@ it('a watcher is told of a change of the settings or of a key on this device, an
   changed!({ [STORAGE_KEY_DEEPL_KEY]: {} }, 'local');
   await new Promise((ok) => setTimeout(ok, 10));
   expect(seen).toHaveBeenCalledTimes(2);
+});
+
+describe('a settings file from the sister extension, whose accents are not all the same', () => {
+  const own = SettingsSchema.shape.accent;
+  it.each(['violet', 'green', 'cyan', 'a-later-colour'])('takes the file, and the colour %s only where it exists', async (accent) => {
+    await saveSettings({ accent: 'amber' });
+    const file = JSON.stringify({ ...(JSON.parse(await exportSettings()) as object), accent, blockedKeywords: ['word'] });
+    const next = await importSettings(file);
+    expect(next.blockedKeywords).toEqual(['word']);
+    // 'kick' is the name both extensions store for the colour of their own site.
+    expect(next.accent).toBe(own.safeParse(accent).success ? accent : 'kick');
+    expect((await loadSettings()).accent).toBe(next.accent);
+  });
+
+  it('still refuses a file whose accent is not a colour name', async () => {
+    await expect(importSettings(JSON.stringify({ accent: 5 }))).rejects.toThrow();
+  });
 });

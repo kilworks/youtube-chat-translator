@@ -114,3 +114,21 @@ it('an earlier save answered late never takes back what was typed after it', asy
   await on('blur');
   expect(saved.at(-1)).toEqual(['first_one', 'a', 'b']);
 });
+
+it('saves the last word at once when the page closes before the typing pause is over', async () => {
+  await on('focus');
+  await on('input', 'first_one\nmine');
+  expect(saved).toEqual([]);
+  window.dispatchEvent(new Event('pagehide'));
+  expect(saved).toEqual([['first_one', 'mine']]);
+  // Sent once: neither the pending timer nor a second event sends it again.
+  window.dispatchEvent(new Event('pagehide'));
+  await wait(650);
+  expect(saved).toHaveLength(1);
+});
+
+it('writes nothing when the page closes on a list nobody typed in', async () => {
+  await on('focus');
+  window.dispatchEvent(new Event('pagehide'));
+  expect(saved).toEqual([]);
+});

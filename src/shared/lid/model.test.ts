@@ -41,10 +41,20 @@ describe('lid model (st3all-lin binary)', () => {
 
   it('caps the cost of a very long paste', () => {
     const long = 'lorem ipsum dolor sit amet '.repeat(200);
-    lidPredict(long, model);
-    const t0 = performance.now();
-    for (let i = 0; i < 20; i++) lidPredict(long + i, model);
-    expect((performance.now() - t0) / 20).toBeLessThan(2);
+    // Counted: the model reads one row of weights per feature, and a count does not depend on the machine.
+    const features = (text: string): number => lidFeatures(lidNormalize(text), model!.buckets).length;
+    expect(features(long)).toBeLessThan(1500);
+    expect(features(long.repeat(10))).toBe(features(long));
+    // The prediction goes through that cap: what comes after it changes nothing.
+    expect(lidPredict(`${long}я не знаю что он делает`, model)).toEqual(lidPredict(long, model));
+    // Timed too, for the steps a count does not see. The best of twenty: a busy machine slows the average.
+    let best = Infinity;
+    for (let i = 0; i < 20; i++) {
+      const t0 = performance.now();
+      lidPredict(long + i, model);
+      best = Math.min(best, performance.now() - t0);
+    }
+    expect(best).toBeLessThan(2);
   });
 
   it('hashes non-BMP characters by code point', () => {
