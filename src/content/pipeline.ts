@@ -42,7 +42,7 @@ const LOADING_DELAY_MS = 1000;
 /** Between two lines asked again after an outage: a service that just came back gets no burst. */
 const REFUSED_ASK_MS = 500;
 /** Refusals that are about the line, not the service. */
-const LINE_REFUSALS = new Set(['unsupported', 'empty', 'bad_request']);
+const LINE_REFUSALS = new Set(['unsupported', 'empty']);
 
 export interface IncomingDomMessage {
   rowElement: Element;
@@ -705,7 +705,7 @@ export class TranslationPipeline {
       const code = outcome?.error.code;
       // Refused before any service was asked: a line asked again keeps its chance.
       const again = (code === 'channel_budget' || code === 'saturated') && this.askedBack.delete(msg);
-      if (code !== 'channel_budget' || again) this.noteRefused(msg, () => this.translateAndApply(msg, real, sourceLang, hint), code !== undefined && LINE_REFUSALS.has(code));
+      if (code !== 'channel_budget' || again) this.noteRefused(msg, () => this.translateAndApply(msg, real, sourceLang, hint), code);
     }
     if (!outcome) {
       this.showFailure(msg, real);
@@ -872,7 +872,7 @@ export class TranslationPipeline {
     // Turned off meanwhile: nothing failed, and what the line shows is still good.
     if (outcome?.ok === false && outcome.error.code === 'disabled') return this.leaveStale(msg);
     if (!outcome || !outcome.ok) {
-      if (waiting) this.noteRefused(msg, waiting.ask);
+      if (waiting) this.noteRefused(msg, waiting.ask, outcome?.error.code);
       // A failed retry must not delete the button that started it.
       this.showFailure(msg, real);
       return;
@@ -952,9 +952,9 @@ export class TranslationPipeline {
   /** The last answer was a failure. */
   private servicesDown = false;
 
-  private noteRefused(msg: IncomingDomMessage, ask: () => Promise<void>, ofLine = false): void {
+  private noteRefused(msg: IncomingDomMessage, ask: () => Promise<void>, code = ''): void {
     // Still failing: the others wait for the next answer. A line refused for itself says nothing of the services.
-    if (!ofLine) {
+    if (!LINE_REFUSALS.has(code)) {
       this.servicesDown = true;
       clearTimeout(this.refusedTimer);
       this.refusedTimer = undefined;

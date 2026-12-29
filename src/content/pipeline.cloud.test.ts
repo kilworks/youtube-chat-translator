@@ -521,7 +521,7 @@ describe('TranslationPipeline, waiting on the worker', () => {
       expect(asked().slice(6)).toEqual([lines[1]!.text]);
     });
 
-    it.each(['unsupported', 'empty', 'bad_request'])('goes on past a line refused for itself (%s)', async (code) => {
+    it.each(['unsupported', 'empty'])('goes on past a line refused for itself (%s)', async (code) => {
       const p = reader();
       const lines = [1, 2, 3].map((n) => line(340 + n));
       sendMock.mockResolvedValue(refusal('network'));
@@ -534,6 +534,20 @@ describe('TranslationPipeline, waiting on the worker', () => {
       await p.onDomMessage(next);
       await vi.advanceTimersByTimeAsync(10_000);
       expect(asked()).toEqual([next.text, lines[2]!.text, lines[1]!.text, lines[0]!.text]);
+    });
+
+    it('goes on when the reader asks again, meanwhile, a line refused for itself', async () => {
+      const p = reader();
+      const lines = [1, 2, 3].map((n) => line(350 + n));
+      sendMock.mockResolvedValue(refusal('network'));
+      for (const l of lines) await p.onDomMessage(l);
+      await vi.advanceTimersByTimeAsync(0);
+      sendMock.mockClear();
+      sendMock.mockResolvedValueOnce(success).mockResolvedValueOnce(refusal('unsupported')).mockResolvedValue(success);
+      await p.onDomMessage(line(354));
+      (vi.mocked(showError).mock.calls[0]![2] as () => void)();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(asked().slice(2)).toEqual(expect.arrayContaining([lines[2]!.text, lines[1]!.text]));
     });
 
     it('sends no more than one while the service that answered goes silent', async () => {
