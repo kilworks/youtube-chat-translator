@@ -22,6 +22,20 @@ describe('LINK_RE', () => {
     }
   });
 
+  // The free Google endpoint answered "go see my portfolio.⟦2⟧ page" with "portafolio.⟦2⟧" (2026-12-28):
+  // only the end was taken for a link, and the reader was shown another address.
+  it('takes an address with a subdomain whole', () => {
+    for (const [line, link] of [
+      ['go see my portfolio.github.io page', 'portfolio.github.io'],
+      ['new game on studio.itch.io today', 'studio.itch.io'],
+      ['sign up on promo.example.link now', 'promo.example.link'],
+      ['the song is on artist.example.ly tonight', 'artist.example.ly'],
+      ['sign up on promo.example.bet now', 'promo.example.bet'],
+    ] as const) {
+      expect(found(line), line).toEqual([link]);
+    }
+  });
+
   // The path ran to the next space, so a sentence with no spaces went with the link and was never translated.
   it('ends a link where a script written without spaces begins', () => {
     for (const [line, link] of [

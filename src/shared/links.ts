@@ -122,7 +122,7 @@ export const LINK_RE = new RegExp(
       // Behind an at sign otherwise, only with a path: "@name.tv" alone is someone's name.
       String.raw`(?<=@)(?:${PART}+\.){1,4}(?:${PATH_ONLY})${WITH_PATH}`,
       String.raw`(?<!@[\w.-]*)${START}(?:${[
-        String.raw`(?:${PART}+\.){1,4}${PART}{2,}\.(?:com|tv|net|org|pl|br|xyz|app|(?:gg|io|be|ly|me|link)${WITH_PATH})`,
+        String.raw`(?:${PART}+\.){1,4}${PART}{2,}\.(?:com|tv|net|org|io|ly|pl|br|bet|xyz|app|link|(?:gg|be|me)${WITH_PATH})`,
         String.raw`${PART}{2,}\.(?:com|gg|tv|net|org|io|be|ly|me|pl|br|bet|xyz|app|link)`,
         String.raw`${PART}{2,}(?:\.${PART}{2,}){0,3}\.(?:fr|uk|ru|jp|kr|cn|nl|ua|mx|tr|gr|cz|sk|ro|hu|dk|vn|ph)`,
         String.raw`${PART}+(?:\.${PART}+){0,3}\.(?:${PATH_ONLY})${WITH_PATH}`,
