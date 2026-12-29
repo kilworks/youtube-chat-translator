@@ -182,15 +182,20 @@ async function handleTranslate(req: TranslationRequest): Promise<TranslationOutc
     }
   }
 
+  // Skip-silent: if every cloud provider is cooling down, fail fast (no queue buildup).
+  // Before the budgets: a line no service is asked for costs nothing.
+  if (!anyProviderReady(settings)) {
+    return { ok: false, error: { code: 'saturated', message: 'No provider available' } };
+  }
+
+  // The channel's own budget counts requests, as its label says: a line that leaves with a
+  // group already filling is free. Counted per line, a busy chat lost one line in five.
   // The global bucket takes every line that gets this far, a missing channel included: the
   // per-channel bucket is the fair share, this one is the ceiling a hostile page cannot rotate
   // around. Second, so the lines one loud channel is refused do not use up the other tabs' share.
-  // The channel's own budget counts requests, as its label says: a line that leaves with a
-  // group already filling is free. Counted per line, a busy chat lost one line in five.
-  if (
-    (req.channel && !coalescer.joins(key, req.targetLang, req.sourceLangHint) && !bucketFor(req.channel).tryTake()) ||
-    !globalBucket.tryTake()
-  ) {
+  const { channel } = req;
+  const joins = coalescer.joins(key, req.targetLang, req.sourceLangHint);
+  if ((channel && !joins && !bucketFor(channel).tryTake()) || !globalBucket.tryTake()) {
     // Compte le refus : sans lui, le reglage qui plafonne ce seau ne peut pas
     // dire s'il a deja servi a quelque chose, et le lecteur regle un nombre a
     // l'aveugle.
@@ -198,12 +203,7 @@ async function handleTranslate(req: TranslationRequest): Promise<TranslationOutc
     return { ok: false, error: { code: 'channel_budget', message: 'Channel budget exhausted' } };
   }
 
-  // Skip-silent: if every cloud provider is cooling down, fail fast (no queue buildup).
-  if (!anyProviderReady(settings)) {
-    return { ok: false, error: { code: 'saturated', message: 'No provider available' } };
-  }
-
-  return coalescer.submit(req, key);
+  return coalescer.submit(req, key, channel !== undefined && !joins && bucketFor(channel).isLow());
 }
 
 interface DeeplUsage {
@@ -380,10 +380,10 @@ onMessage(async (msg, sender): Promise<RuntimeResponse | void> => {
       const started = Date.now();
       const outcome = __KT_METRICS__ ? await metrics.measure('leg.sw.total', run) : await run();
       // Opt-in usage statistics (no-ops without consent). Budget refusals and a
-      // disabled extension are choices, not failures, so they are not counted.
+      // disabled extension are choices, not failures, and no service is asked while all rest: not counted.
       if (outcome.ok) {
         void recordTranslation(outcome.result.provider, outcome.result.cached, Date.now() - started);
-      } else if (!['disabled', 'channel_budget'].includes(outcome.error.code)) {
+      } else if (!['disabled', 'channel_budget', 'saturated'].includes(outcome.error.code)) {
         void recordProviderError();
       }
       return { type: 'translate.result', payload: outcome };
