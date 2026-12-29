@@ -55,6 +55,7 @@ export const fi: Record<string, string> = {
   skipSlang: 'se on pelkkää chat-slangia',
   skipCommand: 'se on komento chattibotille',
   skipTooLong: 'se on pituusrajaa pidempi',
+  skipTooShort: 'se on lyhyempi kuin asettamasi merkkien vähimmäismäärä ($COUNT$)',
   toastAllDown: 'Kaikki käännöspalvelut ovat alhaalla. Yritetään pian uudelleen.',
   toastChatNotFound: '$NAME$: chattia ei löytynyt. Laajennus saattaa tarvita päivityksen.',
   toastCopied: 'Käännös kopioitu. Liitä se painamalla Ctrl+V.',

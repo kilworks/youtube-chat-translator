@@ -55,6 +55,7 @@ export const he: Record<string, string> = {
   skipSlang: "זה רק סלנג של צ'אט",
   skipCommand: 'זו פקודה לבוט של הצ׳אט',
   skipTooLong: 'ההודעה חורגת ממגבלת הגודל',
+  skipTooShort: 'ההודעה קצרה ממינימום התווים שהגדרת ($COUNT$)',
   toastAllDown: 'כל שירותי התרגום מושבתים. ננסה שוב בעוד רגע.',
   toastChatNotFound: "$NAME$: הצ'אט לא נמצא. ייתכן שצריך לעדכן.",
   toastCopied: 'התרגום הועתק. הדבק אותו עם Ctrl+V.',

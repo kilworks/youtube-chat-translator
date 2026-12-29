@@ -420,7 +420,8 @@ export class TranslationPipeline {
     if (isBareCommand(parsed)) return leave(localised('skipCommand', 'it is a command for a chat bot'), 'skip_filter');
     const realText = trimForEngine(parsed);
     if (chatLength(realText) < this.settings.minTextLength) {
-      return leave(`it is shorter than your ${this.settings.minTextLength} character minimum`, 'skip_filter');
+      const floor = [String(this.settings.minTextLength)];
+      return leave(localised('skipTooShort', 'it is shorter than your $COUNT$ character minimum', floor), 'skip_filter');
     }
     if (realText.length > MAX_TEXT_LENGTH) return leave(localised('skipTooLong', 'it is longer than the size limit'), 'skip_filter');
     if (isNoise(realText)) return leave(localised('skipNoise', 'it is only emoji, symbols or laughter'), 'skip_filter'); // kkkk / rsrs / xd / digits

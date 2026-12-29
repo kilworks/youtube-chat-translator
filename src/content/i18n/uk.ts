@@ -55,6 +55,7 @@ export const uk: Record<string, string> = {
   skipSlang: 'у ньому лише чатовий сленг',
   skipCommand: 'це команда для чат-бота',
   skipTooLong: 'воно довше за допустиму довжину',
+  skipTooShort: 'воно коротше за ваш мінімум символів ($COUNT$)',
   toastAllDown: 'Усі сервіси перекладу недоступні. Скоро повторимо спробу.',
   toastChatNotFound: '$NAME$: чат не знайдено. Можливо, потрібне оновлення.',
   toastCopied: 'Переклад скопійовано. Вставте його за допомогою Ctrl+V.',

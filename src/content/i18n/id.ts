@@ -55,6 +55,7 @@ export const id: Record<string, string> = {
   skipSlang: 'hanya bahasa gaul chat',
   skipCommand: 'ini perintah untuk bot obrolan',
   skipTooLong: 'melebihi batas ukuran',
+  skipTooShort: 'lebih pendek dari jumlah karakter minimummu ($COUNT$)',
   toastAllDown: 'Semua penyedia terjemahan sedang gangguan. Mencoba lagi sebentar.',
   toastChatNotFound: '$NAME$: chat tidak ditemukan. Mungkin perlu pembaruan.',
   toastCopied: 'Terjemahan disalin. Tempel dengan Ctrl+V.',

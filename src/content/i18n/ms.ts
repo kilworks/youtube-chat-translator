@@ -55,6 +55,7 @@ export const ms: Record<string, string> = {
   skipSlang: 'hanya bahasa slanga sembang',
   skipCommand: 'ini arahan untuk bot sembang',
   skipTooLong: 'melebihi had saiz',
+  skipTooShort: 'lebih pendek daripada bilangan aksara minimum anda ($COUNT$)',
   toastAllDown: 'Semua penyedia terjemahan tidak berfungsi. Mencuba semula sebentar lagi.',
   toastChatNotFound: '$NAME$: sembang tidak ditemui. Mungkin perlu kemas kini.',
   toastCopied: 'Terjemahan disalin. Tampal dengan Ctrl+V.',

@@ -55,6 +55,7 @@ export const nl: Record<string, string> = {
   skipSlang: 'het is alleen chattaal',
   skipCommand: 'het is een opdracht voor een chatbot',
   skipTooLong: 'het is langer dan de toegestane lengte',
+  skipTooShort: 'het is korter dan jouw minimumaantal tekens ($COUNT$)',
   toastAllDown: 'Alle vertaalaanbieders zijn niet bereikbaar. Er volgt zo een nieuwe poging.',
   toastChatNotFound: '$NAME$: chat niet gevonden. Mogelijk is een update nodig.',
   toastCopied: 'Vertaling gekopieerd. Plak hem met Ctrl+V.',

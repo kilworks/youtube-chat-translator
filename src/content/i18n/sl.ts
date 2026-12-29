@@ -55,6 +55,7 @@ export const sl: Record<string, string> = {
   skipSlang: 'vsebuje samo klepetalni sleng',
   skipCommand: 'to je ukaz za klepetalnega bota',
   skipTooLong: 'presega omejitev dolžine',
+  skipTooShort: 'je krajše od vašega najmanjšega števila znakov ($COUNT$)',
   toastAllDown: 'Noben ponudnik prevajanja ne deluje. Kmalu bo sledil nov poskus.',
   toastChatNotFound: '$NAME$: klepeta ni mogoče najti. Morda je potrebna posodobitev.',
   toastCopied: 'Prevod je kopiran. Prilepite ga s Ctrl+V.',

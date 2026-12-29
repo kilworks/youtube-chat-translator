@@ -49,4 +49,22 @@ describe('myMemoryProvider', () => {
       detectedLang: 'fr',
     });
   });
+
+  // Its answer to two Traditional Chinese chat lines, measured 2026-12-27: detected 'zh-TW'.
+  it('keeps the script of a Chinese verdict, so the badge does not name the other one', async () => {
+    vi.stubGlobal('fetch', async () =>
+      new Response(JSON.stringify({ responseData: { translatedText: 'jouer en équipe', detectedLanguage: 'zh-TW' }, responseStatus: 200 })),
+    );
+    const ctx = { deeplApiKey: '', deeplPlan: 'free' as const, lingvaInstance: '', myMemoryEmail: '', concurrency: 1 };
+    await expect(myMemoryProvider.translate({ text: '打團', targetLang: 'fr' } as never, ctx)).resolves.toMatchObject({ detectedLang: 'zh-tw' });
+  });
+
+  // Only Chinese needs the rest of the tag: `nb-NO` kept whole is no language the lists know.
+  it('still cuts the region off any other verdict', async () => {
+    vi.stubGlobal('fetch', async () =>
+      new Response(JSON.stringify({ responseData: { translatedText: 'bonjour', detectedLanguage: 'nb-NO' }, responseStatus: 200 })),
+    );
+    const ctx = { deeplApiKey: '', deeplPlan: 'free' as const, lingvaInstance: '', myMemoryEmail: '', concurrency: 1 };
+    await expect(myMemoryProvider.translate({ text: 'hei', targetLang: 'fr' } as never, ctx)).resolves.toMatchObject({ detectedLang: 'nb' });
+  });
 });

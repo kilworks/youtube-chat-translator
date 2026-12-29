@@ -55,6 +55,7 @@ export const tr: Record<string, string> = {
   skipSlang: 'yalnızca sohbet argosu',
   skipCommand: 'bir sohbet botu komutu',
   skipTooLong: 'boyut sınırını aşıyor',
+  skipTooShort: 'belirlediğin en az karakter sayısından ($COUNT$) kısa',
   toastAllDown: 'Tüm çeviri hizmetleri çalışmıyor. Birazdan yeniden denenecek.',
   toastChatNotFound: '$NAME$: sohbet bulunamadı. Güncelleme gerekebilir.',
   toastCopied: 'Çeviri kopyalandı. Ctrl+V ile yapıştır.',

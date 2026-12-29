@@ -55,6 +55,7 @@ export const ro: Record<string, string> = {
   skipSlang: 'conține doar argou de chat',
   skipCommand: 'este o comandă pentru un bot de chat',
   skipTooLong: 'depășește limita de lungime',
+  skipTooShort: 'este mai scurt decât minimul tău de caractere ($COUNT$)',
   toastAllDown: 'Niciun serviciu de traducere nu răspunde. Se reîncearcă în curând.',
   toastChatNotFound: '$NAME$: chatul nu a fost găsit. Poate fi nevoie de o actualizare.',
   toastCopied: 'Traducere copiată. Lipește-o cu Ctrl+V.',

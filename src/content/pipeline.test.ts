@@ -24,6 +24,7 @@ vi.mock('./memcache', () => ({ memCache: { get: () => undefined, set: vi.fn() } 
 
 import { TranslationPipeline } from './pipeline';
 import { chatLength } from './filters';
+import { setChatTable } from './msg';
 import { inject, markSkipped, showError, showThrottleIndicator } from './injector';
 import { defaultSettings, type Settings } from '~/shared/settings';
 import { KeptLines } from './kept';
@@ -176,6 +177,19 @@ describe('TranslationPipeline: minTextLength', () => {
     await pipeline.onDomMessage(lineMsg(SHORT_JP));
     await flush();
     expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('gives that reason in the language of the chat, with the floor in it', async () => {
+    vi.mocked(markSkipped).mockClear();
+    setChatTable({ skipTooShort: 'trop court ($COUNT$)' });
+    try {
+      const pipeline = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, minTextLength: 30 });
+      await pipeline.onDomMessage(lineMsg(SHORT_JP));
+      await flush();
+      expect(markSkipped).toHaveBeenCalledWith(expect.anything(), 'trop court (30)');
+    } finally {
+      setChatTable(undefined);
+    }
   });
 });
 

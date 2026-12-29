@@ -55,6 +55,7 @@ export const ar: Record<string, string> = {
   skipSlang: 'عامية دردشة فقط',
   skipCommand: 'إنه أمر لبوت الدردشة',
   skipTooLong: 'تتجاوز الحد المسموح للطول',
+  skipTooShort: 'أقصر من الحد الأدنى للأحرف لديك ($COUNT$)',
   toastAllDown: 'جميع خدمات الترجمة متعطلة. ستُعاد المحاولة بعد قليل.',
   toastChatNotFound: '$NAME$: تعذّر العثور على الدردشة. قد تحتاج الإضافة إلى تحديث.',
   toastCopied: 'تم نسخ الترجمة. الصقها بالضغط على Ctrl+V.',

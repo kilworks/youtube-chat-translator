@@ -55,6 +55,7 @@ export const bg: Record<string, string> = {
   skipSlang: 'съдържа само чат жаргон',
   skipCommand: 'това е команда за чат бот',
   skipTooLong: 'по-дълго е от допустимото',
+  skipTooShort: 'по-кратко е от вашия минимум знаци ($COUNT$)',
   toastAllDown: 'Всички услуги за превод са недостъпни. Скоро ще опитаме отново.',
   toastChatNotFound: '$NAME$: чатът не е намерен. Може да е нужна актуализация.',
   toastCopied: 'Преводът е копиран. Поставете го с Ctrl+V.',

@@ -55,6 +55,7 @@ export const sk: Record<string, string> = {
   skipSlang: 'je v nej len chatový slang',
   skipCommand: 'je to príkaz pre chatovacieho bota',
   skipTooLong: 'je dlhšia než povolený limit',
+  skipTooShort: 'je kratšia než tvoje minimum znakov ($COUNT$)',
   toastAllDown: 'Žiadny poskytovateľ prekladu teraz nie je dostupný. Čoskoro to skúsime znova.',
   toastChatNotFound: '$NAME$: chat sa nenašiel. Možno je potrebná aktualizácia.',
   toastCopied: 'Preklad skopírovaný. Vlož ho pomocou Ctrl+V.',

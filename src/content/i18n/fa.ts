@@ -55,6 +55,7 @@ export const fa: Record<string, string> = {
   skipSlang: 'فقط اصطلاحات عامیانه چت است',
   skipCommand: 'این یک فرمان برای ربات چت است',
   skipTooLong: 'از حداکثر طول مجاز بیشتر است',
+  skipTooShort: 'کوتاه‌تر از حداقل نویسه‌های شماست ($COUNT$)',
   toastAllDown: 'همه سرویس‌های ترجمه از کار افتاده‌اند. به‌زودی دوباره تلاش می‌شود.',
   toastChatNotFound: '$NAME$: چت پیدا نشد. شاید لازم باشد افزونه به‌روزرسانی شود.',
   toastCopied: 'ترجمه کپی شد. با Ctrl+V آن را جای‌گذاری کنید.',

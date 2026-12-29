@@ -55,6 +55,7 @@ export const zh: Record<string, string> = {
   skipSlang: '只是聊天用语',
   skipCommand: '这是给聊天机器人的指令',
   skipTooLong: '超出了长度上限',
+  skipTooShort: '短于你设定的最少字数（$COUNT$）',
   toastAllDown: '所有翻译服务都不可用，稍后会自动重试。',
   toastChatNotFound: '$NAME$：找不到聊天区。可能需要更新。',
   toastCopied: '译文已复制，按 Ctrl+V 粘贴。',

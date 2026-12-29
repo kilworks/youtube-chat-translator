@@ -55,6 +55,7 @@ export const tl: Record<string, string> = {
   skipSlang: 'slang lang sa chat ito',
   skipCommand: 'ito ay utos para sa isang chat bot',
   skipTooLong: 'lampas ito sa limitasyon ng haba',
+  skipTooShort: 'mas maikli ito sa minimum mong bilang ng karakter ($COUNT$)',
   toastAllDown: 'Walang gumaganang serbisyo sa pagsasalin. Susubukan ulit maya-maya.',
   toastChatNotFound: '$NAME$: hindi makita ang chat. Baka kailangan ng update.',
   toastCopied: 'Nakopya ang salin. I-paste gamit ang Ctrl+V.',

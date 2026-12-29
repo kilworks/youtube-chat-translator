@@ -55,6 +55,7 @@ export const hi: Record<string, string> = {
   skipSlang: 'यह सिर्फ़ चैट का स्लैंग है',
   skipCommand: 'यह चैट बॉट के लिए एक कमांड है',
   skipTooLong: 'यह तय सीमा से लंबा है',
+  skipTooShort: 'यह आपकी न्यूनतम अक्षर संख्या ($COUNT$) से छोटा है',
   toastAllDown: 'सभी अनुवाद सेवाएँ बंद हैं। थोड़ी देर में फिर कोशिश होगी।',
   toastChatNotFound: '$NAME$: चैट नहीं मिली। शायद अपडेट की ज़रूरत है।',
   toastCopied: 'अनुवाद कॉपी हो गया। Ctrl+V से पेस्ट करें।',

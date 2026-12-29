@@ -55,6 +55,7 @@ export const ja: Record<string, string> = {
   skipSlang: 'チャット用のスラングだけです',
   skipCommand: 'チャットボット用のコマンドです',
   skipTooLong: '長さの上限を超えています',
+  skipTooShort: '設定した最小文字数（$COUNT$）より短いです',
   toastAllDown: 'すべての翻訳サービスが停止しています。まもなく再試行します。',
   toastChatNotFound: '$NAME$：チャットが見つかりません。更新が必要かもしれません。',
   toastCopied: '翻訳をコピーしました。Ctrl+V で貼り付けられます。',

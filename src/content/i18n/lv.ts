@@ -55,6 +55,7 @@ export const lv: Record<string, string> = {
   skipSlang: 'tas ir tikai čata slengs',
   skipCommand: 'tā ir komanda tērzēšanas robotam',
   skipTooLong: 'tā ir garāka par pieļaujamo limitu',
+  skipTooShort: 'tā ir īsāka par tavu minimālo rakstzīmju skaitu ($COUNT$)',
   toastAllDown: 'Visi tulkošanas pakalpojumi nedarbojas. Drīz mēģinās vēlreiz.',
   toastChatNotFound: '$NAME$: čats nav atrasts. Iespējams, nepieciešams atjauninājums.',
   toastCopied: 'Tulkojums nokopēts. Ielīmē to ar Ctrl+V.',

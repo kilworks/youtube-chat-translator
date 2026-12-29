@@ -55,6 +55,7 @@ export const hu: Record<string, string> = {
   skipSlang: 'csak csevegési szleng',
   skipCommand: 'ez egy parancs a csevegőbotnak',
   skipTooLong: 'hosszabb a megengedett méretnél',
+  skipTooShort: 'rövidebb a beállított minimális karakterszámnál ($COUNT$)',
   toastAllDown: 'Egyik fordítási szolgáltató sem működik. Hamarosan újrapróbálja.',
   toastChatNotFound: '$NAME$: a csevegés nem található. Lehet, hogy frissítés szükséges.',
   toastCopied: 'Fordítás kimásolva. Beillesztés: Ctrl+V.',

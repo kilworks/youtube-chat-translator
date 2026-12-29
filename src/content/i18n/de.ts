@@ -55,6 +55,7 @@ export const de: Record<string, string> = {
   skipSlang: 'es ist nur Chat-Slang',
   skipCommand: 'es ist ein Befehl für einen Chat-Bot',
   skipTooLong: 'sie ist länger als das Längenlimit',
+  skipTooShort: 'sie ist kürzer als deine Mindestzeichenzahl ($COUNT$)',
   toastAllDown: 'Alle Übersetzungsanbieter sind gestört. Neuer Versuch gleich.',
   toastChatNotFound: '$NAME$: Chat nicht gefunden. Möglicherweise ist ein Update nötig.',
   toastCopied: 'Übersetzung kopiert. Mit Strg+V einfügen.',

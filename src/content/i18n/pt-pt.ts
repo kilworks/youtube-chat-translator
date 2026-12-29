@@ -55,6 +55,7 @@ export const pt_pt: Record<string, string> = {
   skipSlang: 'só tem gíria de chat',
   skipCommand: 'é um comando para um bot do chat',
   skipTooLong: 'excede o limite de tamanho',
+  skipTooShort: 'é mais curta do que o teu mínimo de caracteres ($COUNT$)',
   toastAllDown: 'Todos os fornecedores de tradução estão inativos. A tentar de novo dentro de instantes.',
   toastChatNotFound: '$NAME$: chat não encontrado. Pode ser necessário atualizar a extensão.',
   toastCopied: 'Tradução copiada. Cola com Ctrl+V.',

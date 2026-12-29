@@ -55,6 +55,7 @@ export const no: Record<string, string> = {
   skipSlang: 'den er bare chatslang',
   skipCommand: 'det er en kommando til en chatbot',
   skipTooLong: 'den er lengre enn størrelsesgrensen',
+  skipTooShort: 'den er kortere enn minste antall tegn du har valgt ($COUNT$)',
   toastAllDown: 'Alle oversettelsestjenester er nede. Prøver igjen straks.',
   toastChatNotFound: '$NAME$: fant ikke chatten. Utvidelsen kan trenge en oppdatering.',
   toastCopied: 'Oversettelsen er kopiert. Lim den inn med Ctrl+V.',

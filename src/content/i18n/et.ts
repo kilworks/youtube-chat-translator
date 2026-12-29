@@ -55,6 +55,7 @@ export const et: Record<string, string> = {
   skipSlang: 'see on ainult vestlusslängi',
   skipCommand: 'see on vestlusroboti käsk',
   skipTooLong: 'see ületab pikkusepiiri',
+  skipTooShort: 'see on lühem kui sinu miinimumpikkus märkides ($COUNT$)',
   toastAllDown: 'Kõik tõlketeenused on maas. Proovitakse varsti uuesti.',
   toastChatNotFound: '$NAME$: vestlust ei leitud. Võib vaja minna uuendust.',
   toastCopied: 'Tõlge kopeeritud. Kleebi see Ctrl+V-ga.',

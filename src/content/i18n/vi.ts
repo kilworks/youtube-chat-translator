@@ -55,6 +55,7 @@ export const vi: Record<string, string> = {
   skipSlang: 'chỉ là tiếng lóng trong chat',
   skipCommand: 'đây là lệnh cho bot trò chuyện',
   skipTooLong: 'tin nhắn vượt quá giới hạn kích thước',
+  skipTooShort: 'tin nhắn ngắn hơn số ký tự tối thiểu của bạn ($COUNT$)',
   toastAllDown: 'Tất cả dịch vụ dịch đang gặp sự cố. Sẽ thử lại sau ít phút.',
   toastChatNotFound: '$NAME$: không tìm thấy chat. Có thể cần cập nhật.',
   toastCopied: 'Đã sao chép bản dịch. Dán bằng Ctrl+V.',

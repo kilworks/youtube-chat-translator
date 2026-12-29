@@ -55,6 +55,7 @@ export const bn: Record<string, string> = {
   skipSlang: 'শুধু চ্যাটের স্ল্যাং',
   skipCommand: 'এটি চ্যাট বটের একটি কমান্ড',
   skipTooLong: 'নির্ধারিত দৈর্ঘ্যের সীমার চেয়ে বড়',
+  skipTooShort: 'আপনার ন্যূনতম অক্ষরসংখ্যার ($COUNT$) চেয়ে ছোট',
   toastAllDown: 'কোনো অনুবাদ পরিষেবা সাড়া দিচ্ছে না। একটু পরে আবার চেষ্টা হবে।',
   toastChatNotFound: '$NAME$: চ্যাট খুঁজে পাওয়া যায়নি। আপডেট লাগতে পারে।',
   toastCopied: 'অনুবাদ কপি হয়েছে। Ctrl+V দিয়ে পেস্ট করুন।',

@@ -55,6 +55,7 @@ export const ca: Record<string, string> = {
   skipSlang: 'només és argot de xat',
   skipCommand: 'és una ordre per a un bot del xat',
   skipTooLong: 'supera la mida màxima',
+  skipTooShort: 'és més curt que el teu mínim de caràcters ($COUNT$)',
   toastAllDown: 'Tots els serveis de traducció estan caiguts. Es tornarà a provar d\'aquí a poc.',
   toastChatNotFound: "$NAME$: no s'ha trobat el xat. Pot ser que calgui una actualització.",
   toastCopied: 'Traducció copiada. Enganxa-la amb Ctrl+V.',
