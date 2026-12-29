@@ -101,12 +101,14 @@ const REGION_VARIANTS: Record<string, string> = {
 };
 
 export function normalizeLang(raw: string): string {
-  const lower = raw.toLowerCase().trim().replace('_', '-');
-  if (BY_CODE.has(lower)) return lower; // exact match incl. 'pt-br' / 'zh-tw'
-  const variant = REGION_VARIANTS[lower];
-  if (variant) return variant;
-  const base = lower.split('-')[0] ?? lower; // strip region → base language
-  return BY_CODE.has(base) ? base : lower;
+  const lower = raw.toLowerCase().trim().replaceAll('_', '-');
+  // The whole tag, then without its last part: 'zh-hant-tw' is 'zh-hant' (Traditional), not 'zh'.
+  for (let tag = lower; tag; tag = tag.slice(0, Math.max(0, tag.lastIndexOf('-')))) {
+    if (BY_CODE.has(tag)) return tag;
+    const variant = REGION_VARIANTS[tag];
+    if (variant) return variant;
+  }
+  return lower;
 }
 
 /** Is this language code one we support translating to? */

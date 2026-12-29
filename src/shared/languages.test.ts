@@ -122,3 +122,10 @@ describe('a tag that only says Portuguese', () => {
     expect(browser('pt-PT', 'pt')).toBe('pt');
   });
 });
+
+describe('normalizeLang, a tag with its script and its region', () => {
+  it.each([['zh-Hant-TW', 'zh-tw'], ['zh_Hant_HK', 'zh-tw'], ['zh-Hant-MO', 'zh-tw'], ['zh-Hans-CN', 'zh'], ['zh_Hans_SG', 'zh'], ['yue-Hant-HK', 'yue'], ['pt_BR', 'pt-br'], ['es-419', 'es'], ['es_419', 'es'], ['tr-Latn-TR', 'tr'], ['xx-Hant-TW', 'xx-hant-tw']])(
+    'reads %s as %s',
+    (tag, code) => expect(normalizeLang(tag)).toBe(code),
+  );
+});

@@ -1,7 +1,7 @@
 import { readsAsRomaji } from '~/shared/romaji';
 import { COMMAND } from './botCommand';
 import { COMMON_BOTS } from '~/shared/bots';
-import { isSupportedLang } from '~/shared/languages';
+import { isSupportedLang, normalizeLang } from '~/shared/languages';
 import { asRead, foldCase, nameFromAddress, splitWords } from '~/shared/normalize';
 import { NON_LATIN_TARGETS } from '~/shared/languages';
 import type { Settings } from '~/shared/settings';
@@ -259,7 +259,7 @@ export function shouldDropBySourceLang(detected: string | undefined, settings: S
   if (settings.sourceLangAllowlist.length === 0 || !detected || detected === 'auto') return undefined;
   // By base language: the detector says "pt" and "zh" for lines of every variant.
   const said = baseLang(detected);
-  return settings.sourceLangAllowlist.some((code) => baseLang(code) === said) ? undefined : 'lang_not_allowed';
+  return settings.sourceLangAllowlist.some((code) => baseLang(normalizeLang(code)) === said) ? undefined : 'lang_not_allowed';
 }
 
 /**
@@ -268,11 +268,11 @@ export function shouldDropBySourceLang(detected: string | undefined, settings: S
  */
 export function isReadLang(lang: string | undefined, settings: Settings): boolean {
   if (!lang) return false;
-  const key = (code: string): string => (baseLang(code) === 'pt' ? 'pt' : code.toLowerCase());
+  const key = (code: string): string => (baseLang(code) === 'pt' ? 'pt' : normalizeLang(code));
   return settings.readLangs.some((code) => key(code) === key(lang));
 }
 
-const baseLang = (code: string): string => code.toLowerCase().split('-')[0] ?? code.toLowerCase();
+const baseLang = (code: string): string => code.toLowerCase().split(/[-_]/)[0]!;
 
 /**
  * A letter English does not write: an accented Latin letter or any other
