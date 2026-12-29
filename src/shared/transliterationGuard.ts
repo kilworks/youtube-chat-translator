@@ -454,6 +454,17 @@ for (const { keys, says } of STREAM_PHRASES) for (const key of keys) OVERRIDES[k
 // Cheering, as "allez" and "forza" are.
 OVERRIDES['animo'] = OVERRIDES['allez']!;
 
+// Korean typed in Latin letters: Google hands it back as typed in every mode, or reads another language
+// ("hwaiting" came back as "waiting"). Each says what a Japanese row of the table says. Measured 2026-12-28.
+const ROMANISED_KOREAN: Record<string, readonly string[]> = {
+  konnichiwa: ['annyeong', 'annyeonghaseyo', 'annyeong haseyo', 'anyeonghaseyo'],
+  arigatou: ['gamsahamnida', 'kamsahamnida', 'gomawo', 'gomawoyo'],
+  sugoi: ['daebak'],
+  ganbatte: ['hwaiting'],
+  sorry: ['mianhae', 'mianhaeyo'],
+};
+for (const [row, keys] of Object.entries(ROMANISED_KOREAN)) for (const key of keys) OVERRIDES[key] = OVERRIDES[row]!;
+
 /**
  * Normalize an input string for override lookup: lowercase, strip accents,
  * collapse whitespace.
@@ -494,6 +505,7 @@ const ROW_LANG: Record<string, readonly string[]> = {
   nl: ['bedankt', 'goedemorgen', 'goedenacht'],
   pl: ['dziekuje', 'czesc', 'dobranoc', 'szkoda'],
   ja: ['konnichiwa', 'sayonara', 'arigatou', 'ganbatte', 'kawaii', 'sugoi', 'umai', 'yatta'],
+  ko: Object.values(ROMANISED_KOREAN).flat(),
 };
 /** Rows written in more than one language: they name none. */
 export const SHARED_ROWS: readonly string[] = ['bravo', 'non', 'hola', 'vamos', 'salut', 'hallo', 'genial', 'por favor', 'de nada', 'bon stream', 'super stream', 'gran stream', 'dobry stream', 'animo'];

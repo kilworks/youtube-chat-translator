@@ -224,8 +224,8 @@ describe('phraseLanguage', () => {
       expect(phraseLanguage(text, 'ko')).toBeUndefined();
     });
   it('has a language, or is said to be shared, for every row of the table', () => {
-    // Into Korean: no row is written in it, and a row names nothing into its own language.
-    const lost = OVERRIDE_KEYS.filter((k) => !SHARED_ROWS.includes(k) && phraseLanguage(k, 'ko') === undefined);
+    // A row names nothing into its own language, so the Korean ones are asked into Japanese.
+    const lost = OVERRIDE_KEYS.filter((k) => !SHARED_ROWS.includes(k) && (phraseLanguage(k, 'ko') ?? phraseLanguage(k, 'ja')) === undefined);
     expect(lost).toEqual([]);
   });
 });
@@ -243,4 +243,27 @@ describe('stream phrases', () => {
       expect(getSemanticOverride(key, 'en')).toBeUndefined();
     }
   });
+});
+
+describe('Korean typed in Latin letters', () => {
+  it.each([
+    ['annyeonghaseyo', 'fr', 'salut'],
+    ['Annyeong!!', 'en', 'hi!!'],
+    ['gamsahamnida', 'de', 'danke'],
+    ['kamsahamnida', 'ja', 'ありがとう'],
+    ['gomawoooo', 'zh-tw', '謝謝'],
+    ['DAEBAK', 'es', 'increíble'],
+    ['hwaiting', 'fr', 'allez'],
+    ['mianhae', 'ja', 'ごめんなさい'],
+    ['annyeonghaseyo', 'ko', '안녕하세요'],
+  ])('%s into %s is %s', (typed, target, said) => expect(getSemanticOverride(typed, target)).toBe(said));
+
+  it('names the line Korean, so a reader of Korean may skip it by choice only', () => {
+    expect(phraseLanguage('daebak', 'fr')).toBe('ko');
+    expect(phraseLanguage('daebak', 'ko')).toBeUndefined();
+  });
+
+  it.each(['annyeong everyone', 'daebak show', 'mianhae', 'i am hwaiting for you'])('%s goes to the engine in French', (line) =>
+    expect(getSemanticOverride(line, 'fr')).toBeUndefined(),
+  );
 });
