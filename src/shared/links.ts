@@ -32,7 +32,7 @@ const IN_LINK = String.raw`[^\s<>"'${GLUED}\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF
  * start of a link: glued behind a letter it is none, and the token of `，seehttps://example.com/x?token=abc` went out
  * as words. Wide brackets in pairs stay, as in the title `C（言語）`.
  */
-const WIDE_STOP = '，。、！？；：…～「」『』【】《》〈〉';
+export const WIDE_STOP = '，。、！？；：…～「」『』【】《》〈〉';
 const TO_SPACE = String.raw`[^\s<>"']`;
 /** Bounded: a pasted wall of commas would look to its end from each one. No chat takes a message that long. */
 const ADDRESS_GOES_ON = String.raw`(?=(?:(?!\bhttps?://${TO_SPACE})\S){0,2000}?(?:[/?&=#]|%(?:2[36F]|3[DF])))`;

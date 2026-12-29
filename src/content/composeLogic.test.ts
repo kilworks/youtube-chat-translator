@@ -269,6 +269,43 @@ describe('maskProtected / unmaskProtected', () => {
   it.each(["www.example.com/wiki/Don't_Panic", 'www.example.com/wiki/けいおん！の曲'])('keeps %s to the space, as with https', (link) => {
     expect(maskProtected(`regarde ${link} les amis`).tokens).toEqual([link]);
   });
+  // No path, no query: the name ends where the sentence starts, as in the chat. Kept up to the space, "で配信してる" was sent untranslated.
+  it.each([
+    ['これ見て www.youtube.comで配信してる', 'www.youtube.com'],
+    ['看www.bilibili.com很好看', 'www.bilibili.com'],
+    ['www.twitch.tvの配信見た', 'www.twitch.tv'],
+    ['www.example.com。よろしく', 'www.example.com'],
+    ['www.twitch.tvの配信見た?', 'www.twitch.tv'],
+    ['www.twitch.tvで24/7配信してる', 'www.twitch.tv'],
+  ])('leaves the words glued behind a www name to the engine: %s', (line, link) => {
+    expect(maskProtected(line).tokens).toEqual([link]);
+  });
+  // Only a bare name with words glued to it is cut. Anything else stays whole, as before.
+  it.each([
+    'www.пример.рф/секрет',
+    'www.例え.jp/パス',
+    'www.例え.jp/a',
+    'www.السلام.com/abc',
+    'www.한국.kr/비밀',
+    'www.user:pass@site.com/x',
+    'www.site.com@user',
+    'www.site.comで/secret/abc',
+    'www.site.comで／secret',
+    'www.site.comで1/secret',
+    'www.site.comで?パス',
+    'www.site.comで#секрет',
+    'www.site.comで%2Fsecret',
+    'www.site.comで@user',
+    'www.my.siteカ.com',
+    'www.site.中国',
+    'www.例え.テスト',
+    'www.sub.abcニュース.みんな',
+  ])('keeps whole what is more than a bare name with words: %s', (link) => {
+    expect(maskProtected(link).tokens).toEqual([link]);
+  });
+  it('keeps a value glued behind a www name at home', () => {
+    expect(maskProtected('www.example.com，看?token=abc').tokens).toEqual(['www.example.com，看?token=abc']);
+  });
   it('leaves the question mark of an Arabic sentence to the engine', () => {
     const { masked, tokens } = maskProtected('هل رأيت discord.gg/abc؟');
     expect(tokens).toEqual(['discord.gg/abc']);

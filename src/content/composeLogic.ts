@@ -8,7 +8,7 @@
 import { COMMAND, isBareCommand } from './botCommand';
 import { chatLength, isNoise, isSameLanguageAsTarget } from './filters';
 import { isSlangOnly, protectNames, restoreNames } from '~/shared/glossary';
-import { hasBrackets, LINK_RE, linkMark, placeholders, placeLinks, trimLink, withoutMarks, wordsAlone } from '~/shared/links';
+import { GLUED, hasBrackets, LINK_RE, linkMark, placeholders, placeLinks, trimLink, WIDE_STOP, withoutMarks, wordsAlone } from '~/shared/links';
 import { lowerShoutedEnds } from '~/shared/normalize';
 import { EMOTE_NAME_RE } from './emoteParser';
 import { CHANNEL_LINK_SOURCE, HANDLE_SOURCE, linksWithChannels } from './handle';
@@ -32,13 +32,21 @@ export type ComposeAction =
   | 'skip-same-lang'
   | 'skip-unchanged';
 
+// A bare www name with words glued to it ("www.site.comで見て"): the one address cut short of the next space, or
+// "で見て" was sent untranslated. The name is in plain letters and ends where a script without spaces, or its
+// punctuation, begins; what follows holds no path, query, fragment or sign-in. A "/" between digits ("24/7") or a
+// "?" that ends a question is the sentence's. In doubt, or past 500 characters, the address stays whole.
+const NAME_PART = String.raw`[\p{Script=Latin}\p{M}0-9-]`;
+const MORE_THAN_WORDS = String.raw`[@＠\\／＃＝#=&＆]|/(?!\d)|(?<!\d)/|\?(?=[^\s?!？！。])|？(?=[\w%-])|%[\dA-F]{2}|[.．｡][\p{L}\p{N}]|。[a-z0-9]`;
+const BARE_WWW_AND_WORDS = String.raw`(?:${NAME_PART}+\.)+[\p{Script=Latin}\p{M}]{2,}(?=[${GLUED}${WIDE_STOP}])(?:(?!${MORE_THAN_WORDS})\S){0,500}(?!\S)`;
+
 // Links and @handles the translator must leave untouched in YOUR outgoing message. A link typed
-// without https or www. is one where the chat reads one (LINK_RE). With either, it runs to the next
-// space: the chat's rule ends "https://example.com/a，太好笑了" at the wide comma.
+// without https or www. is one where the chat reads one (LINK_RE). With them, it runs to the next space
+// (the chat's rule ends "https://example.com/a，太好笑了" at the wide comma), but for BARE_WWW_AND_WORDS.
 // A Japanese laugh typed "www..." keeps itself alone: what follows it is read as if it stood by itself.
 const TYPED_LINK_RE = new RegExp(
   [
-    String.raw`(?:https?://|\bwww\.(?=[\p{L}\p{N}]))\S+`,
+    String.raw`(?:https?://|\bwww\.(?=[\p{L}\p{N}])(?!${BARE_WWW_AND_WORDS}))\S+`,
     String.raw`\bwww(?=\.+(?:https?://|[^\s/?#=]{0,200}?@|(?!\p{Script=Latin})[^\x00-\x7F]))`,
     CHANNEL_LINK_SOURCE,
     LINK_RE.source,
