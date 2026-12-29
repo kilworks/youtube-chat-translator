@@ -369,7 +369,7 @@ const NOT_THERE: Record<string, (before: string, after: string) => boolean> = {
   // "We are the champions, amigos": the English word.
   'es we': (before, after) => /(?<!\p{L})(?:that|when|if|what|how|as|because|here|and|now)\s+$/iu.test(before) || /^\s+(?:are|were|have|had|got|gotta|can|can't|will|would|could|should|must|need|want|wanna|love|like|know|see|go|going|do|did|don't|don|all|just|win|won|lost|up|the|found|came|made|say|play|still|never|be|both|back|out)(?!\p{L})/iu.test(after),
   // The console, its health points, a score.
-  'es ps': (before, after) => /^\s*\d|^\s+(?:plus|store|vita|now|portal|network|one|move|vr)(?!\p{L})/iu.test(after) || /(?:\d|(?<!\p{L})(?:la|una|play|mi|tu|su|de|en|el|para|con))\s*$/iu.test(before),
+  'es ps': (before, after) => /^\s*(?:[,/]|(?:o|u|y|vs|que)\s)\s*(?:la\s+)?(?:xbox|pc|switch|nintendo)(?!\p{L})/iu.test(after) || /(?<!\p{L})(?:xbox|pc|switch|nintendo)\s*(?:[,/]|\s(?:o|u|y|vs|que))\s*$/iu.test(before) || /^\s*\d|^\s+(?:plus|store|vita|now|portal|network|one|move|vr)(?!\p{L})/iu.test(after) || /(?:\d|(?<!\p{L})(?:la|una|play|mi|tu|su|de|en|el|para|con))\s*$/iu.test(before),
   'es pto': (before) => /(?:\d|(?<!\p{L})(?:un|otro|cada|medio|por|falta|faltan))\s*$/iu.test(before),
   // One who lost a hand.
   'es manco': (before, after) => /(?<!\p{L})(?:manos|(?:la|una)\s+mano|brazos?|tuert[oa]|coj[oa]|espada\p{L}*|lepanto|cervantes)(?!\p{L})/iu.test(before + ' ' + after),

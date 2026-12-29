@@ -170,6 +170,21 @@ describe('every translation service down', () => {
     expect(barNews()).toBeUndefined();
   });
 
+  // Each failed try used to throw one of the waiting lines away.
+  it('keeps every line for the day a service answers, however long the outage', async () => {
+    sendMock.mockResolvedValue(refusal('network'));
+    const lines = [foreign(0), foreign(1), foreign(2), foreign(3)];
+    await read(...lines);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    // One request every 40 seconds, however many lines wait.
+    expect(sendMock.mock.calls.length).toBeLessThanOrEqual(4 + 15);
+    sendMock.mockClear();
+    sendMock.mockResolvedValue(answer);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sendMock).toHaveBeenCalledTimes(4);
+    expect(barNews()).toBeUndefined();
+  });
+
   it('does not lose the retry while the tab is hidden', async () => {
     p.updateSettings(settings({ pauseWhenHidden: true }));
     sendMock.mockResolvedValueOnce(refusal('network')).mockResolvedValue(answer);
@@ -212,6 +227,15 @@ describe('every translation service down', () => {
 
   // A newcomer on a shared address: every service answers "too many requests", every line said "Translation failed"
   // and the bar still said "Translating".
+  it.each(['unsupported', 'empty', 'bad_request'])('does not go on for a lone line refused for itself after an outage (%s)', async (code) => {
+    sendMock.mockResolvedValueOnce(refusal('network')).mockResolvedValue(refusal(code));
+    await read(foreign(0));
+    expect(barNews()).toBe('down');
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(sendMock).toHaveBeenCalledTimes(2);
+    expect(barNews()).toBeUndefined();
+  });
+
   it('is said once three lines in a row are throttled, until a service answers', async () => {
     sendMock.mockResolvedValue(refusal('rate_limit'));
     await read(foreign(0), foreign(1));

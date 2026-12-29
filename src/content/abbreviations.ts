@@ -444,11 +444,11 @@ function sayPlainly(text: string): string {
   return out;
 }
 
-/** "idgaff", "tyyy": the last letter held down. "Suss", "gaff" and "vcc" are words of their own, "jkkk" laughs in Portuguese, and "WWW" is not one W. */
+/** "idgaff", "tyyy": the last letter held down. Two letters need it three times: "rnn" and "smm" are words of their own. "Suss", "gaff" and "vcc" are words of their own, "jkkk" laughs in Portuguese, and "WWW" is not one W. */
 function tableWord(word: string): string {
   if (SPELLED_OUT.has(word)) return word;
   const once = word.replace(/([A-Za-z])\1+$/u, '$1');
-  return once.length > 1 && !/^(?:sus|gaf|vc|jk|tn)$/.test(once) ? once : word;
+  return once.length > (word.length - once.length > 1 ? 1 : 2) && !/^(?:sus|gaf|vc|jk|tn)$/.test(once) ? once : word;
 }
 
 function saysWith(before: string, after: string): boolean {
@@ -468,9 +468,17 @@ const GOAT_OF = /^\s+(?:of|in|at)(?![A-Za-z])/iu;
 /** "My irl friend": "my in real life friend" broke the sentence. */
 const REAL_LIFE_AFTER = /^\s+(?:friends?|bf|gf|boyfriend|girlfriend|streams?|streamers?|streaming|missions?|equipment|jobs?|money|content|fights?|girls?|setup)(?![A-Za-z])/iu;
 
+/** "What does ngl mean", "whats tbh", "ngl means not gonna lie": the letters themselves are asked about. */
+const ASKED_ABOUT = new RegExp(latin(String.raw`(?<!\p{L})what(?: does|['’]?s| is) (\p{L}[\p{L}\d]+) (?:even |actually )?(?:mean|stand)|(?:what(?:['’]?s| is)|define) (ngl|icl|tbh|tbf|smf?h|idc|idgaf|idek|idfk|imo|iirc|istg|ong|atp)[\s?!.]*$|^[^\p{L}\p{N}]*(\p{L}[\p{L}\d]+) (?:means|stands for|is short for)(?!\p{L})`), 'iu');
+
+function isAskedAbout(text: string): boolean {
+  const asked = ASKED_ABOUT.exec(text);
+  return !!asked && SPELLED_OUT.has((asked[1] ?? asked[2] ?? asked[3])!.toLowerCase());
+}
+
 export function spellOutAbbreviations(text: string): string {
   // The rules count A to Z as the letters (`latin`): "Léa" would read as an L.
-  if (/(?![A-Za-z])\p{L}/u.test(text)) return text;
+  if (/(?![A-Za-z])\p{L}/u.test(text) || isAskedAbout(text)) return text;
   const plain = sayInContext(sayPlainly(text)).replace(RUN_TOGETHER, ', brb').replace(/(?<![A-Za-z\d])(?:(fr)(?:\s+fr)+|(smh) my head)(?![A-Za-z\d])/giu, '$1$2').replace(/(?<![A-Za-z\d])i['’]?m ngl(?=\s+[A-Za-z])/iu, 'ngl').replace(ASIDE, (space, offset: number, text: string) => (inSentence(text.slice(0, offset)) && !text.startsWith('Fr', offset + space.length) ? ', ' : space)).replace(IN_PASSING, ', $1,').replace(OPENS, ', ').replace(/[A-Za-z\d']+/gu, (word, offset: number, text: string) => {
     const key = tableWord(word.toLowerCase());
     const plain = SPELLED_OUT.get(key);

@@ -1,3 +1,4 @@
+import { EXT_NAME } from '~/shared/constants';
 import { describe, expect, it } from 'vitest';
 import { linkMark } from '~/shared/links';
 import { spellOutAbbreviations } from './abbreviations';
@@ -13,6 +14,9 @@ const asTyped = (lines: readonly string[]): void => {
     expect(spellOutAbbreviations(line)).toBe(line);
   });
 };
+
+/** On YouTube a sub follows the channel, elsewhere it is paid for. */
+const COUNTED = EXT_NAME.includes('YouTube') ? 'subscribers' : 'subscriptions';
 
 describe('short forms that the rest of the line settles', () => {
   read([
@@ -33,6 +37,9 @@ describe('short forms that the rest of the line settles', () => {
   it('are read with the last letter held down', () => {
     expect(spellOutAbbreviations('idgaff what he says')).toBe("I don't give a fuck what he says");
     expect(spellOutAbbreviations('frrr he is right')).toBe('for real he is right');
+    for (const line of ['tysmmm bro', 'tysmm bro']) expect(spellOutAbbreviations(line)).toBe('thank you so much bro');
+    expect(spellOutAbbreviations('what are you doing rnnn')).toBe('what are you doing right now');
+    for (const line of ['smm panel', 'the rnn model', 'a gnn paper', 'open npp', 'the RNN model']) expect(spellOutAbbreviations(line)).toBe(line);
     for (const line of ['suss him out', 'a gaff in the chat', 'solo vcc wins', 'WWWW']) expect(spellOutAbbreviations(line)).toBe(line);
   });
 });
@@ -54,6 +61,10 @@ describe('the same letters in their ordinary sense', () => {
     ['alr done', 'already done'], ['yeah alr seen it', 'yeah already seen it'], ['i will take the L', 'i will accept defeat'], ['mod me pls', 'make me a moderator pls'],
     ['whats ure name', 'whats your name'], ['ure stream is great', 'your stream is great'], ['ure so good', "you're so good"], ['ure 6k or below', "you're 6k or below"], ['i want to kms', 'i want to kill myself'],
     ['go give him a follow', 'go follow him'], ['cba bro', 'too lazy bro'], ['cba anymore', 'too lazy'], ['cba to play', 'too lazy to play'],
+    ['stop malding', 'stop getting furious'], ['he started malding', 'he started getting furious'], ['he is malding', 'he is furious'],
+    ['mods let me chat', 'mods let me chat'], ['please let him chat', 'please let him chat'], ['it happened again chat', 'it happened again, everyone'],
+    ['what does ngl mean', 'what does ngl mean'], ['whats tbh', 'whats tbh'], ['ngl means not gonna lie', 'ngl means not gonna lie'], ['what does he mean ngl', 'what does he mean honestly'],
+    ["i'm cba with this", "I can't deal with this"], ['im so cba with this game', "I so can't deal with this game"], ['i cba with this', "I can't deal with this"], ['i really cba with him', "I really can't deal with him"],
     ['he just got timed out', 'he just got temporarily banned'], ['my old unc', 'my old old man'],
     ['he is about to pop off', 'he is about to do amazingly well'], ['stg he is lying', 'I swear he is lying'],
   ]);
@@ -266,7 +277,8 @@ describe('what the last reader of the second pass found', () => {
   ])('leaves %s', (line) => { expect(spellOutAbbreviations(line)).toBe(line); });
   it.each([
     ['does a gifted sub count', 'does a gifted subscription count'], ['w ur mom', 'with ur mom'], ['W mom W dad', 'awesome mom, awesome dad'], ['the goat fr', 'the best of all time, for real'], ['gimme the w', 'gimme the win'],
-    ['leave a follow', 'follow the channel'], ['he is crashing out over a game', 'he is having a tantrum over a game'], ['3 subs for you', '3 subscriptions for you'], ['what the fk', 'what the fuck'], ['get in b4 he ends', 'get in before he ends'],
+    ['leave a follow', 'follow the channel'], ['he is crashing out over a game', 'he is having a tantrum over a game'], ['3 subs for you', `3 ${COUNTED} for you`], ['congrats on 500 subs', `congrats on 500 ${COUNTED}`],
+    ['just for the kicks', `just for the ${EXT_NAME.startsWith('Kick') || EXT_NAME.startsWith('Twitch') ? 'KICKS' : 'kicks'}`], ['what the fk', 'what the fuck'], ['get in b4 he ends', 'get in before he ends'],
     ['unc is old', 'old man is old'], ['UNC IS OLD', 'old man IS OLD'], ['my acc got hacked', 'my account got hacked'], ['your acc is banned', 'your account is banned'], ['no shot he did that', 'no way he did that'],
     ['ts is crazy', 'this is crazy'], ['ts game is hard', 'this game is hard'], ['i hate ts', 'i hate this'],
     ['going to see him brb', 'going to see him, be right back'], ['ill brb', 'ill be right back'], ['brb guys', 'be right back guys'], ['food is here, brb', 'food is here, be right back'], ['i will brb', 'i will be right back'], ['unc knife', 'old man knife'],

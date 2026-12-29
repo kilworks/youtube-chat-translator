@@ -1,3 +1,4 @@
+import { EXT_NAME } from '~/shared/constants';
 import { MARK_SOURCE } from '~/shared/links';
 
 /**
@@ -116,7 +117,7 @@ const SHORTHAND = rules([
   [`${notAfter('no|o|teu|seu|meu')}cu${next('later|l8r|soon|tomorrow|tmr|tmrw|tonight|all|guys|then|there|next|in|everyone|around')}`, 'see you'],
   [String.raw`${after('my|ur|your|his|her|their|our|an?|the|new|main|alt|other|another|troll|smurf|fake|bank|steam|twitch|kick|which|whose|old|second|2nd|burner|savings|on')}acc(?!\s+(?:is|was)(?: (?:so|too|really|very|pretty|just))*\s+(?:insane|crazy|good|bad|trash|low|high|terrible|garbage|great|better|worse|nuts|mid|ass|on point|\d+)(?!\p{L}))`, 'account'],
   [`${after(`${BE}|i|he|she|they|we|u|you|it|can|did|do|not|lowkey|who|and`)}acc(?=\\s+(?!is|was|got|has)\\p{L})`, 'actually'],
-  [`${after('i|im|i[\'’]m')}((?:really |just |so |honestly )?)cba with`, "$1can't deal with"],
+  [`(?:im|i['’]m|i) ((?:really |just |so |honestly )?)cba with`, "I $1can't deal with"],
   [`(?:im|i['’]m|i) ((?:really |just |so |honestly )?)cba(?: to(?= \\p{L}))`, "I'm $1too lazy to"],
   [`(?:im|i['’]m|i) ((?:really |just |so |honestly )?)cba(?= \\p{L}+ing(?!\\p{L}))`, "I'm $1too lazy for"],
   [`(?:im|i['’]m|i) ((?:really |just |so |honestly )?)cba${END}`, "I'm $1too lazy"],
@@ -158,7 +159,8 @@ const SHORTHAND = rules([
   // "Yo mama" is hers. "Yo" came back as the Spanish "I", or went as typed.
   [`${START}yo(?=\\s+(?!(?:yo|ur|mamas?|momma|mom|moms|dad|ass|dick|girl|face|shit|head|house|hair|bitch|life|own|phone|voice|sister|wife|mind|bro['’]?s|soy|no|que|te|me|la|el|si)(?!\\p{L}))\\p{L})`, 'hey,'],
   // The ones who watch, called at the end of the line: "what the hell chat" came back as "what the hell to chat".
-  [`(?<!(?<!\\p{L})(?:a|an|the|this|that|my|your|ur|our|his|her|late|such|every|of|in)\\s+(?:\\p{L}+\\s+)?)(hi+|hey+|hello|morning|afternoon|evening|night|gn|gm|bye|later|sorry|thanks|thank you|ty|tysm|love you|love u|ily|see you|cya|what the (?:hell|fuck)|wth|wtf|lol|lmao|ok|okay|yes|yeah|yup|nah|nope|please|pls|relax|chill|calm down|wait|damn|bruh|welcome|welcome back|wassup|what['’]?s up|sup|how are you|stay focused|lock in|let['’]?s go|now|him|me|it|happened|happening|tonight|today|tomorrow|gg|congrats|real|serious|crazy|cooked|doomed|again),? chat(?=[^\\p{L}\\p{N}\\uE000-]*$)`, '$1, everyone'],
+  // Not in "let me chat", where it is what they ask to do.
+  [`(?<!(?<!\\p{L})(?:let|lets|letting)\\s+)(?<!(?<!\\p{L})(?:a|an|the|this|that|my|your|ur|our|his|her|late|such|every|of|in)\\s+(?:\\p{L}+\\s+)?)(hi+|hey+|hello|morning|afternoon|evening|night|gn|gm|bye|later|sorry|thanks|thank you|ty|tysm|love you|love u|ily|see you|cya|what the (?:hell|fuck)|wth|wtf|lol|lmao|ok|okay|yes|yeah|yup|nah|nope|please|pls|relax|chill|calm down|wait|damn|bruh|welcome|welcome back|wassup|what['’]?s up|sup|how are you|stay focused|lock in|let['’]?s go|now|him|me|it|happened|happening|tonight|today|tomorrow|gg|congrats|real|serious|crazy|cooked|doomed|again),? chat(?=[^\\p{L}\\p{N}\\uE000-]*$)`, '$1, everyone'],
   [`(?<=^[^\\p{L}]*(?:hi+|hey+|hello|yo|ayy+)(?:\\s+\\p{L}+)?[^\\p{L}]+)wb${STOP}`, 'welcome back'],
 ]);
 
@@ -168,6 +170,10 @@ const MAYBE_SHORTHAND =
 /** Subtitles, a sandwich, a submarine, a teacher: nobody paid for that one. */
 const OTHER_SUB =
   /(?<![A-Za-z])(?:dub|dubs|dubbed|subtitles?|subway|sandwich|footlong|mayo|cheese|bread|bun|rosa|submarine|anime|crunchyroll|(?:eng|english|spanish|french|arabic|jp|japanese|korean|kr|chinese|cn|russian|german|hard|soft|closed|read(?:ing)?(?: the)?|super|impact|bench|foot(?:er)?) subs?|(?<!(?<![A-Za-z])(?:thank|thx|ty|gift|prime|twitch|kick|tier).*)subs? (?:today |yesterday )?(?:at|in) (?:school|class)|(?:sub|substitute) teachers?)(?![A-Za-z])/iu;
+/** A sub is paid for on Kick, Twitch and SOOP. On YouTube it is someone who follows the channel. */
+const COUNTED_SUBS = EXT_NAME.includes('YouTube') ? 'subscribers' : 'subscriptions';
+/** KICKS and Bits are the money of Kick and of Twitch. Elsewhere kicks are kicks. */
+const HAS_CURRENCY = /^(?:Kick|Twitch) /.test(EXT_NAME);
 /** "sub in", "subbed off", "sub him out" is a player; "sub 50" is under fifty. */
 const NOT_PLAYER = String.raw`(?!\s+(?:in|out|off|on|for (?:him|her|them)|him|her|them|\d))`;
 const MINE = 'my|your|ur|his|her|their';
@@ -196,7 +202,7 @@ const SUBSCRIPTION = rules([
   [String.raw`(${MINE}) subs${END}`, '$1 subscribers'],
   [String.raw`(\d+) subs (?=gifted(?!\p{L}))`, '$1 subscriptions '],
   [String.raw`(\d+(?:[.,]\d+)?k|\d{4,}|\d+[.,]\d{3}) subs`, '$1 subscribers'],
-  [String.raw`(\d{1,3}) subs(?!\s+(?:in|out|off|on|from|at))`, '$1 subscriptions'],
+  [String.raw`(\d{1,3}) subs(?!\s+(?:in|out|off|on|from|at))`, `$1 ${COUNTED_SUBS}`],
   [String.raw`((?:to|gonna|wanna|will|ill|i['’]ll|gotta|just|please|pls|cant|can['’]t|not|never|dont|don['’]t|i|you should|u should)) sub(?=${END}|\s+(?:to|with)(?!\p{L}))`, '$1 subscribe'],
   [String.raw`((?:im|i['’]m|are u|are you|r u|ur|youre|you['’]re|not|aint|ain['’]t|already|been|still|just|jus|have|havent|haven['’]t|finally|i|was|even|everyone|hes|he['’]s|shes|is he)) subbed(?=${END}|\s+(?:to|with|since|too|yet|anymore|for \d|so|here)(?!\p{L}))`, '$1 subscribed'],
   [String.raw`((?:im|i['’]m|am|are|is|not|just|for|from|start|started|stop|worth|and)) subbing(?=${END}|\s+(?:to|with|rn|now|too|for)(?!\p{L}))`, '$1 subscribing'],
@@ -213,8 +219,10 @@ const LIVE = rules([
   [String.raw`((?:thanks|thank you|thank u|ty|tysm|thx|tyvm)(?: so much| all)?) for the host`, '$1 for hosting my stream'],
   // Capitals keep them the names they are: "a raid" is a police raid in Spanish, kicks are kicks, bits are pieces.
   [String.raw`((?:thanks|thank you|thank u|ty|tysm|thx|tyvm|w)(?: so much| sm| all)? for the) raid`, '$1 RAID'],
-  [String.raw`((?:for the|gifted|sent|send|gave|donated|donate|cheered)(?: \d+)?) kicks`, '$1 KICKS'],
-  [String.raw`(for the|gave) bits`, '$1 Bits'],
+  ...(HAS_CURRENCY ? ([
+    [String.raw`((?:for the|gifted|sent|send|gave|donated|donate|cheered)(?: \d+)?) kicks`, '$1 KICKS'],
+    [String.raw`(for the|gave) bits`, '$1 Bits'],
+  ] as [string, string][]) : []),
   [`(someone|somebody|anyone|mods?|chat|can u|can you|did u|did you|please|pls|to|gotta|and) clip (it|that|this)${END}`, '$1 make a clip of $2'],
   [`${START}clip (it|that|this)${END}`, 'make a clip of $1'],
   [`(i|we|someone|somebody|who|u|you|he|she|they|chat|anyone|already|just|one)( just| already)? clipped (it|that|this)${END}`, '$1$2 made a clip of $3'],
@@ -320,6 +328,7 @@ const SLANG_WORDS = rules([
   ['(?<!is |s )(?:ragebait|rage bait) (us|him|her|them|me|chat)', 'provoke $1'],
   [`(?=[\\p{L}'’ ]{1,14} coping)(?<!(?<!\\p{L})how(?!\\p{L}).*)((?:${BE}|just|still|u|you|they|bro)) coping(?: so| this)?(?: hard)?${STOP}`, '$1 in denial'],
   [`((?:this|the|new|pure|massive|huge|insane|that['’]?s|w+|great|so much|hard)) cope${END}`, '$1 denial'],
+  ['(stop|stopped|keep|keeps|kept|starts?|started|quit|begin|began) malding', '$1 getting furious'],
   ['malding', 'furious'],
   [`((?:${BE}|u|you|bro|they|he|she)(?: actually| really| just| fucking)*) tweakin(?:g|['’])?(?! the| my| his| your| it| with)${END}`, '$1 acting crazy'],
   ['no backseat(?:ing(?: gaming)?| gaming| gamers?)', 'no unsolicited advice'],

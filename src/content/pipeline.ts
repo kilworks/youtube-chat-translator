@@ -1041,8 +1041,8 @@ export class TranslationPipeline {
     const ofLine = LINE_REFUSALS.has(code);
     // A line refused for itself says nothing of the services: the others go on at the quick pace. A spent budget does slow them.
     if (!ofLine || code === 'channel_budget') this.servicesDown = true;
-    // One is always kept while nothing answers, to see the services come back: not one refused for itself, asked for ever.
-    if (!this.askedBack.has(msg) || (!ofLine && this.news.down && this.refused.size === 0)) {
+    // While nothing answers every line keeps its place, but one refused for itself, which would be asked for ever.
+    if (!this.askedBack.has(msg) || (!ofLine && this.news.down)) {
       // As many as a chat shows at once, and more: the oldest goes.
       if (this.refused.size >= 200) this.refused.delete(this.refused.keys().next().value!);
       this.refused.set(msg, { asking: this.asking, ask });
