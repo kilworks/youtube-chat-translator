@@ -11,3 +11,14 @@ describe('bare bot commands', () => {
     (t) => expect(isBareCommand(t)).toBe(false),
   );
 });
+
+// Three words make a sentence: two letters count as one where no space separates them, four in Thai.
+describe('the length that makes a command carry a sentence', () => {
+  it('is six Chinese or Japanese letters', () => {
+    expect([isBareCommand('!tts 今日はいい'), isBareCommand('!tts 今日はいいね')]).toEqual([true, false]);
+  });
+
+  it('is twelve Thai letters, marks left out', () => {
+    expect([isBareCommand('!tts กกกกกกกกกกก'), isBareCommand('!tts กกกกกกกกกกกก')]).toEqual([true, false]);
+  });
+});

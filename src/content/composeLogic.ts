@@ -22,6 +22,9 @@ export const COMPOSE_MAX_LEN = 500;
 /** Safety net against pathological typing, caps network calls per rolling minute. */
 export const COMPOSE_MAX_PER_MIN = 30;
 
+/** Past this, a write into the box that has not answered is taken for lost. Enter is held until then. */
+export const WRITE_UNANSWERED_MS = 3_000;
+
 export type ComposeAction =
   | 'translate'
   | 'skip-command'

@@ -432,6 +432,11 @@ export function unmountComposePreview(): void {
 
 // ─── Writing the translation back into YouTube's message box ──────────────────
 
+/** A write still on its way: the box holds the old words until `done`. */
+export interface PendingWrite {
+  done: Promise<unknown>;
+}
+
 /**
  * Insert `text` into the composer, replacing its current content. Falls back to
  * the clipboard (with a toast) when the editor genuinely doesn't accept the write.
@@ -441,7 +446,7 @@ export function unmountComposePreview(): void {
  * `beforeinput`/insertText over a full selection as the fallback. Either way the page may
  * refuse, cut or undo the write a frame later, so success is checked async.
  */
-export function insertIntoComposer(el: HTMLElement, text: string, mode: 'insert' | 'copy'): void {
+export function insertIntoComposer(el: HTMLElement, text: string, mode: 'insert' | 'copy'): PendingWrite | void {
   if (mode === 'copy') {
     copyAndToast(text);
     return;
@@ -465,7 +470,7 @@ export function insertIntoComposer(el: HTMLElement, text: string, mode: 'insert'
     // reachable there (a browser without world MAIN): the DOM replace.
     for (const old of document.querySelectorAll('[data-kt-composer]')) old.removeAttribute('data-kt-composer');
     el.dataset.ktComposer = '';
-    void send({ type: 'compose.write', text, before: raw })
+    const done = send({ type: 'compose.write', text, before: raw })
       .then((r) => r.type === 'ack', () => false)
       .then((written) => {
         if (!written && el.textContent !== raw) {
@@ -476,6 +481,7 @@ export function insertIntoComposer(el: HTMLElement, text: string, mode: 'insert'
         if (!written) replaceAll(el, emotesEnNoms(text));
         rescueIfLost(el, before, text);
       });
+    return { done };
   } catch {
     copyAndToast(text);
   }

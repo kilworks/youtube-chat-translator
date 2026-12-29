@@ -25,6 +25,7 @@ import type { MemEntry } from './memcache';
 import {
   COMPOSE_DEBOUNCE_MS,
   COMPOSE_MAX_PER_MIN,
+  WRITE_UNANSWERED_MS,
   RateLimiter,
   Sequencer,
   decideComposeAction,
@@ -121,6 +122,8 @@ export class ComposeController {
    * and Tab took the emoji out of the box.
    */
   private readonly drafts = new Map<string, MemEntry>();
+  /** The translation on its way into the box, when the editor is written from the page's world. */
+  private writing: Promise<unknown> | undefined;
   /** Source text we last produced a preview for, drives dedup. */
   private lastSource: string | undefined;
   /** Source text of the translation on its way, if any. */
@@ -632,11 +635,21 @@ export class ComposeController {
       return;
     }
     this.cancelInsert(); // a click on the preview serves a press still waiting
-    insertIntoComposer(this.composer, this.lastTranslation, this.settings.composeInsertMode);
+    const written = insertIntoComposer(this.composer, this.lastTranslation, this.settings.composeInsertMode);
+    if (written) this.holdEnter(written.done);
     countUsage('compose_insert');
     noteComposeInserted();
     // The preview did its job, hide it (the synthetic insert doesn't re-fire `input`).
     this.dismiss();
+  }
+
+  private holdEnter(written: Promise<unknown>): void {
+    this.writing = written;
+    const free = (): void => {
+      if (this.writing === written) this.writing = undefined;
+    };
+    setTimeout(free, WRITE_UNANSWERED_MS);
+    void written.then(free, free);
   }
 
   /**
@@ -655,6 +668,13 @@ export class ComposeController {
     const again = this.insertTimer !== undefined && e.metaKey && e.key === 'Enter';
     // Typing on means a waiting Cmd+Enter was not meant for the word that closes next.
     if (e.key !== 'Meta') this.cancelInsert();
+    // The box still holds what was typed: an Enter now, a second Ctrl+Enter as much as a plain one,
+    // would send it untranslated.
+    if (this.writing && e.key === 'Enter' && !e.shiftKey && !imeHasKey(e) && e.target instanceof Node && this.composer?.contains(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (!isComposePreviewVisible() && !(again && this.asking !== undefined)) return;
     if (!(e.target instanceof Node) || !this.composer?.contains(e.target)) return;
     if (imeHasKey(e)) {
