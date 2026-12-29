@@ -325,10 +325,12 @@ async function translateMasked(
     const pool = itemPool;
     let anySuccess = false;
     let anyFail = false;
+    // Its quota is gone: the answer holds for every line, and asking each one would hammer it for nothing.
+    let refusal: ProviderError | undefined;
     await Promise.all(
       indices.map((idx) =>
         pool.add(async () => {
-          if (Date.now() - startedAt >= CLOUD_ANSWER_DEADLINE_MS) return;
+          if (refusal || Date.now() - startedAt >= CLOUD_ANSWER_DEADLINE_MS) return;
           try {
             // The deadline is armed here, when the line's call starts, not when it was queued.
             const runItem = (): ReturnType<typeof provider.translate> =>
@@ -350,11 +352,17 @@ async function translateMasked(
             // A line it cannot take must not stand for the ones it failed: the rest and the reason are theirs.
             if (failed.code !== 'unsupported' || !anyFail) lastError = failed;
             anyFail ||= failed.code !== 'unsupported';
+            if (failed.code === 'daily_cap' || failed.code === 'quota') refusal = failed;
           }
         }),
       ),
     );
-    if (anySuccess) {
+    // Also over the calls already out, which answered or failed after it.
+    if (refusal) {
+      lastError = refusal;
+      answered ||= anySuccess;
+      markFailure(id, healthThen[id], refusal.code, refusal.message);
+    } else if (anySuccess) {
       markSuccess(id, !answered);
       answered = true;
       if (__KT_METRICS__) metrics.count(`chain.depth.${depth}`);

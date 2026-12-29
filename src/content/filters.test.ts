@@ -326,8 +326,28 @@ describe('trustedVerdict', () => {
     expect(trustedVerdict('en', 'this is a test')).toBe('en');
     expect(trustedVerdict('en', 'gg wp 123')).toBe('en');
   });
+  // Asked for traditional Chinese, the engine names the browser's first language instead (live, 2026-12-28).
+  it('drops a verdict in a language that does not write Han for a line written in it', () => {
+    expect(trustedVerdict('fr', '這個問題很難')).toBeUndefined();
+    expect(trustedVerdict('de-DE', '殺人未遂')).toBeUndefined();
+    expect(trustedVerdict('es', 'ㄅㄧㄚˋ')).toBeUndefined();
+    expect(trustedVerdict('ko', '這個問題很難')).toBeUndefined();
+  });
+  it('keeps the verdict of a line that only quotes a character or two', () => {
+    expect(trustedVerdict('fr', "c'est trop bien 哈哈")).toBe('fr');
+    expect(trustedVerdict('es', 'jaja que bueno 草')).toBe('es');
+  });
+  it('still doubts a Chinese line with a Latin word in it', () => {
+    expect(trustedVerdict('fr', '再開echo')).toBeUndefined();
+    expect(trustedVerdict('fr', '鍋子拿了MVP')).toBeUndefined();
+  });
+  it('keeps a Korean verdict on Hanja written inside Korean', () => {
+    expect(trustedVerdict('ko', '오늘 大박')).toBe('ko');
+  });
   it('keeps every other verdict as it is', () => {
     expect(trustedVerdict('ja', '感謝')).toBe('ja');
+    expect(trustedVerdict('yue', '感謝')).toBe('yue');
+    expect(trustedVerdict('fr', 'bonjour')).toBe('fr');
     expect(trustedVerdict('zh-TW', 'hello')).toBe('zh-TW');
     expect(trustedVerdict(undefined, '感謝')).toBeUndefined();
   });

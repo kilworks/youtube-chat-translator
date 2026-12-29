@@ -297,14 +297,27 @@ export function isSameLanguageAsTarget(detected: string | undefined, target: str
   return baseLang(detected) === baseLang(target);
 }
 
+const HAN_LETTER = /[\p{Script=Han}\p{Script=Bopomofo}]/u;
+const WRITES_HAN = new Set(['zh', 'yue', 'ja']);
+const HAN_LETTERS = new RegExp(HAN_LETTER.source, 'gu');
+const OTHER_WORDS = /(?:(?![\p{Script=Han}\p{Script=Bopomofo}\p{Script=Hiragana}\p{Script=Katakana}ー])\p{L})+/gu;
+
+/** Written in Han: more of its characters than words in another script, so a quoted 哈哈 in a French line does not count. */
+const writtenInHan = (text: string): boolean => (text.match(HAN_LETTERS)?.length ?? 0) > (text.match(OTHER_WORDS)?.length ?? 0);
+
 /**
- * An English verdict that the line contradicts is not evidence. The engine answers
- * `en` for much short traditional Chinese, and a line with a letter English does not
- * write cannot be English. Returning undefined lets the caller fall back to `auto`,
- * which only lifts a deletion and never adds one.
+ * A verdict that the line contradicts is not evidence. Asked for much short traditional
+ * Chinese, the engine names the first language of the browser instead: `en`, or `fr` on a
+ * French one, where the line was then dropped as already readable (live, 2026-12-28). A line
+ * with a letter English does not write cannot be English, and one written in Han cannot be in
+ * a language that does not write Han (Korean does, beside Hangul). Returning undefined lets
+ * the caller fall back to `auto`, which only lifts a deletion and never adds one.
  */
 export function trustedVerdict(verdict: string | undefined, text: string): string | undefined {
-  if (verdict && baseLang(verdict) === 'en' && hasNonEnglishLetter(text)) return undefined;
+  if (!verdict) return verdict;
+  const said = baseLang(verdict);
+  if (said === 'en' && hasNonEnglishLetter(text)) return undefined;
+  if (writtenInHan(text) && !WRITES_HAN.has(said) && !(said === 'ko' && /\p{Script=Hangul}/u.test(text))) return undefined;
   return verdict;
 }
 

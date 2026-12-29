@@ -416,6 +416,15 @@ describe('TranslationPipeline, the last decisions are kept for the Debug tab', (
     for (const o of outcomes) expect(o).not.toMatch(/translation service|already in your language/i);
   });
 
+  // Seen live: a browser set to French, and the service called traditional Chinese lines French.
+  it('does not delete a traditional Chinese line because the service called it the reading language', async () => {
+    sendMock.mockResolvedValue({ type: 'translate.result', payload: { ok: true, result: { translatedText: 'x', detectedLang: 'fr', provider: 'google' } } });
+    const p = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, minTextLength: 2 });
+    await p.onDomMessage(liveMsg('這個問題很難'));
+    await flush();
+    expect(p.recentDecisions().map((d) => d.outcome)).toEqual(['translated']);
+  });
+
   // A Han-only line that no character rule names has only the service verdict and the stream to go on:
   // the service mixes Japanese and Chinese up on such lines, so the stream settles it.
   const verdict = (lang: string) =>
