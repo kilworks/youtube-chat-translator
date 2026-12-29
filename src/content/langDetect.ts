@@ -2449,8 +2449,44 @@ function isKanaMark(c: number): boolean {
   return c === 0x30fb || c === 0x30fc || c === 0x30a0 || (c >= 0x3099 && c <= 0x309c) || c === 0xff70;
 }
 
+/** Letters of another script than Latin, in one piece: 사랑해, アニメ. */
+const FOREIGN_RUN = /(?:(?!\p{Script=Latin})[\p{L}\p{M}])+/gu;
+/**
+ * What a sentence that quotes a word says around it: asks for it, reports it, or likes it. Latin words alone
+ * prove nothing: "grand theft auto лучше minecraft" and "gg well played 진짜 wp" are Russian and Korean, and
+ * named English they were no longer translated for a reader of English.
+ */
+const QUOTES_A_WORD = new RegExp(
+  String.raw`(?<!\p{L})(?:${[
+    "how (?:do|to|can|would)|what (?:does|is|do|did|means?)|why (?:is|are|do|does|did)|says?|said|saying|means?|meaning|the word|words? for|spell|pronounce|typing|translate|called|i (?:love|like|hate)",
+    "comment (?:on|dit|dire|[çc]a)|veut dire|signifie|dit(?:-on)?|disent|le mot|j['’]\\s?(?:aime|adore)",
+    'c[oó]mo se|qu[eé] significa|quiere decir|dicen?|dijo|la palabra|me (?:gusta|encanta)',
+    'como (?:fala|diz)|quer dizer|diz(?:em)?|falou|a palavra|eu (?:amo|gosto|adoro)',
+    'come si|(?:cosa|che) significa|vuol dire|la parola|mi piace',
+    'wie (?:sagt|schreibt|hei[sß]+t)|was (?:hei[sß]+t|bedeutet)|bedeutet|sagt|das wort|ich (?:liebe|mag)',
+  ].join('|')})(?!\p{L})`,
+  'iu',
+);
+
+/**
+ * The words around a foreign word that a sentence in Latin letters quotes: "how do you say 사랑해 in korean".
+ * The script of that word names the word, not the sentence. Only one quoted piece, set apart, with Latin words
+ * on both sides that say they quote it. In doubt the line keeps its script, and so its translation.
+ */
+function aroundQuotedWord(text: string): string | undefined {
+  const [run, second] = text.match(FOREIGN_RUN) ?? [];
+  if (!run || second) return undefined;
+  const [before = '', after = ''] = text.split(run);
+  if (/[\p{L}\p{N}]$/u.test(before) || /^[\p{L}\p{N}]/u.test(after) || !/\p{L}/u.test(before) || !/\p{L}/u.test(after)) return undefined;
+  const words = `${before} ${after}`.match(/\p{Script=Latin}+/gu) ?? [];
+  if (words.filter((w) => w.length > 1 && w === w.toLowerCase()).length < 3 || words.join('').length < 2 * run.length) return undefined;
+  if (!QUOTES_A_WORD.test(before) && !QUOTES_A_WORD.test(after)) return undefined;
+  return `${before} ${after}`.replace(/\s+/g, ' ').trim();
+}
+
 function detectByScript(input: string): string | undefined {
   const text = input.replace(MENTION_OR_URL, ' ');
+  if (aroundQuotedWord(text)) return undefined;
   let kanaMarks = 0;
   // Count non-ASCII, non-space chars by script range.
   let han = 0; // CJK ideographs — ambiguous between Chinese and Japanese
@@ -2758,9 +2794,12 @@ const detectByLaughter = (trimmed: string): string | undefined =>
 
 /**
  * What the classifier reads, and the key of its verdict: the words without that laughter ("le modo dort
- * jajajaja" was Spanish). Lowercased, as the model does itself, so a shouted line shares the verdict.
+ * jajajaja" was Spanish), and without a foreign word it quotes. Lowercased, as the model does itself, so a shouted line shares the verdict.
  */
-const lidText = (trimmed: string): string => (wordsOf(trimmed).join(' ') || trimmed).toLowerCase();
+const lidText = (trimmed: string): string => {
+  const words = wordsOf(trimmed).join(' ') || trimmed;
+  return (aroundQuotedWord(words) ?? words).toLowerCase();
+};
 
 function getCachedOrSyncLid(trimmed: string): LidPrediction | undefined {
   const key = lidText(trimmed);

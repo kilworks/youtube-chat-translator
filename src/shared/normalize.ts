@@ -29,9 +29,12 @@ export function foldCase(text: string): string {
  */
 const UNSEEN = /\u034F|[\u00AD\u200B\u2060\uFEFF\u{E0000}]/gu;
 
-/** A message as it reads on screen: without the characters nobody sees, and one space between words. */
+/**
+ * A message as it reads on screen: without the characters nobody sees, and one space between words. The two
+ * Hangul fillers draw a space, and two of them named a French line Korean.
+ */
 export function asRead(text: string): string {
-  return text.replace(UNSEEN, '').replace(/\s+/g, ' ').trim();
+  return text.replace(UNSEEN, '').replace(/[\s\u3164\uFFA0]+/g, ' ').trim();
 }
 
 /** A comma of any script. */
