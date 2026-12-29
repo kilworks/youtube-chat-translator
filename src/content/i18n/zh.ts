@@ -17,6 +17,7 @@ export const zh: Record<string, string> = {
   barResume: '在此频道继续',
   barResumeAll: '在所有频道开启（其他已暂停的频道保持暂停）',
   barPausedFull: '未暂停：已有 $N$ 个频道处于暂停状态',
+  barOwnLang: '聊天室是你的语言',
   barThrottled: '已触发频率限制，部分消息被跳过',
   barVia: '$BASE$ · 由 $PROVIDER$ 翻译',
   chipAuto: '频道语言',

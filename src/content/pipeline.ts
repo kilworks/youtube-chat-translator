@@ -15,6 +15,7 @@ import { isAsking, whileAsking, withinDeadline } from './asking';
 import { parseChatContent } from './emoteParser';
 import { KeptWords } from './keptWords';
 import { countUsage } from './usage';
+import { sayOnBar } from './barNews';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
 import { saySlangLine, saySlangWords } from './chatSlang';
 import { CHAT_PANEL_SELECTOR, extractEmoteNames, extractDisplayName, extractMessageText, extractUsername, findAllRows, isDeletedRow, isReplayRow, matchesMessageRow, pickInjectionTarget } from './selectors';
@@ -41,8 +42,14 @@ const THROTTLE_HOLD_MS = 5000;
 const LOADING_DELAY_MS = 1000;
 /** Between two lines asked again after an outage: a service that just came back gets no burst. */
 const REFUSED_ASK_MS = 500;
-/** Refusals that are about the line, not the service. */
-const LINE_REFUSALS = new Set(['unsupported', 'empty']);
+/** With no other line to ask with, one refused line tries again after this long: "Retrying shortly" has to be true on a quiet chat too. */
+const REFUSED_PROBE_MS = 40_000;
+/** Refusals about one line or one channel: the services are not down, and asking again would change nothing. */
+const LINE_REFUSALS = new Set(['channel_budget', 'unsupported', 'empty', 'bad_request']);
+/** Lines left because they are in the reader's language, with none translated, before the bar says so. */
+const OWN_LANG_MIN = 3;
+/** Lines throttled one after the other, with no translation in between, before the bar says the services are down. */
+const THROTTLED_MIN = 3;
 
 export interface IncomingDomMessage {
   rowElement: Element;
@@ -70,8 +77,11 @@ interface Prepared {
 interface Skip {
   reason: string;
   group?: SkipCounter;
+  /** It is in the language the reader reads the chat in. */
+  own?: boolean;
 }
 const leave = (reason: string, group?: SkipCounter): Skip => ({ reason, group });
+const leaveOwn = (reason: string): Skip => ({ reason, group: 'skip_lang', own: true });
 
 /** How the service came to name the language of an answer. */
 type Origin = Pick<MemEntry, 'ownVerdict' | 'hint'>;
@@ -162,7 +172,7 @@ export class TranslationPipeline {
   /** One line reached the allowlist on its channel; `dropped` when it was left. A line read again is not another one. */
   private langMark(msg: IncomingDomMessage, dropped: boolean): void {
     const { channel } = msg;
-    if (channel !== this.langChannel) this.resetLangBlocked(channel);
+    if (channel !== this.langChannel) this.startLangWindow(channel);
     if (!this.firstCount(msg, this.langCounted)) return;
     this.langWindow.push(dropped);
     if (this.langWindow.length > LANG_BLOCKED_WINDOW) this.langWindow.shift();
@@ -176,12 +186,54 @@ export class TranslationPipeline {
    * Start over: another channel (called on the route itself, so a page with no
    * chat never keeps the last channel's count), or a changed allowlist.
    */
-  resetLangBlocked(channel = this.langChannel): void {
+  resetLangBlocked(channel: string): void {
+    this.startNews(channel);
+    this.startLangWindow(channel);
+  }
+
+  private startLangWindow(channel = this.langChannel): void {
     this.langChannel = channel;
     this.langWindow = [];
     this.langCounted = new WeakMap();
     this.langOn = false;
     this.pushLangBlocked();
+  }
+
+  /** What the bar says while nothing is translated on this channel, see barNews.ts. Only the route changes the channel: a late answer for the last one says nothing here. */
+  private news = { channel: '', own: 0, translated: false, down: false, throttled: 0 };
+  private ownCounted = new WeakMap<Element, string>();
+  /** Lines that wanted a translation, until they turn out not to: a chat in several languages is not the reader's. */
+  private wanting = new Set<string>();
+
+  private startNews(channel: string): void {
+    this.news = { channel, own: 0, translated: false, down: false, throttled: 0 };
+    this.ownCounted = new WeakMap();
+    this.wanting.clear();
+    this.tellBar();
+  }
+
+  private tellBar(): void {
+    if (this.disposed) return;
+    const { down, translated, own } = this.news;
+    const mostlyOwn = own >= OWN_LANG_MIN && own >= OWN_LANG_MIN * this.wanting.size;
+    sayOnBar(down ? 'down' : !translated && mostlyOwn ? 'own' : undefined);
+  }
+
+  /** A line of this channel left because it is in the reader's language (`own`), or one that wants a translation, or neither. */
+  private noteLine(msg: IncomingDomMessage, kind: 'own' | 'wants' | 'neither'): void {
+    // Once a line was translated the bar has its count, and nothing here changes it.
+    if (msg.channel !== this.news.channel || this.news.translated) return;
+    const line = `${msg.username}\n${msg.text}`;
+    if (kind !== 'wants') this.wanting.delete(line);
+    // Enough to know: an outage on a fast chat must not keep every line.
+    else if (this.wanting.size < 200) this.wanting.add(line);
+    if (kind === 'own' && this.firstCount(msg, this.ownCounted)) this.news.own++;
+    this.tellBar();
+  }
+
+  private noteDown(down: boolean): void {
+    this.news.down = down;
+    this.tellBar();
   }
 
   /** Newest first, for the Debug tab. */
@@ -227,7 +279,7 @@ export class TranslationPipeline {
    * line, which every message about to be translated does, so a recycled row
    * never keeps the explanation of the message that used it before.
    */
-  private skip(msg: IncomingDomMessage, reason: string, group?: SkipCounter): void {
+  private skip(msg: IncomingDomMessage, reason: string, group?: SkipCounter, own = false): void {
     markSkipped(msg.injectionTarget, reason);
     // Only a line left alone counts. The empty reason that clears a recycled row runs for every
     // line about to be translated, and counting it made the report say 83 % of chat was skipped.
@@ -237,6 +289,10 @@ export class TranslationPipeline {
     }
     if (reason) {
       this.note(msg.text, reason);
+      // Left for want of a model, or by the allowlist: the reader still cannot read it.
+      const wants = group === 'skip_no_model' || reason === dropReasons().lang_not_allowed;
+      // Any other reason but the service's own says nothing of its language: a line sent twice still wants its translation.
+      if (own || wants || group === 'skip_engine_same') this.noteLine(msg, own ? 'own' : wants ? 'wants' : 'neither');
       // The Debug tab shows the last 50 one by one, which answers "why was THIS
       // line left alone" and never "what share of chat never reaches an engine".
       // The defaults for ignoreEnglish and minTextLength were picked without it.
@@ -252,8 +308,12 @@ export class TranslationPipeline {
 
   private dedupTimer: ReturnType<typeof setInterval> | undefined;
 
+  /** Replaced by a newer copy, whose bar and rows these are now: an answer still on its way starts nothing. */
+  private disposed = false;
+
   /** The copy of the script this belongs to was replaced: stop the timer it started. */
   dispose(): void {
+    this.disposed = true;
     clearInterval(this.dedupTimer);
     clearTimeout(this.refusedTimer);
     this.refused.clear();
@@ -281,8 +341,11 @@ export class TranslationPipeline {
     if (settingsDiffer(before, next, FILTER_KEYS)) this.filterRound++;
     // Here and not with the rows run again: a kept line has no row left to run, or one that is deleted.
     if (read !== this.effTarget) dropKeptTranslations(document);
+    if (read !== this.effTarget || before.engineMode !== next.engineMode) {
+      this.startNews(this.news.channel);
+    }
     // A changed allowlist makes the window it produced meaningless: start over.
-    if (before.sourceLangAllowlist.join(',') !== next.sourceLangAllowlist.join(',')) this.resetLangBlocked();
+    if (before.sourceLangAllowlist.join(',') !== next.sourceLangAllowlist.join(',')) this.startLangWindow();
     const hides = (s: Settings): string => JSON.stringify([s.enabled, s.blockedKeywords, s.hideBlockedUsers && s.blacklistUsers]);
     if (hides(before) !== hides(next)) {
       this.reapplyBlocked();
@@ -432,13 +495,15 @@ export class TranslationPipeline {
     if (isNoise(realText)) return leave(localised('skipNoise', 'it is only emoji, symbols or laughter'), 'skip_filter'); // kkkk / rsrs / xd / digits
     if (isSlangOnly(realText)) return leave(localised('skipSlang', 'it is only chat slang'), 'skip_filter'); // poggers / copium / kekw …
 
+    const home = this.channelLang?.slug === meta.channel ? this.channelLang.lang : undefined;
+    const plainly = this.settings.translateSlang;
     const detected = await detectLanguageWithBrowser(realText);
     // Three exits can end a line for "already readable", and they are not the
     // same event: two of them decide here without asking anyone, the third is
     // the service answering after the call was made. Each says which it is, or
     // the Debug tab shows two verdicts for what looks like one case.
     if (this.settings.ignoreEnglish && this.effTarget === 'en' && detected === 'en' && !hasNonEnglishLetter(realText)) {
-      return leave(localised('skipEnglish', 'it looks like English and you asked to skip English'), 'skip_lang');
+      return leaveOwn(localised('skipEnglish', 'it looks like English and you asked to skip English'));
     }
     // This one deletes the line. It gets the looked-up answer, never the guessed
     // one, and that is the whole difference between a message the reader skips
@@ -477,17 +542,16 @@ export class TranslationPipeline {
     const hint = confidentLanguage(realText);
     this.prior.observe(hint);
     if (skipOnHintForStream(hint, this.effTarget, realText, this.prior.family(), this.prior.cantonese())) {
-      return leave(localised('skipSameLang', 'it is already in your language'), 'skip_lang');
+      return leaveOwn(localised('skipSameLang', 'it is already in your language'));
     }
     // Never on `detected`: a guess would leave a message the reader cannot read.
     if (isReadLang(hint, this.settings) && skipOnHintForStream(hint, hint!, realText, this.prior.family(), this.prior.cantonese())) {
       return leave(localised('skipReadLang', 'you already read its language'), 'skip_lang');
     }
     // A lone word names no language, but guessed in the channel's own, which is the reader's too, it needs no request.
-    const home = this.channelLang?.slug === meta.channel ? this.channelLang.lang : undefined;
     const guess = hint === undefined && home !== undefined ? guessedLoneWord(realText) : undefined;
     if (guess !== undefined && isSameLanguageAsTarget(guess, home!)) {
-      if (isSameLanguageAsTarget(guess, this.effTarget)) return leave(localised('skipSameLang', 'it is already in your language'), 'skip_lang');
+      if (isSameLanguageAsTarget(guess, this.effTarget)) return leaveOwn(localised('skipSameLang', 'it is already in your language'));
       if (isReadLang(guess, this.settings)) return leave(localised('skipReadLang', 'you already read its language'), 'skip_lang');
     }
     const byLang = shouldDropBySourceLang(detected, this.settings);
@@ -495,7 +559,7 @@ export class TranslationPipeline {
 
     // A line that is one slang expression ("oh la vache", "que onda") goes out in plain words, its language told.
     // Not for a reader of that language or past the allowlist, nor beside a link, which the words alone would lose.
-    const slang = saySlangLine(realText, [hint, this.channelLang?.slug === meta.channel ? this.channelLang.lang : undefined]);
+    const slang = plainly ? saySlangLine(realText, [hint, home]) : undefined;
     const wanted = slang && !isSameLanguageAsTarget(slang.language, this.effTarget) && !isReadLang(slang.language, this.settings) && !this.outside(slang.language);
     if (wanted && !parseChatContent(rawText).tokens.some((t) => t.kind === 'url')) {
       return { real: slang.text, detected, sure: hint, hint: slang.language, slang: { language: slang.language, typed: realText } };
@@ -511,12 +575,17 @@ export class TranslationPipeline {
     // without: its links then follow the translation.
     // A mark is letters: counted as a word, it had a lone word in capitals ("BANANA x.com/a") lowered.
     const shouted = lowerShouted(realText, hint) !== realText;
+    // One word held to its end ("bravoOOOO") is lowered too, but only a whole line in capitals hides the names in it.
+    const allCaps = shouted && realText === realText.toUpperCase();
+    // The text leaves an emote out: said here, "ㅈㅅ" beside a skull must not read as "ㅈㅅ" alone.
+    const asTyped = [rawText, ...extractEmoteNames(meta.rowElement)].join(' ');
     const engineText = (words: string): string => {
       const typed = shouted ? lowerShouted(words, hint) : words;
+      if (!plainly) return protectNames(typed);
       return protectNames(
         this.effTarget !== 'en' && detected === 'en' && !hasNonEnglishLetter(realText)
           ? spellOutAbbreviations(typed)
-          : saySlangWords(spellOutForLanguage(typed, hint), hint),
+          : saySlangWords(spellOutForLanguage(typed, hint), hint, allCaps, asTyped),
       );
     };
     // Only the text sent keeps its "jaja": everything above read the line without it.
@@ -551,12 +620,13 @@ export class TranslationPipeline {
       this.langMark(msg, byLang);
     }
     if ('reason' in prepared) {
-      if (sameRow) this.skip(msg, prepared.reason, prepared.group);
+      if (sameRow) this.skip(msg, prepared.reason, prepared.group, prepared.own);
       return;
     }
     // This line is going to be translated, so drop any reason left on it by the
     // message that used this row before the virtual scroller recycled it.
     if (sameRow) this.skip(msg, '');
+    this.noteLine(msg, 'wants');
     const { real, detected, sure, hint: suggested, slang } = prepared;
     if (slang) this.slangIn.set(msg, slang);
     else this.slangIn.delete(msg);
@@ -569,7 +639,7 @@ export class TranslationPipeline {
     const localOnly = this.settings.engineMode === 'local-only';
     // Nobody named its language: the allowlist decides on the service's answer.
     if (!detected && this.settings.sourceLangAllowlist.length > 0) {
-      if (msg.channel !== this.langChannel) this.resetLangBlocked(msg.channel);
+      if (msg.channel !== this.langChannel) this.startLangWindow(msg.channel);
       this.langAwaited.add(msg);
     }
     const target = this.effTarget;
@@ -625,6 +695,7 @@ export class TranslationPipeline {
           if (this.settings.engineMode !== 'local-only' && translatedText.trim().toLowerCase() === real.trim().toLowerCase()) {
             if (__KT_METRICS__) metrics.count('local.same.toCloud');
           } else {
+            this.noteDown(false);
             this.applyTranslation(msg, real, { translatedText, detectedLang: localSource, provider: 'local' }, { store: true });
             // Seen to painted, on device. `e2e.cloud` in translateAndApply is the
             // same span for the other path, so the two are directly comparable.
@@ -701,8 +772,14 @@ export class TranslationPipeline {
     if ((!outcome || (!outcome.ok && outcome.error.code !== 'channel_budget')) && (await this.whileWanted(msg, this.answerOnDevice(msg, real, sourceLang, hint)))) return;
     // Again: the model took its time too.
     if (this.outdated(msg, asking)) return this.leaveStale(msg);
+    // The bar says it by now, and the slow retry of a quiet chat is no news: no second notice.
+    const quiet = this.askedBack.has(msg);
     if (!outcome?.ok) {
       const code = outcome?.error.code;
+      const ofLine = code !== undefined && LINE_REFUSALS.has(code);
+      // A passing throttle is not down either, nor the blank answer to one odd line, which comes under the same code.
+      // Several lines in a row with no translation in between are an outage to whoever reads. One asked again is the same line.
+      if (!ofLine && msg.channel === this.news.channel && (code !== 'rate_limit' || (!quiet && ++this.news.throttled >= THROTTLED_MIN))) this.noteDown(true);
       // Refused before any service was asked: a line asked again keeps its chance.
       const again = (code === 'channel_budget' || code === 'saturated') && this.askedBack.delete(msg);
       if (code !== 'channel_budget' || again) this.noteRefused(msg, () => this.translateAndApply(msg, real, sourceLang, hint), code);
@@ -733,12 +810,12 @@ export class TranslationPipeline {
         // The worker asked nothing of them. The line stays bare, with no error and no
         // request, so it is asked again when a service answers (askRefused), or by the
         // scroll-stop and tab-return sweeps, instead of a red marker.
-        this.maybeToast(localised('toastAllDown', 'Every translation provider is down. Retrying shortly.'));
+        if (!quiet) this.maybeToast(localised('toastAllDown', 'Every translation provider is down. Retrying shortly.'));
         this.clearRow(msg);
         return;
       }
       if (code === 'no_provider') {
-        this.maybeToast(localised('toastAllDown', 'Every translation provider is down. Retrying shortly.'));
+        if (!quiet) this.maybeToast(localised('toastAllDown', 'Every translation provider is down. Retrying shortly.'));
       } else if (code === 'quota' || outcome.error.message?.includes('quota')) {
         this.maybeToast(
           localised('toastQuota', '$PROVIDER$ quota reached. Falling back to the next provider.', [
@@ -803,6 +880,8 @@ export class TranslationPipeline {
     if (!localEngine.isReady(source, this.effTarget)) return false;
     try {
       const translatedText = await localEngine.translate(source, this.effTarget, real);
+      // The model answers for the services: the chat is translated.
+      this.noteDown(false);
       this.applyTranslation(msg, real, { translatedText, detectedLang: source, provider: 'local' }, { store: true });
       void send({ type: 'stats.local', payload: { lang: source, chars: real.length } }).catch(() => undefined);
       return true;
@@ -929,6 +1008,9 @@ export class TranslationPipeline {
       const outcome = res?.type === 'translate.result' ? res.payload : undefined;
       if (outcome?.ok && !outcome.result.cached && outcome.result.provider !== 'local') {
         this.servicesDown = false;
+        // Only an answer ends the count: with nothing left to ask again, the bar clears but the services may still refuse.
+        this.news.throttled = 0;
+        this.noteDown(false);
         this.askRefused();
       }
       return outcome;
@@ -949,41 +1031,61 @@ export class TranslationPipeline {
   /** Asked again once already. */
   private readonly askedBack = new WeakSet<IncomingDomMessage>();
   private refusedTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The timer waiting is the slow one, which any answer overtakes. */
+  private probing = false;
   /** The last answer was a failure. */
   private servicesDown = false;
 
   private noteRefused(msg: IncomingDomMessage, ask: () => Promise<void>, code = ''): void {
-    // Still failing: the others wait for the next answer. A line refused for itself says nothing of the services.
-    if (!LINE_REFUSALS.has(code)) {
-      this.servicesDown = true;
-      clearTimeout(this.refusedTimer);
-      this.refusedTimer = undefined;
+    if (this.disposed) return;
+    const ofLine = LINE_REFUSALS.has(code);
+    // A line refused for itself says nothing of the services: the others go on at the quick pace. A spent budget does slow them.
+    if (!ofLine || code === 'channel_budget') this.servicesDown = true;
+    // While nothing answers every line keeps its place, but one refused for itself, which would be asked for ever.
+    if (!this.askedBack.has(msg) || (!ofLine && this.news.down)) {
+      // As many as a chat shows at once, and more: the oldest goes.
+      if (this.refused.size >= 200) this.refused.delete(this.refused.keys().next().value!);
+      this.refused.set(msg, { asking: this.asking, ask });
     }
-    if (this.askedBack.has(msg)) return;
-    // As many as a chat shows at once, and more: the oldest goes.
-    if (this.refused.size >= 200) this.refused.delete(this.refused.keys().next().value!);
-    this.refused.set(msg, { asking: this.asking, ask });
+    // Still failing: the others wait for the next answer. A refusal about the line alone says nothing of the
+    // services: a retry already on its way is left to run, or nothing would ask the refused lines again.
+    if (ofLine) return;
+    clearTimeout(this.refusedTimer);
+    this.refusedTimer = undefined;
+    this.askRefused(REFUSED_PROBE_MS);
   }
 
   /** A service answered: the refused lines still on screen are asked again, one at a time. The newest first: on a fast chat the oldest is about to leave. */
-  private askRefused(): void {
+  private askRefused(delay = REFUSED_ASK_MS): void {
+    if (this.disposed) return;
+    if (this.probing) {
+      clearTimeout(this.refusedTimer);
+      this.refusedTimer = undefined;
+    }
     if (this.refusedTimer !== undefined || this.refused.size === 0) return;
+    this.probing = delay === REFUSED_PROBE_MS;
     this.refusedTimer = setTimeout(() => {
       this.refusedTimer = undefined;
+      this.probing = false;
       // The chat is not to leave this device any more.
       if (this.settings.engineMode === 'local-only') return this.refused.clear();
-      if (!this.settings.enabled || (this.settings.pauseWhenHidden && document.hidden)) return;
+      if (!this.settings.enabled || (this.settings.pauseWhenHidden && document.hidden)) return this.askRefused(REFUSED_PROBE_MS);
       for (const [msg, { asking, ask }] of [...this.refused].reverse()) {
         this.refused.delete(msg);
         // Read again meanwhile, or gone.
         if (asking !== this.asking || this.lastAsk.get(msg.injectionTarget) !== msg || isAsking(msg.rowElement) || this.rowRecycled(msg)) continue;
         this.askedBack.add(msg);
+        // An answer from a cache says nothing of the services: the slow pace goes on.
         void ask().then(() => {
-          if (!this.servicesDown) this.askRefused();
+          if (this.refusedTimer !== undefined) return;
+          if (this.refused.size === 0) return this.noteDown(false);
+          this.askRefused(this.servicesDown ? REFUSED_PROBE_MS : REFUSED_ASK_MS);
         });
-        break;
+        return;
       }
-    }, REFUSED_ASK_MS);
+      // Nothing left on screen to try again with: the next line will tell.
+      this.noteDown(false);
+    }, delay);
   }
 
   /**
@@ -1061,7 +1163,7 @@ export class TranslationPipeline {
     }
     if (!opts.force) {
       if (skipOnVerdictForStream(result.detectedLang, this.effTarget, this.settings.ignoreEnglish, words, confidentLanguage(words), this.prior.family(), this.prior.cantonese())) {
-        this.skip(msg, localised('skipDetected', 'the translation service found it was already in your language'), 'skip_engine_same');
+        this.skip(msg, localised('skipDetected', 'the translation service found it was already in your language'), 'skip_engine_same', true);
         removeAllArtifacts(msg.injectionTarget);
         return;
       }
@@ -1098,7 +1200,7 @@ export class TranslationPipeline {
         if (same || own) {
           // Per provider, so a handed-back line can be told apart by who refused it.
           if (__KT_METRICS__) metrics.count(`skipSame.${result.provider}`);
-          this.skip(msg, own ? localised('skipSameLang', 'it is already in your language') : localised('skipSame', 'the translation came back the same as the original'), 'skip_engine_same');
+          this.skip(msg, own ? localised('skipSameLang', 'it is already in your language') : localised('skipSame', 'the translation came back the same as the original'), 'skip_engine_same', own);
           removeAllArtifacts(msg.injectionTarget);
           return;
         }
@@ -1128,6 +1230,8 @@ export class TranslationPipeline {
     inject(msg.injectionTarget, full, this.settings, () => void this.forceRetranslate(msg, real), msg.text);
     this.note(msg.text, 'translated');
     if (this.firstCount(msg, this.shownCounted)) incrementFloatingCount();
+    if (msg.channel === this.news.channel) Object.assign(this.news, { translated: true, throttled: 0 });
+    this.tellBar();
     updateActiveProvider(result.provider);
     // Provider switch notification.
     if (this.lastProvider && this.lastProvider !== result.provider) {
@@ -1178,7 +1282,7 @@ export class TranslationPipeline {
   }
 
   private leaveLine(msg: IncomingDomMessage, left: Skip): void {
-    this.skip(msg, left.reason, left.group);
+    this.skip(msg, left.reason, left.group, left.own);
     removeAllArtifacts(msg.injectionTarget);
   }
 

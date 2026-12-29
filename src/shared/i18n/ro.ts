@@ -286,4 +286,6 @@ export const ro: Record<string, string> = {
   "Report a bug": "Raportează o eroare",
   "Correct the interface text": "Corectează textele interfeței",
   "The browser refused the copy. Select the text and copy it yourself.": "Browserul a refuzat copierea. Selectează textul și copiază-l tu.",
+  "Translate slang": "Tradu argoul",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Argoul și prescurtările sunt scrise mai întâi în cuvinte clare: „tysm for the sub” se citește „mulțumesc mult pentru abonament”. Când e oprit, mesajele sunt traduse așa cum au fost scrise.",
 };

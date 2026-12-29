@@ -17,6 +17,7 @@ export const el: Record<string, string> = {
   barResume: 'Συνέχιση σε αυτό το κανάλι',
   barResumeAll: 'Ενεργοποίηση σε όλα τα κανάλια (όσα άλλα είναι σε παύση μένουν σε παύση)',
   barPausedFull: 'Δεν έγινε παύση: $N$ κανάλια είναι ήδη σε παύση',
+  barOwnLang: 'Chat στη γλώσσα σου',
   barThrottled: 'Όριο αιτημάτων, ορισμένα μηνύματα παραλείφθηκαν',
   barVia: '$BASE$ · μέσω $PROVIDER$',
   chipAuto: 'Γλώσσα του καναλιού',

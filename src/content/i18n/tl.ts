@@ -17,6 +17,7 @@ export const tl: Record<string, string> = {
   barResume: 'Ituloy sa channel na ito',
   barResumeAll: 'I-on sa lahat ng channel (mananatiling naka-pause ang iba pang naka-pause)',
   barPausedFull: 'Hindi na-pause: $N$ channel na ang naka-pause',
+  barOwnLang: 'Chat sa wika mo',
   barThrottled: 'Naabot ang rate limit, may mga nilaktawang mensahe',
   barVia: '$BASE$ · gamit ang $PROVIDER$',
   chipAuto: 'Wika ng channel',

@@ -286,4 +286,6 @@ export const pt_pt: Record<string, string> = {
   "Report a bug": "Comunicar um erro",
   "Correct the interface text": "Corrigir os textos da interface",
   "The browser refused the copy. Select the text and copy it yourself.": "O navegador recusou a cópia. Seleciona o texto e copia-o tu.",
+  "Translate slang": "Traduzir calão",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "O calão e as abreviaturas são primeiro escritos em palavras claras: «tysm for the sub» lê-se como «muito obrigado pela subscrição». Se estiver desativado, as mensagens são traduzidas tal como foram escritas.",
 };

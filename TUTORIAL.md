@@ -167,6 +167,7 @@ Run down this list:
 4. **Filters**: if you set a live allowlist or a source-language allowlist earlier, it may be
    hiding everything. Clear them, or use **Options, Advanced, Reset all settings to defaults**.
 5. **Same language**: messages already in your target language aren't translated.
+   The bar then says **"Chat in your language"**.
 6. **DeepL not used?** Make sure the key is pasted **and** DeepL is in the chain (Options,
    Providers), with **Plan = Free** for an `:fx` key.
 

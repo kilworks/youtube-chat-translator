@@ -1,3 +1,4 @@
+import { ENGLISH_ANYWHERE } from './abbreviations';
 import { withinDeadline } from './asking';
 import { hasJaOnlyForm } from './hanJaForms';
 import { isSupportedLang, normalizeLang } from '~/shared/languages';
@@ -2648,6 +2649,16 @@ function latinNameInAsianLine(text: string): boolean {
   return asian >= 3 && words(bare) <= 1;
 }
 
+/** Said beside a chat abbreviation in any language, so they say nothing against English. */
+const BESIDE_SHORTHAND = new Set(['ngl', 'rn', 'fr', 'frfr', 'irl', 'tbf', 'chat', 'man', 'dude', 'guys', 'hmm', 'k', 'idk', 'omfg', 'pls', 'plz', 'thx', 'btw', 'and', 'but', 'so', 'then']);
+
+/** "wdym", "idgaf bro": the classifier read the first as nothing and the second as Dutch, Google as Polish and Welsh. */
+function isEnglishShorthand(lower: string): boolean {
+  if (/(?:^|\s)[!/#.]\p{L}/u.test(lower)) return false; // "!brb" is a command
+  const words = lower.replace(MENTION_OR_URL, ' ').match(/[\p{L}\p{N}']+/gu) ?? [];
+  return words.some((w) => ENGLISH_ANYWHERE.has(w)) && words.every((w) => ENGLISH_ANYWHERE.has(w) || COMMON_SHORT_TOKENS.has(w) || BESIDE_SHORTHAND.has(w));
+}
+
 function walkTables(trimmed: string): string | undefined {
   // ASCII short message: probably English chat-speak
   const lower = trimmed.toLowerCase();
@@ -2657,6 +2668,7 @@ function walkTables(trimmed: string): string | undefined {
       return 'en';
     }
   }
+  if (isEnglishShorthand(lower)) return 'en';
 
   // Une langue qui n'est pas latine, tapee en lettres latines : aucune table
   // latine ci-dessous n'a le droit d'y repondre. Sinon `arigatou` sortait `pt`

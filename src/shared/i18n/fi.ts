@@ -286,4 +286,6 @@ export const fi: Record<string, string> = {
   "Report a bug": "Ilmoita virheestä",
   "Correct the interface text": "Korjaa käyttöliittymän tekstejä",
   "The browser refused the copy. Select the text and copy it yourself.": "Selain esti kopioinnin. Valitse teksti ja kopioi se itse.",
+  "Translate slang": "Käännä slangi",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Slangi ja lyhenteet kirjoitetaan ensin selkokielelle: ”tysm for the sub” luetaan ”kiitos paljon tilauksesta”. Kun asetus on pois päältä, viestit käännetään sellaisina kuin ne on kirjoitettu.",
 };

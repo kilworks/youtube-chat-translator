@@ -286,4 +286,6 @@ export const he: Record<string, string> = {
   "Report a bug": "דיווח על באג",
   "Correct the interface text": "תיקון הטקסטים של הממשק",
   "The browser refused the copy. Select the text and copy it yourself.": "הדפדפן סירב להעתיק. סמן את הטקסט והעתק אותו בעצמך.",
+  "Translate slang": "תרגום סלנג",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "סלנג וקיצורים נכתבים קודם במילים פשוטות: \"tysm for the sub\" נקרא \"תודה רבה על המינוי\". כשהאפשרות כבויה, ההודעות מתורגמות כפי שנכתבו.",
 };

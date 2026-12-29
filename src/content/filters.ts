@@ -15,6 +15,7 @@ import { familyOf, type Family } from './streamPrior';
  */
 export const FILTER_KEYS = [
   'ignoreEnglish',
+  'translateSlang',
   'ignoreBots',
   'extraBots',
   'minTextLength',
@@ -763,7 +764,7 @@ export function trimForEngine(text: string, keepJaja = false): string {
 }
 
 /** Chinese characters and nothing a detector can go by: the stream alone suggests a language (sourceHintForStream). */
-export const HAN_ONLY = /^[\p{Script=Han}\s0-9\p{P}]+$/u;
+export const HAN_ONLY = /^(?=[^]*\p{Script=Han}|[^s]*$)(?:[\p{Script=Han}\s0-9\p{P}]|streamer)+$/u;
 
 /**
  * `skipOnVerdict`, with the stream deciding what the line alone cannot. A Han-only line that no character

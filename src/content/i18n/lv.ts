@@ -17,6 +17,7 @@ export const lv: Record<string, string> = {
   barResume: 'Atsākt šajā kanālā',
   barResumeAll: 'Ieslēgt visos kanālos (citi apturētie paliek apturēti)',
   barPausedFull: 'Nav apturēts: jau apturēti $N$ kanāli',
+  barOwnLang: 'Tērzēšana tavā valodā',
   barThrottled: 'Pieprasījumi ierobežoti, daļa ziņu izlaista',
   barVia: '$BASE$ · caur $PROVIDER$',
   chipAuto: 'Kanāla valoda',

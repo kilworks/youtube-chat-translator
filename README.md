@@ -149,8 +149,13 @@ Wherever it is missing, the cloud chain takes over.
 
 A line leaves with its links, its `@names` and the names of people seen in this chat replaced by a mark, and they are put
 back where they stood. Such a name is kept without its `@` only when it cannot be a word: with a digit, an underscore or a
-capital inside. English chat slang, and about 110 expressions of twelve other languages, are said plainly before the line
-is sent; the message on screen is not touched. Japanese typed in Latin letters goes to Google in kana.
+capital inside. Japanese typed in Latin letters goes to Google in kana.
+
+Chat slang and abbreviations are said plainly before the line is sent, in every language that has a table (English, Korean,
+Japanese, Chinese and fourteen others): "tysm for the sub" leaves as "thank you so much for the subscription". The words, their
+sources and the ones left out are in [docs/chat-abbreviations.md](docs/chat-abbreviations.md). The message on screen does not
+change, and "Translate slang", in the popup and in Filters, turns this off. The tables were measured on other chats, not on
+real YouTube chat.
 
 The language of a line is settled by rules first, then by a small linear model that runs in the background worker
 (`public/lid/st3all-lin.bin`, 3.01 MB, checksum verified), then by the browser's own detector. No text leaves the browser
@@ -165,7 +170,7 @@ Click the gear on the chat bar, or right-click the extension icon and choose Opt
   default), on-device first, or on-device only (the compose preview is then off, it only knows the cloud engines)
 - **Display**: target language, display style, original text and language badge, keeping messages deleted by a moderator (off by default), text size, line spacing, typeface, accent
   colour, chat theme, the compose preview (with its "not tested" note), and whether lives start on their own or on demand
-- **Filters**: bots, users and a switch to hide their messages, lives, blocked words (one per line or separated by commas;
+- **Filters**: the slang switch, bots, users and a switch to hide their messages, lives, blocked words (one per line or separated by commas;
   whole words, disguised ones included, and a star at the end for every word that starts the same), languages you already
   read, source languages, and a glossary of replacements
 - **Advanced**: cache size and lifetime, concurrent requests, a per-live rate limit, backup and restore (the file never
@@ -212,6 +217,11 @@ English · French · Spanish · Portuguese · Portuguese (Brazil) · German · I
 characters, only emoji or laughter, or already in your reading language. If the tab shows nothing at all, the extension is
 not seeing the chat: run the live tool above, or open an issue.
 
+**The chat bar says "Chat in your language".** The first lines needed no translation. It goes back to "Translating" by itself.
+
+**The chat bar says "Translation failed".** No translation service answers. The extension tries again by itself, every 40 seconds
+on a quiet chat.
+
 **The chat bar says "Not translated here".** Your lists leave this live out. The popup has a button to Filters.
 
 **A small filter mark appeared in the chat bar.** Your source language allowlist left 3 of the last 10 lines untranslated.
@@ -235,7 +245,7 @@ npm run icons            # the PNG icons, from the SVG
 
 Stack: Manifest V3, Vite 8, TypeScript 7, Preact 11, Tailwind 4, built on Node 26.
 
-Beyond the unit tests, 45 offline gates load the built extension into a real browser, drive it and assert what it does, with
+Beyond the unit tests, 47 offline gates load the built extension into a real browser, drive it and assert what it does, with
 a YouTube page and the translation engine both answered locally (`test/e2e/youtube-dom.mjs`, cut from the recon). They need
 Playwright, which is deliberately not a dependency: point `UX_KIT` at a folder whose `node_modules` holds it, or run
 `npm i -D playwright`.
@@ -251,7 +261,7 @@ pop-out chat: it adds made-up rows the extension reads like real ones.
 
 ### Files shared with the sister extensions
 
-The 346 files listed in [sister.txt](sister.txt) are meant to be the same byte for byte in Twitch Chat Translator: engines, cache,
+The 355 files listed in [sister.txt](sister.txt) are meant to be the same byte for byte in Twitch Chat Translator: engines, cache,
 language detection, settings, popup, options. Never edit one here: fix it there, then copy it. The check compares the two
 (also on every pull request, `.github/workflows/sister.yml`). Fixes brought from Kick Chat Translator on 2026-12-29 came without its new features, so
 some listed files differ from Twitch's until both hold the same code, and the check is red until then:

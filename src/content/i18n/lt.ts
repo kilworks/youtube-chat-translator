@@ -17,6 +17,7 @@ export const lt: Record<string, string> = {
   barResume: 'Tęsti šiame kanale',
   barResumeAll: 'Įjungti visuose kanaluose (kiti sustabdyti lieka sustabdyti)',
   barPausedFull: 'Nesustabdyta: jau sustabdytų kanalų yra $N$',
+  barOwnLang: 'Pokalbis tavo kalba',
   barThrottled: 'Užklausos apribotos, kai kurios žinutės praleistos',
   barVia: '$BASE$ · per $PROVIDER$',
   chipAuto: 'Kanalo kalba',

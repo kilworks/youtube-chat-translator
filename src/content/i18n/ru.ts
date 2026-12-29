@@ -17,6 +17,7 @@ export const ru: Record<string, string> = {
   barResume: 'Возобновить на этом канале',
   barResumeAll: 'Включить на всех каналах (другие приостановленные останутся приостановленными)',
   barPausedFull: 'Нельзя приостановить: каналов на паузе уже $N$',
+  barOwnLang: 'Чат на вашем языке',
   barThrottled: 'Достигнут лимит запросов, часть сообщений пропущена',
   barVia: '$BASE$ · через $PROVIDER$',
   chipAuto: 'Язык канала',

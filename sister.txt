@@ -19,6 +19,7 @@
 .prettierrc
 docs/HANDOFF-lang-matrix.md
 docs/STREAM-LEXICON.md
+docs/chat-abbreviations.md
 eslint.config.js
 postcss.config.js
 public/lid/st3all-lin.bin
@@ -51,6 +52,10 @@ src/background/translator/mymemory.ts
 src/background/translator/types.ts
 src/content/abbreviations.test.ts
 src/content/abbreviations.ts
+src/content/asianSlang.test.ts
+src/content/asianSlang.ts
+src/content/barNews.test.ts
+src/content/barNews.ts
 src/content/bidi.test.ts
 src/content/bidi.ts
 src/content/botCommand.test.ts
@@ -60,6 +65,8 @@ src/content/chatSlang.ts
 src/content/composeHint.test.ts
 src/content/emojiFlood.test.ts
 src/content/engineMode.combos.test.ts
+src/content/englishInContext.test.ts
+src/content/englishInContext.ts
 src/content/filters.test.ts
 src/content/filters.ts
 src/content/hanJaForms.test.ts
@@ -286,6 +293,7 @@ test/e2e/da-surfaces.mjs
 test/e2e/emoji-flood.mjs
 test/e2e/emote-survival.mjs
 test/e2e/feuille.mjs
+test/e2e/first-day.mjs
 test/e2e/flag-render.mjs
 test/e2e/flag-surfaces.mjs
 test/e2e/flags-preview.mjs

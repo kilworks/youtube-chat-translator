@@ -197,10 +197,9 @@ export function App() {
             T
           </div>
           {/* The version line moved to the footer: "ready" told nothing, and
-              the row cost 16px in a popup measured to the pixel. 16px, a step
-              above the 14px of the selects; its 24px line is the logo's height,
-              so the header row does not grow. */}
-          <h1 class="text-base font-semibold text-kick-text">Chat Translator for YouTube</h1>
+              the row cost 16px in a popup measured to the pixel. 14px: at 16px
+              this name takes two lines, and the popup passes its budget; Tamil still does. */}
+          <h1 class="text-sm leading-4 font-semibold text-kick-text">Chat Translator for YouTube</h1>
           <div class="ms-auto">
             <Toggle
               checked={settings.enabled}
@@ -300,7 +299,11 @@ export function App() {
         )}
 
         <section class="kt-card flex flex-col gap-2">
-          <span class="kt-label">{t('Target language')}</span>
+          <div class="-my-0.5 flex items-center justify-between gap-2">
+            <span class="kt-label">{t('Target language')}</span>
+            {/* On the heading's line, and no taller than it: the 600px budget has no more room in Russian. */}
+            <Toggle checked={settings.translateSlang} onChange={(v) => void patch('translateSlang', v)} label={t('Translate slang')} />
+          </div>
           <select
             aria-label={t('Target language')}
             class="kt-select"

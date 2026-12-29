@@ -17,6 +17,7 @@ export const ms: Record<string, string> = {
   barResume: 'Sambung semula di saluran ini',
   barResumeAll: 'Hidupkan di semua saluran (yang lain yang dijeda kekal dijeda)',
   barPausedFull: 'Tidak dijeda: $N$ saluran sudah dijeda',
+  barOwnLang: 'Sembang dalam bahasa anda',
   barThrottled: 'Kadar dihadkan, sebahagian mesej dilangkau',
   barVia: '$BASE$ · melalui $PROVIDER$',
   chipAuto: 'Bahasa saluran',

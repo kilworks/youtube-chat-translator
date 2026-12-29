@@ -312,4 +312,6 @@ export const zh: Record<string, string> = {
   "Report a bug": "报告问题",
   "Correct the interface text": "修正界面文字",
   "The browser refused the copy. Select the text and copy it yourself.": "浏览器拒绝了复制。请选中文字自行复制。",
+  "Translate slang": "翻译俚语",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "俚语和缩写会先改写成通俗的说法：“tysm for the sub”会读作“非常感谢你的订阅”。关闭后，消息按原文翻译。",
 };

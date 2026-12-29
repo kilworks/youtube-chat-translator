@@ -17,6 +17,7 @@ export const sk: Record<string, string> = {
   barResume: 'Pokračovať na tomto kanáli',
   barResumeAll: 'Zapnúť na všetkých kanáloch (ostatné pozastavené zostanú pozastavené)',
   barPausedFull: 'Nepozastavené: pozastavených je už $N$ kanálov',
+  barOwnLang: 'Chat je v tvojom jazyku',
   barThrottled: 'Dosiahnutý limit požiadaviek, niektoré správy boli preskočené',
   barVia: '$BASE$ · cez $PROVIDER$',
   chipAuto: 'Jazyk kanála',

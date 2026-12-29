@@ -17,6 +17,7 @@ export const ja: Record<string, string> = {
   barResume: 'このチャンネルで再開',
   barResumeAll: 'すべてのチャンネルでオンにする（一時停止中の他のチャンネルはそのまま）',
   barPausedFull: '一時停止できません：すでに$N$チャンネルを一時停止中です',
+  barOwnLang: 'チャットはお使いの言語です',
   barThrottled: 'レート制限のため、一部のメッセージをスキップしました',
   barVia: '$BASE$ · $PROVIDER$ 経由',
   chipAuto: 'チャンネルの言語',

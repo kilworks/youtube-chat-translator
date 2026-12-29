@@ -312,4 +312,6 @@ export const yue: Record<string, string> = {
   "Report a bug": "回報問題",
   "Correct the interface text": "改正介面文字",
   "The browser refused the copy. Select the text and copy it yourself.": "瀏覽器唔畀複製。請揀選文字自己複製。",
+  "Translate slang": "翻譯潮語",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "潮語同縮寫會先寫成易明嘅字：「tysm for the sub」會讀成「好多謝你訂閱」。熄咗嘅話，訊息會照原文翻譯。",
 };

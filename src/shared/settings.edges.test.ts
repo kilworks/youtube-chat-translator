@@ -35,7 +35,7 @@ it('a new install reads these', () => {
     enabled: true, startMode: 'auto', targetLang: 'auto', displayStyle: 'below', showOriginal: true, showSourceBadge: true,
     showProviderBadge: false, showFloatingBar: true, keepDeleted: false, translatedFontScale: 1, translatedLineHeight: 1.35,
     rememberChannelLang: false, engineMode: 'cloud-first', localEnabled: true, providerOrder: ['google', 'mymemory'],
-    deeplSmartRouting: true, minTextLength: 2, ignoreEnglish: true, ignoreBots: true, hideBlockedUsers: false,
+    deeplSmartRouting: true, minTextLength: 2, ignoreEnglish: true, translateSlang: true, ignoreBots: true, hideBlockedUsers: false,
     cacheMaxEntries: 15_000, cacheTtlHours: 72, concurrency: 4, perChannelBudgetPerMin: 200, pauseWhenHidden: true,
     debug: false, usageStats: false, composeEnabled: true, showComposerChip: true,
   });

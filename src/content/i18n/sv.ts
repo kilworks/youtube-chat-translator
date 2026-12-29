@@ -17,6 +17,7 @@ export const sv: Record<string, string> = {
   barResume: 'Återuppta på den här kanalen',
   barResumeAll: 'Slå på för alla kanaler (andra pausade förblir pausade)',
   barPausedFull: 'Inte pausad: $N$ kanaler är redan pausade',
+  barOwnLang: 'Chatten är på ditt språk',
   barThrottled: 'Hastighetsbegränsad, vissa meddelanden hoppades över',
   barVia: '$BASE$ · via $PROVIDER$',
   chipAuto: 'Kanalens språk',

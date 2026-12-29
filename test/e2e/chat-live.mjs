@@ -204,7 +204,9 @@ for (const [use, overflow] of [['pointer', 'visible'], ['keyboard', 'hidden']]) 
     await page.addStyleTag({
       content: `.chat{block-size:auto;width:400px}
         yt-live-chat-text-message-renderer{position:relative;overflow:${overflow};contain:content;padding:4px 24px}
-        #menu{display:block;position:absolute;inset:0 0 0 auto;width:32px}`,
+        #menu{display:block;position:absolute;inset:0 0 0 auto;width:32px}
+        /* As under the pointer: unseen, the buttons take no click. */
+        .kt-translation :is(.kt-retry,.kt-report){pointer-events:auto!important}`,
     });
     const found = await page.evaluate(
       ({ lines, html, styles, showOriginal }) => {
@@ -244,7 +246,7 @@ for (const [use, overflow] of [['pointer', 'visible'], ['keyboard', 'hidden']]) 
             covered: rows.map((r) => {
               const arrow = r.querySelector('.kt-retry').getBoundingClientRect();
               const words = [...r.querySelector('.kt-retry').previousElementSibling.getClientRects()].at(-1);
-              return words.bottom > arrow.top + 8 ? Math.max(0, Math.round(words.right - arrow.left)) : 0;
+              return words.bottom > arrow.top + 8 && words.top < arrow.bottom - 8 ? Math.max(0, Math.round(words.right - arrow.left)) : 0;
             }),
           };
         });

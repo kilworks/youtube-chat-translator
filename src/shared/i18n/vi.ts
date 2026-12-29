@@ -286,4 +286,6 @@ export const vi: Record<string, string> = {
   "Report a bug": "Báo lỗi",
   "Correct the interface text": "Sửa chữ trong giao diện",
   "The browser refused the copy. Select the text and copy it yourself.": "Trình duyệt không cho sao chép. Hãy chọn đoạn văn bản và tự sao chép.",
+  "Translate slang": "Dịch tiếng lóng",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Tiếng lóng và từ viết tắt được viết lại bằng từ dễ hiểu trước: \"tysm for the sub\" được đọc là \"cảm ơn rất nhiều vì đã đăng ký\". Khi tắt, tin nhắn được dịch đúng như đã gõ.",
 };

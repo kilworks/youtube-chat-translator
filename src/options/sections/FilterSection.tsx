@@ -72,6 +72,12 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
       <section class="kt-card space-y-3">
         <h2 class="kt-section">{t('General')}</h2>
         <ToggleRow
+          checked={settings.translateSlang}
+          onChange={(v) => onPatch({ translateSlang: v })}
+          label={t('Translate slang')}
+          hint={t('Slang and abbreviations are put in plain words first: "tysm for the sub" is read as "thank you so much for the subscription". Off, messages are translated as typed.')}
+        />
+        <ToggleRow
           checked={settings.ignoreEnglish}
           onChange={(v) => onPatch({ ignoreEnglish: v })}
           label={t('Skip messages already in target language')}

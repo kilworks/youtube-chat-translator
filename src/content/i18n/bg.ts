@@ -17,6 +17,7 @@ export const bg: Record<string, string> = {
   barResume: 'Продължаване в този канал',
   barResumeAll: 'Включване във всички канали (другите паузирани остават на пауза)',
   barPausedFull: 'Не може на пауза: вече има $N$ канала на пауза',
+  barOwnLang: 'Чатът е на вашия език',
   barThrottled: 'Достигнат е лимитът на заявките, част от съобщенията са пропуснати',
   barVia: '$BASE$ · чрез $PROVIDER$',
   chipAuto: 'Езикът на канала',

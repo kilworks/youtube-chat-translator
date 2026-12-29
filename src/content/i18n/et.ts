@@ -17,6 +17,7 @@ export const et: Record<string, string> = {
   barResume: 'Jätka sellel kanalil',
   barResumeAll: 'Lülita sisse kõigil kanalitel (teised peatatud jäävad peatatuks)',
   barPausedFull: 'Ei peatatud: juba on peatatud $N$ kanalit',
+  barOwnLang: 'Vestlus on sinu keeles',
   barThrottled: 'Päringupiir täis, mõni sõnum jäeti vahele',
   barVia: '$BASE$ · teenus $PROVIDER$',
   chipAuto: 'Kanali keel',

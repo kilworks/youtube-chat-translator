@@ -72,6 +72,10 @@ const GATES = [
   // l'extension n'est pas chargee du tout, et la pousse hors de l'ecran.
   ['extension-load', 'node', ['test/e2e/extension-load.mjs']],
   ['manual-start', 'node', ['test/e2e/manual-start.mjs']],
+  // The slang switch of the real popup and options, and what leaves for the engine in each state.
+  ['slang-switch', 'node', ['test/e2e/slang-switch.mjs']],
+  // The first minutes of a newcomer: no blank line under a translation, and the bar's words whole when no service answers.
+  ['first-day', 'node', ['test/e2e/first-day.mjs']],
   // Le produit fait une seule chose et rien hors ligne ne la verifiait : un
   // message arrive, sa traduction apparait dessous. Meme fenetre hors ecran.
   ['translate-offline', 'node', ['test/e2e/translate-offline.mjs']],

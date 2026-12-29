@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '~/shared/settings';
 import type { Settings } from '~/shared/settings';
 import type { TranslationResult } from '~/shared/types';
+import { sayOnBar } from './barNews';
 import { HANDLED_SELECTOR, applyDisplayStyle, applyShowOriginal, armHoverTranslate, incrementFloatingCount, inject, markSkipped, mountFloatingBar, updateActiveProvider, removeAllArtifacts, showError, showLangBlocked, showLoading, showThrottleIndicator, showToast, unmountFloatingBar, updateFloatingBar } from './injector';
 import { youtubeChat } from './youtubeFixtures';
 // Read from disk: vitest runs with CSS processing off, so `?inline` imports
@@ -435,6 +436,31 @@ describe('injector artifacts', () => {
       } finally {
         history.pushState(null, '', '/');
       }
+    });
+
+    // A first visit where nothing is translated read "Translating" all the same.
+    it('says why nothing is translated: a chat in the reader\'s language, or no service that answers', () => {
+      const host = twoPanels();
+      mountFloatingBar(host, { ...defaultSettings(), enabled: true, targetLang: 'fr' }, barHandlers());
+      const bar = document.querySelectorAll<HTMLElement>('#kt-floating-bar')[1]!;
+      const label = bar.querySelector<HTMLElement>('.kt-float-label')!;
+      try {
+        sayOnBar('own');
+        expect(label.textContent).toBe('Chat in your language');
+        expect(label.title).toBe('Reading chat in FR');
+        sayOnBar('down');
+        expect(label.textContent).toBe('Translation failed');
+        expect(label.title).toContain('Retrying shortly');
+        expect(bar.dataset.news).toBe('down');
+        // Off is the reader's own choice, and comes first.
+        updateFloatingBar({ ...defaultSettings(), enabled: false, targetLang: 'fr' });
+        expect(label.textContent).toBe('Translation off');
+      } finally {
+        sayOnBar(undefined);
+      }
+      updateFloatingBar({ ...defaultSettings(), enabled: true, targetLang: 'fr' });
+      expect(label.textContent).toBe('Translating');
+      expect(bar.dataset.news).toBeUndefined();
     });
 
     // `· 12` alone said nothing, to the eye or to a screen reader.

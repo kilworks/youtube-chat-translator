@@ -286,4 +286,6 @@ export const et: Record<string, string> = {
   "Report a bug": "Teata veast",
   "Correct the interface text": "Paranda liidese tekste",
   "The browser refused the copy. Select the text and copy it yourself.": "Brauser keeldus kopeerimast. Vali tekst ja kopeeri see ise.",
+  "Translate slang": "Tõlgi släng",
+  "Slang and abbreviations are put in plain words first: \"tysm for the sub\" is read as \"thank you so much for the subscription\". Off, messages are translated as typed.": "Släng ja lühendid kirjutatakse kõigepealt lihtsate sõnadega: „tysm for the sub“ loetakse kui „suur aitäh tellimuse eest“. Kui see on väljas, tõlgitakse sõnumid nii, nagu need kirjutati.",
 };

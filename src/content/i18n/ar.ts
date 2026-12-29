@@ -17,6 +17,7 @@ export const ar: Record<string, string> = {
   barResume: 'استئناف في هذه القناة',
   barResumeAll: 'تشغيل في كل القنوات (القنوات الأخرى المتوقفة مؤقتًا تبقى كذلك)',
   barPausedFull: 'لم يتم الإيقاف المؤقت: عدد القنوات المتوقفة مؤقتًا بالفعل $N$',
+  barOwnLang: 'الدردشة بلغتك',
   barThrottled: 'بلغ حد الطلبات، وتُخطيت بعض الرسائل',
   barVia: '$BASE$ · عبر $PROVIDER$',
   chipAuto: 'لغة القناة',
