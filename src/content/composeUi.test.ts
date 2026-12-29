@@ -493,6 +493,17 @@ describe('a write that is slow to land', () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
+  it('copies nothing once abandoned, whatever is typed in the same box afterwards', async () => {
+    insertIntoComposer(el, 'hello', 'insert');
+    abandonWrite();
+    el.append(' y mas');
+    await vi.advanceTimersByTimeAsync(500);
+    land();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(el.textContent).toBe('bonjour y mas');
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
   it('goes the other way when the browser refuses the insert', async () => {
     el.addEventListener('beforeinput', (e) => (el.textContent = (e as InputEvent).data));
     insertIntoComposer(el, 'hello', 'insert');
