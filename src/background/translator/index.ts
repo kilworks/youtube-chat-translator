@@ -9,7 +9,7 @@ import { isTransliteration } from '~/shared/transliterationGuard';
 import { maskLinks, unmaskLinks, wordsAlone } from '~/shared/links';
 import { CLOUD_ANSWER_DEADLINE_MS, PROVIDER_BATCH_DEADLINE_MS, PROVIDER_ITEM_DEADLINE_MS } from '~/shared/constants';
 import { ConcurrencyQueue } from '../queue';
-import { googleProvider } from './google';
+import { BlankAnswer, googleProvider } from './google';
 import { deeplProvider } from './deepl';
 import { myMemoryProvider } from './mymemory';
 import { lingvaProvider } from './lingva';
@@ -248,8 +248,9 @@ async function translateMasked(
   const first = routeForBudget(settings.providerOrder, reqs[0]?.targetLang, settings.deeplSmartRouting).find((id) => isConfiguredAndAllowed(id, ctx));
   let lastError =
     first && !order.includes(first) && health[first].lastCode === 'rate_limit' ? new ProviderError(first, 'rate_limit', health[first].lastError ?? 'resting') : undefined;
+  // A blank from Google is about the line as soon as another engine has nothing to say either: it hides no refusal and is hidden by any reason.
   const failed = (err: ProviderError): void => {
-    if (!lastError || (err.code !== 'unsupported' && err.code !== 'empty')) lastError = err;
+    if (!lastError || lastError instanceof BlankAnswer || (err.code !== 'unsupported' && err.code !== 'empty' && !(err instanceof BlankAnswer))) lastError = err;
   };
 
   // How deep the chain had to go before something answered. `byProvider` in
