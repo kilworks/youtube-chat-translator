@@ -619,7 +619,7 @@ export type LocalChipState =
   | { kind: 'downloading'; pct: number }
   | { kind: 'ready' };
 
-export function mountFloatingBar(container: Element, settings: Settings, h: FloatingBarHandlers, waiting = false): void {
+export function mountFloatingBar(container: Element, settings: Settings, h: FloatingBarHandlers, waiting = false, offAll = false): void {
   const host = container.closest(CHAT_PANEL_SELECTOR) ?? container;
   if (host.querySelector(`#${FLOAT_ID}`)) return;
   // The panel and the outside-click listener of the bar this one replaces live
@@ -811,6 +811,7 @@ export function mountFloatingBar(container: Element, settings: Settings, h: Floa
   bar.appendChild(opts);
 
   bar.dataset.waiting = String(waiting);
+  bar.dataset.offAll = String(offAll);
   setBarEnabled(bar, label, settings.enabled, settings.targetLang, blockedHere(settings));
   usageAnswer = settings.usageStatsAsked ? undefined : h.onUsageAnswer;
   // Never on the page that asked about the stats: one question at a time.
@@ -906,11 +907,14 @@ function setBarEnabled(
   // control. The resolved code still reaches the tooltip, where it costs
   // nothing and answers "what does auto mean here".
   const shown = lang === 'auto' ? resolveBrowserLang() : lang;
+  const offAll = bar.dataset.offAll === 'true';
   label.textContent = enabled
     ? msg('barOn', 'Translating')
-    : bar.dataset.waiting === 'true'
-      ? msg('chipPaused', 'Translation paused') // manual start: the channel waits for the reader's click
-      : msg('barOff', 'Translation off');
+    : offAll
+      ? msg('barOffAll', 'Off everywhere')
+      : bar.dataset.waiting === 'true'
+        ? msg('chipPaused', 'Translation paused') // manual start: the channel waits for the reader's click
+        : msg('barOff', 'Translation off');
   // A channel list that keeps this channel out is said where the reader looks,
   // with the place to change it, instead of "Translating" over a plain chat.
   if (enabled && blocked) {
@@ -923,7 +927,11 @@ function setBarEnabled(
     ? lang === 'auto'
       ? msg('barOnTipAuto', 'Reading chat in $LANG$ (auto)', [shown.toUpperCase()])
       : msg('barOnTip', 'Reading chat in $LANG$', [shown.toUpperCase()])
-    : msg('chipPaused', 'Translation paused');
+    : offAll
+      ? msg('barOffAll', 'Off everywhere')
+      : msg('chipPaused', 'Translation paused');
+  // The title no longer names a provider: updateActiveProvider has to write it again.
+  delete bar.dataset.provider;
   // Scoped to the bar we were handed, never to the document: there are two chat
   // panels on the page and only one of them is the one on screen.
   const picker = bar.querySelector<HTMLSelectElement>('.kt-float-lang');
@@ -933,15 +941,21 @@ function setBarEnabled(
     power.textContent = enabled ? '⏸︎' : '▶︎';
     power.title = enabled
       ? msg('barPause', 'Pause on this channel')
-      : msg('barResume', 'Resume on this channel');
+      : offAll
+        ? msg('barResumeAll', 'Turn on for all channels (paused ones stay paused)')
+        : msg('barResume', 'Resume on this channel');
     power.setAttribute('aria-label', power.title);
   }
 }
 
-export function updateFloatingBar(settings: Settings, waiting = false): void {
+/** `offAll`: the general switch is off, so the button turns every channel on, not this one alone. */
+export function updateFloatingBar(settings: Settings, waiting = false, offAll = false): void {
   const bar = findBar();
   const label = bar?.querySelector<HTMLElement>('.kt-float-label');
-  if (bar) bar.dataset.waiting = String(waiting);
+  if (bar) {
+    bar.dataset.waiting = String(waiting);
+    bar.dataset.offAll = String(offAll);
+  }
   if (bar && label) setBarEnabled(bar, label, settings.enabled, settings.targetLang, blockedHere(settings));
   // The language button carries the code and its flag, so a change made
   // anywhere else (the options page, the chip) has to reach it too.

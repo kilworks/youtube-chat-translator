@@ -380,15 +380,21 @@ function ListField({
   const saved = value.join('\n');
   const [draft, setDraft] = useState(saved);
   const focused = useRef(false);
+  /** Typed here and not saved yet. */
+  const edited = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // A change from elsewhere (another tab, a reset) shows up, but never under
-  // the cursor of someone typing.
+  // the cursor of someone typing. Our own save coming back leaves the text as typed.
   useEffect(() => {
-    if (!focused.current) setDraft(saved);
+    if (focused.current && parse(draft).join('\n') === saved) edited.current = false;
+    else if (!focused.current || !edited.current) setDraft(saved);
   }, [saved]);
+  // Only what was typed here: a text left behind by a change from elsewhere would undo that change.
   const commit = (text: string): void => {
+    if (!edited.current) return;
     const next = parse(text);
     if (next.join('\n') !== saved) onCommit(next);
+    else edited.current = false;
   };
   // No count on an empty list (4 of 6 in a default install), and none on the
   // glossary, whose label is hidden: the count sat alone on its own row there.
@@ -425,13 +431,16 @@ function ListField({
         onInput={(e) => {
           const text = (e.target as HTMLTextAreaElement).value;
           setDraft(text);
+          edited.current = true;
           clearTimeout(timer.current);
           timer.current = setTimeout(() => commit(text), 600);
         }}
         onBlur={(e) => {
           focused.current = false;
           clearTimeout(timer.current);
-          commit((e.target as HTMLTextAreaElement).value);
+          const text = (e.target as HTMLTextAreaElement).value;
+          if (text !== draft) edited.current = true;
+          commit(text);
         }}
       />
       {help && (
