@@ -75,6 +75,11 @@ export class TokenBucket {
     return false;
   }
 
+  /** What was taken was not used after all. */
+  giveBack(): void {
+    this.tokens = Math.min(this.capacity, this.tokens + 1);
+  }
+
   /** Under a quarter left: what is asked now should be grouped as much as it can be. */
   isLow(): boolean {
     this.refill();

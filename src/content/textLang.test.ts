@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setUiLocale } from '~/shared/languages';
 import { defaultSettings } from '~/shared/settings';
-import { mountComposePreview, setComposeTargetLang, unmountComposePreview, updateComposePreview } from './composeUi';
+import { mountComposePreview, relabelCompose, setComposeTargetLang, unmountComposePreview, updateComposePreview } from './composeUi';
 import { inject, mountFloatingBar, showToast, unmountFloatingBar, updateFloatingBar } from './injector';
 import { mountLangChip, unmountLangChip } from './langChip';
 import { KeptLines, relabelKept, translateKept } from './kept';
@@ -76,6 +76,21 @@ describe.each(['ja', 'ko'])('text in %s', (lang) => {
       expect(row.querySelector('.kt-kept-mark')!.getAttribute('lang')).toBe(lang);
       expect(row.querySelector('.kt-kept-text')!.hasAttribute('lang')).toBe(false);
     }
+  });
+
+  it('says the language chosen since the preview was drawn, and names its parts in it', () => {
+    setUiLocale('fr');
+    setChatTable({ composeAutoTip: 'ancien $LANG$', composeInsertTip: 'ancien', composeInsertTipTab: 'ancien' });
+    const box = document.body.appendChild(document.createElement('textarea'));
+    mountComposePreview(box, 'de', { onInsert: noop });
+    updateComposePreview({ kind: 'ready', text: 'x', provider: 'google' });
+    setUiLocale(lang);
+    setChatTable({ composeAutoTip: 'new $LANG$', composeInsertTip: 'new', composeInsertTipTab: 'new' });
+    relabelCompose();
+    expect(document.querySelector('.kt-compose')!.getAttribute('lang')).toBe(lang);
+    expect(document.querySelector<HTMLElement>('.kt-compose-target')!.title).toBe('new Deutsch');
+    expect(document.querySelector<HTMLElement>('.kt-compose-insert')!.title).toBe('new');
+    expect(document.querySelector('.kt-compose-text')!.getAttribute('lang')).toBe('de');
   });
 
   it('says the language chosen since the button of the message box was drawn, in its list', () => {

@@ -15,7 +15,7 @@ export const bn: Record<string, string> = {
   barOptionsTip: 'সেটিংস',
   barPause: 'এই চ্যানেলে বিরতি দিন',
   barResume: 'এই চ্যানেলে আবার চালু করুন',
-  barResumeAll: 'সব চ্যানেলে চালু করুন (বিরতিতে থাকা চ্যানেল বিরতিতেই থাকবে)',
+  barResumeAll: 'সব চ্যানেলে চালু করুন (বিরতিতে থাকা অন্য চ্যানেল বিরতিতেই থাকবে)',
   barPausedFull: 'বিরতি দেওয়া হয়নি: ইতিমধ্যে $N$টি চ্যানেল বিরতিতে আছে',
   barThrottled: 'রেট লিমিটে আটকে, কিছু মেসেজ বাদ পড়েছে',
   barVia: '$BASE$ · $PROVIDER$-এর মাধ্যমে',

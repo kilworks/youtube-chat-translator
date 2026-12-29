@@ -11,6 +11,8 @@ let answer: () => void;
 let asked: number;
 /** How many of the first questions the worker leaves without an answer, as when it is still starting. */
 let deaf: number;
+/** How many times the state of the engines was asked. */
+let engines = 0;
 vi.mock('~/shared/messages', () => ({
   send: vi.fn((m: { type: string; payload?: Partial<Settings> }) => {
     if (m.type === 'settings.get') {
@@ -22,6 +24,7 @@ vi.mock('~/shared/messages', () => ({
       settings = { ...settings, ...m.payload };
       return Promise.resolve({ type: 'settings', payload: settings });
     }
+    if (m.type === 'providers.status') engines++;
     if (deaf > 0 && asked <= deaf) return Promise.reject(new Error('no answer'));
     return Promise.resolve(m.type === 'providers.status' ? { type: 'providers', payload: [] } : { type: 'none' });
   }),
@@ -107,6 +110,33 @@ describe('before the settings are read', () => {
     await wait();
     expect(list()!.value).toBe('one\ntwo');
     expect(said()).not.toContain('unavailable');
+  });
+
+  it('asks again by itself once the worker is back, with no change to tell it', async () => {
+    deaf = 3;
+    await open('#filters');
+    await wait(750);
+    expect(list()).toBeNull();
+    engines = 0;
+    await wait(1_300);
+    answer();
+    await wait();
+    expect(list()!.value).toBe('one\ntwo');
+    // Once with the settings, and once by the page itself a while after it opens, for DeepL.
+    expect(engines).toBe(2);
+  });
+
+  it('leaves the focus to a reader already typing when the settings come late', async () => {
+    deaf = 1;
+    Element.prototype.scrollIntoView = () => undefined;
+    const field = root.parentElement!.appendChild(document.createElement('input'));
+    await open('#filters-langs');
+    field.focus();
+    await wait(300);
+    answer();
+    await wait(60);
+    expect(document.activeElement).toBe(field);
+    field.remove();
   });
 });
 

@@ -41,6 +41,8 @@ describe('endonymFor', () => {
 });
 
 describe('matchesQuery with the own name', () => {
+  it.each(['ㅎ', '하', '한ㄱ', '한국'])('finds Korean while %s is being typed', (typed) => expect(matchesQuery('Korean', 'ko', typed, '한국어')).toBe(true));
+
   it('finds a language by its own name', () => {
     expect(matchesQuery('ドイツ語', 'de', 'deutsch', 'Deutsch')).toBe(true);
   });

@@ -15,7 +15,7 @@ export const no: Record<string, string> = {
   barOptionsTip: 'Innstillinger',
   barPause: 'Sett på pause på denne kanalen',
   barResume: 'Gjenoppta på denne kanalen',
-  barResumeAll: 'Slå på for alle kanaler (de på pause forblir på pause)',
+  barResumeAll: 'Slå på for alle kanaler (andre på pause forblir på pause)',
   barPausedFull: 'Ikke satt på pause: $N$ kanaler er allerede på pause',
   barThrottled: 'Hastighetsbegrenset, noen meldinger ble hoppet over',
   barVia: '$BASE$ · via $PROVIDER$',

@@ -15,7 +15,7 @@ export const ca: Record<string, string> = {
   barOptionsTip: 'Opcions',
   barPause: 'Posa en pausa en aquest canal',
   barResume: 'Reprèn en aquest canal',
-  barResumeAll: 'Activa a tots els canals (els que estan en pausa hi continuen)',
+  barResumeAll: 'Activa a tots els canals (els altres que estan en pausa hi continuen)',
   barPausedFull: "No s'ha posat en pausa: ja hi ha $N$ canals en pausa",
   barThrottled: 'Límit de sol·licituds assolit, s\'ometen alguns missatges',
   barVia: '$BASE$ · via $PROVIDER$',

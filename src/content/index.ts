@@ -23,6 +23,7 @@ import {
   type LocalChipState,
 } from './injector';
 import { ChatObserver, INSTANCE } from './observer';
+import { relabelCompose } from './composeUi';
 import { KeptLines, relabelKept, removeKept } from './kept';
 import { mountMetricsBridge } from './metricsBridge';
 import { ComposeController } from './compose';
@@ -40,7 +41,7 @@ import { channelLanguage } from './youtubeRoom';
 import { FILTER_KEYS, LANG_BLOCKED_ASK, settingsDiffer, START_ASK, START_SET } from './filters';
 import { localEngine } from './localEngine';
 import { currentChannel, isChatDocument, isReplayPage, logPlatform, refresh7TV, ROW_SELECTOR } from './platform';
-import { resolveBrowserLang, withFavorite } from '~/shared/languages';
+import { resolveBrowserLang, uiLocale, withFavorite } from '~/shared/languages';
 import { memoriserLangueChaine, vueDeChaine, type ChannelPause } from '~/shared/channelLang';
 import { readStarted, setStarted } from '~/shared/startedChannels';
 import { EXT_NAME, PAUSED_CHANNELS_MAX, ROUTE_POLL_MS } from '~/shared/constants';
@@ -51,7 +52,8 @@ import { send } from '~/shared/messages';
 async function loadChatTable(locale: string): Promise<void> {
   if (locale === 'en') return;
   const r = await send({ type: 'i18n.chat', locale }).catch(() => undefined);
-  if (r?.type === 'i18n.chat') setChatTable(r.payload);
+  // Another language chosen meanwhile: these words are no longer the ones to show.
+  if (r?.type === 'i18n.chat' && locale === uiLocale()) setChatTable(r.payload);
 }
 
 const log = rootLogger.child('content');
@@ -716,6 +718,7 @@ async function main(): Promise<void> {
       paintBar();
       refreshChip();
       relabelKept(document);
+      relabelCompose();
     });
 
     // Ordered after updateSettings on purpose: the rows are re-run through the

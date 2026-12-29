@@ -15,7 +15,7 @@ export const es: Record<string, string> = {
   barOptionsTip: 'Opciones',
   barPause: 'Pausar en este canal',
   barResume: 'Reanudar en este canal',
-  barResumeAll: 'Activar en todos los canales (los pausados siguen en pausa)',
+  barResumeAll: 'Activar en todos los canales (los demás pausados siguen en pausa)',
   barPausedFull: 'No se ha pausado: ya hay $N$ canales en pausa',
   barThrottled: 'Límite de solicitudes alcanzado, se omiten algunos mensajes',
   barVia: '$BASE$ · vía $PROVIDER$',

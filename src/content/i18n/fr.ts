@@ -15,7 +15,7 @@ export const fr: Record<string, string> = {
   barOptionsTip: 'Options',
   barPause: 'Mettre en pause sur cette chaîne',
   barResume: 'Reprendre sur cette chaîne',
-  barResumeAll: 'Activer sur toutes les chaînes (celles en pause le restent)',
+  barResumeAll: 'Activer sur toutes les chaînes (les autres en pause le restent)',
   barPausedFull: 'Pas mise en pause : $N$ chaînes le sont déjà',
   barThrottled: 'Limite de débit atteinte, certains messages sont ignorés',
   barVia: '$BASE$ · via $PROVIDER$',

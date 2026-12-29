@@ -15,7 +15,7 @@ export const yue: Record<string, string> = {
   barOptionsTip: '選項',
   barPause: '喺呢個頻道暫停',
   barResume: '喺呢個頻道繼續',
-  barResumeAll: '喺所有頻道開啟（已暫停嘅頻道會保持暫停）',
+  barResumeAll: '喺所有頻道開啟（其他已暫停嘅頻道會保持暫停）',
   barPausedFull: '未能暫停：已經有 $N$ 個頻道暫停咗',
   barThrottled: '已觸發頻率限制，部分訊息被略過',
   barVia: '$BASE$ · 由 $PROVIDER$ 翻譯',

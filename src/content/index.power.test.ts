@@ -135,7 +135,7 @@ describe('the bar says what the button will do, and what really happened', () =>
     const power = bar.querySelector<HTMLElement>('.kt-float-power')!;
     return { label: bar.querySelector('.kt-float-label')!.textContent, tip: power.title, name: power.getAttribute('aria-label') };
   };
-  const everywhere = 'Turn on for all channels (paused ones stay paused)';
+  const everywhere = 'Turn on for all channels (other paused ones stay paused)';
 
   it.each(['auto', 'manual'] as const)('off for every channel, %s start: it says it turns all of them on', async (startMode) => {
     settings = { ...defaultSettings(), startMode, enabled: false, pausedChannels: ['paused_one'] };
@@ -143,6 +143,14 @@ describe('the bar says what the button will do, and what really happened', () =>
     expect(words(bar)).toEqual({ label: 'Off everywhere', tip: everywhere, name: everywhere });
     await press(bar, 1);
     expect(words(bar)).toMatchObject({ label: 'Translating', tip: 'Pause on this channel' });
+    expect(settings).toMatchObject({ enabled: true, pausedChannels: ['paused_one'] });
+  });
+
+  it('off for every channel and this one paused: it says the others stay paused, and turns this one on', async () => {
+    settings = { ...defaultSettings(), enabled: false, pausedChannels: ['kt_powr9206', 'paused_one'] };
+    const bar = await open('kt_powr9206');
+    expect(words(bar).tip).toBe(everywhere);
+    await press(bar, 1);
     expect(settings).toMatchObject({ enabled: true, pausedChannels: ['paused_one'] });
   });
 

@@ -404,6 +404,14 @@ function setTargetBadge(el: HTMLElement, lang: string): void {
   ]);
 }
 
+/** The preview was drawn in another interface language: name its parts again, in the one of now. */
+export function relabelCompose(): void {
+  if (!ui) return;
+  ui.panel.lang = chatLang();
+  setTargetBadge(ui.targetEl, writingIn);
+  setComposeInsertKey(toucheInsertion);
+}
+
 export function isComposePreviewMounted(): boolean {
   return ui !== undefined && document.getElementById(COMPOSE_ID) !== null;
 }

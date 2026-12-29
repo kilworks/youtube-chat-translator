@@ -15,7 +15,7 @@ export const pt_pt: Record<string, string> = {
   barOptionsTip: 'Opções',
   barPause: 'Pausar neste canal',
   barResume: 'Retomar neste canal',
-  barResumeAll: 'Ativar em todos os canais (os que estão em pausa continuam em pausa)',
+  barResumeAll: 'Ativar em todos os canais (os outros que estão em pausa continuam em pausa)',
   barPausedFull: 'Não foi colocado em pausa: já há $N$ canais em pausa',
   barThrottled: 'Limite de utilização atingido, algumas mensagens foram ignoradas',
   barVia: '$BASE$ · via $PROVIDER$',

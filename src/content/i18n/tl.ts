@@ -15,7 +15,7 @@ export const tl: Record<string, string> = {
   barOptionsTip: 'Mga setting',
   barPause: 'I-pause sa channel na ito',
   barResume: 'Ituloy sa channel na ito',
-  barResumeAll: 'I-on sa lahat ng channel (mananatiling naka-pause ang mga naka-pause)',
+  barResumeAll: 'I-on sa lahat ng channel (mananatiling naka-pause ang iba pang naka-pause)',
   barPausedFull: 'Hindi na-pause: $N$ channel na ang naka-pause',
   barThrottled: 'Naabot ang rate limit, may mga nilaktawang mensahe',
   barVia: '$BASE$ · gamit ang $PROVIDER$',

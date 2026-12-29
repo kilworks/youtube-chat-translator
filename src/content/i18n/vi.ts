@@ -15,7 +15,7 @@ export const vi: Record<string, string> = {
   barOptionsTip: 'Cài đặt',
   barPause: 'Tạm dừng ở kênh này',
   barResume: 'Tiếp tục ở kênh này',
-  barResumeAll: 'Bật trên mọi kênh (kênh đang tạm dừng vẫn tạm dừng)',
+  barResumeAll: 'Bật trên mọi kênh (kênh khác đang tạm dừng vẫn tạm dừng)',
   barPausedFull: 'Chưa tạm dừng: đã có $N$ kênh đang tạm dừng',
   barThrottled: 'Bị giới hạn tốc độ, một số tin nhắn đã bị bỏ qua',
   barVia: '$BASE$ · qua $PROVIDER$',
