@@ -211,9 +211,10 @@ export function App() {
           </div>
         </header>
 
+        {/* This card and the two below: the button goes under the text only when the longest word leaves it no room (Tamil). */}
         {heldHere && (
-          <section class="kt-card flex items-center justify-between gap-2" role="status">
-            <span class="text-xs text-kick-text">{pausedHere ? t('Paused on this channel') : t('Not started on this channel')}</span>
+          <section class="kt-card flex flex-wrap items-center justify-between gap-2" role="status">
+            <span class="grow basis-[min-content] text-xs text-kick-text">{pausedHere ? t('Paused on this channel') : t('Not started on this channel')}</span>
             <button class="kt-btn" onClick={() => void resumeHere()}>
               {pausedHere ? t('Resume') : t('Start')}
             </button>
@@ -221,8 +222,8 @@ export function App() {
         )}
 
         {blockedHere && (
-          <section class="kt-card flex items-center justify-between gap-2" role="status">
-            <span class="text-xs text-kick-text">
+          <section class="kt-card flex flex-wrap items-center justify-between gap-2" role="status">
+            <span class="grow basis-[min-content] text-xs text-kick-text">
               {blockedHere === 'channel_blacklisted'
                 ? t('Not translated: this channel is on your blocked list.')
                 : t('Not translated: this channel is not on your allowed list.')}
@@ -270,8 +271,8 @@ export function App() {
         )}
 
         {firstRun && (
-          <section class="kt-card flex items-center justify-between gap-2">
-            <span class="text-xs text-kick-text">{t('Open a YouTube live: its chat is translated as it arrives.')}</span>
+          <section class="kt-card flex flex-wrap items-center justify-between gap-2">
+            <span class="grow basis-[min-content] text-xs text-kick-text">{t('Open a YouTube live: its chat is translated as it arrives.')}</span>
             <button class="kt-btn shrink-0" onClick={() => void chrome.tabs.create({ url: 'https://www.youtube.com/' })}>
               {t('Open YouTube')}
             </button>
