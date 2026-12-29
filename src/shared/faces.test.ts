@@ -93,6 +93,7 @@ it.each([
   'rated (★★★) by me', 'rated (★★★☆☆) by me', 'rated (★★☆) by me', 'solid phone (+++) overall', 'i write C(++) all day',
   'give or take (+/-) ten', 'the price ($/€) today', 'rated (★★★★☆) by me',
   "I'm(***)m done", '10m(++)m wide', 'C:\\($$$) path', 'path\\(**) here', 'カジノ(***)っていい', '高い($$$)って',
+  '高級($$$)ノート', 'pay o($$$)/ month', 'only o(***)m today', 'ΟΔΟΣ($$$) σήμερα', '高い($$$)ノシャツ', '高い($$$)ノ高級', '(***)ノhi', '高い($$$)ノに', '高い($$)ノに', 'カジノ(***)ノほう',
 ])('sends "%s" whole', (line) => {
   expect(withoutFaces(line)).toBe(line);
   expect(trimForEngine(line)).toBe(line);
@@ -107,14 +108,18 @@ it('takes no legal mark for a face', () => expect(withoutFaces('their name (™ 
 // Two different signs, or an arm: on a side, or a letter on both.
 it.each([
   '(*_*)', '(*^^*)', '(+_+)', '($_$)', '(*+*)', '($-$)', '(*-*)', '(* *)', '(++)ノ', '(**)ﾉ', '(★_★)', '(★ω★)', '(®_®)', '(®ω®)', '(*/ω＼*)', '(//∇//)', '(+-+)',
-  'm(**)m', 'm(++)m', '＼(**)／', '＼(★★)／', '\\(**)/', '\\(^o^)', 'ヽ(**)ノ', 'ヽ(**)', 'o(**)o',
+  'm(**)m', 'm(++)m', '＼(**)／', '＼(★★)／', '\\(**)/', '\\(^o^)', 'ヽ(**)ノ', 'ヽ(**)', '٩(**)و', '(**)ヽ', 'o(**)o',
 ])('still takes "%s" for a face', (face) => {
   expect(withoutFaces(`nice one ${face}`).trim()).toBe('nice one');
   expect(withoutFaces(`${face} thanks`).trim()).toBe('thanks');
 });
 
 // The bow has an arm on each side: the second one stayed as a word when words followed.
-it.each([['m(_ _)m よろしく', 'よろしく'], ['m(_ _)m thanks', 'thanks'], ['m(__)mよろしく', 'よろしく'], ['ごめんm(_ _)m', 'ごめん'], ['ごめんm(_ _)m よろしく', 'ごめん よろしく'], ['すみませんm(__)mよろしく', 'すみません よろしく'],
+it.each([['m(_ _)m よろしく', 'よろしく'], ['m(_ _)m thanks', 'thanks'], ['m(__)mよろしく', 'よろしく'], ['ごめんm(_ _)m', 'ごめん'], ['8888m(_ _)m よろしく', '8888 よろしく'], ['8888m(_ _)m', '8888'], ['ごめんm(_ _)m よろしく', 'ごめん よろしく'], ['すみませんm(__)mよろしく', 'すみません よろしく'],
   ['감사합니다m(_ _)m 네', '감사합니다 네'], ['спасибоm(_ _)m друг', 'спасибо друг'], ['(^_^) my friend', 'my friend'], ['(^_^)my friend', 'my friend']])('takes both arms of the bow in "%s"', (line, words) => {
   expect(withoutFaces(line).trim()).toBe(words);
+});
+
+it.each([['バイバイ(**)ノシ', 'バイバイ ノシ'], ["I'm(^_^) here", "I'm here"], ['\\(^o^)o que foi isso', 'o que foi isso'], ['m(^o^)o que foi isso', 'o que foi isso'], ['(**)ノありがとう', 'ノありがとう'], ['I am 10m(^_^) tall', 'I am 10m tall'], ['100m(^o^)', '100m'], ['10m(^_^)maybe', '10m maybe'], ['(**)ノシまた', 'ノシまた'], ['o(^o^)m thanks', 'thanks']])('takes the face of "%s" and not the word beside it', (line, words) => {
+  expect(withoutFaces(line)).toBe(words);
 });

@@ -237,18 +237,19 @@ const IN_FACE = String.raw`(?:(?!\p{Emoji_Presentation}|[()（）])[\p{P}\p{S}\p
  * a slash, (+/-), and legal marks. Any other pair is a face, (*_*), and so is one with an arm: on a side, or m(**)m on both.
  */
 const COUNTED = String.raw`[\p{Sc}*＊+＋#＃%％★☆]`;
-const ONE_SIGN = String.raw`(?!~?(?:(?<sign>${COUNTED})\k<sign>+(?:[-/~]\k<sign>{2,})?|[★☆]{2,}|(?<spaced>${COUNTED})(?: \k<spaced>){2,}|(?:${COUNTED}|-)/(?:${COUNTED}|-)|[™®©](?: ?[™®©])+)\+?[!?.]*[)）](?![ノﾉヽヾっつ](?![\p{L}\p{M}])))`;
+const ONE_SIGN = String.raw`(?!~?(?:(?<sign>${COUNTED})\k<sign>+(?:[-/~]\k<sign>{2,})?|[★☆]{2,}|(?<spaced>${COUNTED})(?: \k<spaced>){2,}|(?:${COUNTED}|-)/(?:${COUNTED}|-)|[™®©](?: ?[™®©])+)\+?[!?.]*[)）](?![ノﾉヽヾ][シｼ]?(?:(?![\p{L}\p{M}])|(?<=[(（]\P{Sc}{2}[)）].{1,2})(?=\p{Script=Hiragana}))|[っつ](?![\p{L}\p{M}])))`;
 /** An arm on the left, whatever the brackets hold. */
-const SIDE_ARM = String.raw`(?:[ヽヾΣ٩ᕙ＼]|(?<![\p{L}\p{M}])[ノﾉづっつง])`;
-/** One that could be the end of a word, I'm(***), or a path: it makes a face of one sign only with the second arm. */
-const WEAK_ARM = String.raw`(?:\\|(?<![\p{Script=Latin}\p{N}'’])m|(?<![\p{L}\p{M}])[oOლ])`;
-const BOTH_ARMS = String.raw`${WEAK_ARM}(?=[(（][^()（）]{2,14}[)）][moOლ/／](?![\p{Script=Latin}\p{N}]))`;
+const SIDE_ARM = String.raw`(?:[ヽヾ٩ᕙ＼]|(?<!\p{Script=Greek})Σ|(?<![\p{L}\p{M}])[ノﾉづっつง])`;
+/** One that could be the end of a word, I'm(***), a unit, 10m(^_^), or a path: it makes a face of one sign only with its pair. */
+const WEAK_ARM = String.raw`(?:\\|(?<![\p{Script=Latin}\p{N}'’])m|(?<=\p{N})m(?=[(（][^()（）]{2,14}[)）]m(?![\p{Script=Latin}\p{N}]))|(?<![\p{L}\p{M}])[oOლ])`;
+const pair = (left: string, right: string): string => String.raw`${left}(?=[(（][^()（）]{2,14}[)）]${right}(?![\p{Script=Latin}\p{N}]))`;
+const BOTH_ARMS = [pair(String.raw`(?<![\p{Script=Latin}\p{N}'’])m`, 'm'), pair(String.raw`(?<![\p{L}\p{M}])[oO]`, '[oO]'), pair(String.raw`(?<![\p{L}\p{M}])ლ`, 'ლ'), pair(String.raw`\\`, '[/／]')].join('|');
 /** A word or a name in the brackets, which never goes: (+ mom), (@Tom), (Tom & Tom), (ノー♪). */
 const WORD_IN_BRACKETS = String.raw`(?!(?:(?!⊂[ヽﾉノ])[^()（）]){0,14}?(?:[A-Za-zÀ-ɏ]{2}|[A-Za-zÀ-ɏ] +[^)）\s]|[@#&+] *\p{L}|[ノっつづロツー]{2}))`;
 /** One letter touching the brackets is an arm: not the end of the word before, nor the start of the next. */
 const FACE = new RegExp(
   [
-    String.raw`(?:(?:${SIDE_ARM}|${BOTH_ARMS})[(（]|${WEAK_ARM}?[(（]${ONE_SIGN})(?:${WORD_IN_BRACKETS}(?=[^()（）]{0,14}?${FACE_SIGN})${IN_FACE}{2,14}|T[oO]T|[ヽノ╯]?ಠ\S{1,3}ಠ)(?:[)）]|(?<=⊂[ヽﾉノ]))(?:[*~～☆♡♪]{0,3}(?:[ヽヾ／/]|(?:[ノﾉづっつوᕗงσლ]|[oOm](?=\s*(?:$|[^\p{L}\p{N}\s]))|(?<=${WEAK_ARM}[(（][^()（）]{2,14}[)）])[moO])(?:(?![\p{L}\p{M}])|(?=\p{Script=Hangul})|(?<=m)(?=[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}])))[☆♡♪✧]?)?`,
+    String.raw`(?:(?:${SIDE_ARM}|${BOTH_ARMS})[(（]|${WEAK_ARM}?[(（]${ONE_SIGN})(?:${WORD_IN_BRACKETS}(?=[^()（）]{0,14}?${FACE_SIGN})${IN_FACE}{2,14}|T[oO]T|[ヽノ╯]?ಠ\S{1,3}ಠ)(?:[)）]|(?<=⊂[ヽﾉノ]))(?:[*~～☆♡♪]{0,3}(?:[ヽヾ／/]|(?:[ノﾉづっつوᕗงσლ]|[oOm](?=\s*(?:$|[^\p{L}\p{N}\s]))|(?<=${WEAK_ARM}[(（][^()（）]{2,14}[)）])m|(?<=(?<![\p{L}\p{M}])[oO][(（][^()（）]{2,14}[)）])[oO])(?:(?![\p{L}\p{M}])|(?=\p{Script=Hangul})|(?<=m)(?=[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}])))[☆♡♪✧]?)?`,
     String.raw`ʕ[^ʕʔ]{1,10}ʔ[っつﾉノ]?`,
     String.raw`¯\\?_*[(（][ツシ][)）]_*/?¯`,
   ].join('|'),
