@@ -36,7 +36,7 @@ export const zh: Record<string, string> = {
   dropLangNotAllowed: '它的语言不在你的白名单中',
   dropUserBlocked: '此用户在你的黑名单中',
   errTranslateFailed: '翻译失败',
-  flagFrom: '来自 $LANG$',
+  flagFrom: '译自 $LANG$',
   langAll: '所有语言',
   langFavorites: '收藏',
   localDownload: '本地（$SIZE$）',

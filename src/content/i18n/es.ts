@@ -28,7 +28,7 @@ export const es: Record<string, string> = {
   chipPinnedTip: 'Escribes en $LANG$. Haz clic para elegir otro.',
   chipSearch: 'Filtrar idiomas',
   composeAutoTip: 'Auto · escribes en $LANG$',
-  composeInsertTip: 'Insertar · Ctrl/Cmd+Intro · Esc para cerrar',
+  composeInsertTip: 'Insertar · Ctrl/Cmd+Enter · Esc para cerrar',
   composeInsertTipTab: 'Insertar · Tab · Esc para cerrar',
   dropBot: 'el remitente parece un bot',
   dropChannelBlocked: 'este canal está en tu lista de bloqueo',

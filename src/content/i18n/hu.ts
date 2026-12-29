@@ -64,7 +64,7 @@ export const hu: Record<string, string> = {
   toastCopied: 'Fordítás kimásolva. Beillesztés: Ctrl+V.',
   toastQuota: 'A(z) $PROVIDER$ kerete elfogyott. Váltás a következő szolgáltatóra.',
   toastSwitched: 'Átváltás erre: $PROVIDER$',
-  usageAskBody: 'Naponta egyszer névtelen számlálók: használt szolgáltatások, hibák, sebesség. Soha nem az üzeneteid, neveid vagy csatornáid.',
+  usageAskBody: 'Naponta egyszer névtelen számlálók: használt motorok, hibák, sebesség. Soha nem az üzeneteid, a nevek vagy a csatornák.',
   usageAskNo: 'Köszönöm, nem',
   usageAskShare: 'Megosztás',
   usageAskTitle: 'Segítesz jobbá tenni a $NAME$t?',

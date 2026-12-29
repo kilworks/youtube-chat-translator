@@ -64,7 +64,7 @@ export const bn: Record<string, string> = {
   toastCopied: 'অনুবাদ কপি হয়েছে। Ctrl+V দিয়ে পেস্ট করুন।',
   toastQuota: '$PROVIDER$ কোটা শেষ। পরের পরিষেবায় যাওয়া হচ্ছে।',
   toastSwitched: 'এখন $PROVIDER$ ব্যবহার হচ্ছে',
-  usageAskBody: 'দিনে একবার, বেনামি গণনা: ব্যবহৃত ইঞ্জিন, ত্রুটি, গতি। কখনোই আপনার বার্তা, নাম বা চ্যানেল নয়।',
+  usageAskBody: 'দিনে একবার, বেনামি গণনা: ব্যবহৃত ইঞ্জিন, ত্রুটি, গতি। কখনোই আপনার মেসেজ, নাম বা চ্যানেল নয়।',
   usageAskNo: 'না, ধন্যবাদ',
   usageAskShare: 'শেয়ার করুন',
   usageAskTitle: '$NAME$ উন্নত করতে সাহায্য করবেন?',

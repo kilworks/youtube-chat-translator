@@ -23,7 +23,7 @@ export const ja: Record<string, string> = {
   chipAutoTip: 'チャンネルの言語（$LANG$）で書いています。クリックで別の言語を選択。',
   chipError: '翻訳を利用できません。クリックで言語を選択。',
   chipLoading: '翻訳中…',
-  chipNoMatch: '一致する言語はありません',
+  chipNoMatch: '該当する言語がありません',
   chipPaused: '翻訳を一時停止中',
   chipPinnedTip: '$LANG$ で書いています。クリックで別の言語を選択。',
   chipSearch: '言語を絞り込む',

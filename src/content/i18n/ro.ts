@@ -40,7 +40,7 @@ export const ro: Record<string, string> = {
   langAll: 'Toate limbile',
   langFavorites: 'Favorite',
   localDownload: 'Local ($SIZE$)',
-  localDownloadTip: 'Descarcă modelul de pe dispozitiv pentru traducere locală nelimitată',
+  localDownloadTip: 'Descarcă modelul pe dispozitiv pentru traducere locală nelimitată',
   localDownloading: 'Se descarcă $PCT$%',
   localReady: 'Local',
   localReadyTip: 'Se traduce pe dispozitivul tău, nelimitat și offline',

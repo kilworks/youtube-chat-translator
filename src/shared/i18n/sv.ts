@@ -31,7 +31,7 @@ export const sv: Record<string, string> = {
   'Each chat message is parsed; emotes and links are stripped before translation.':
     'Varje meddelande delas upp, och emotes och länkar tas bort före översättningen.',
   'The extension picks the first available provider in your chain.':
-    'Tillägget väljer den första tillgängliga tjänsten i din kedja.',
+    'Tillägget väljer den första tillgängliga tjänsten i din lista.',
   'Translations are cached locally in IndexedDB to avoid duplicate calls.':
     'Översättningar sparas lokalt i IndexedDB så att samma text inte översätts två gånger.',
   'Connection':
@@ -292,14 +292,14 @@ export const sv: Record<string, string> = {
   'Chat theme':
     'Chattens tema',
   'Follow YouTube':
-    'Följ YouTube',
+    'Som YouTube',
   'Always dark':
     'Alltid mörkt',
   'Always light':
     'Alltid ljust',
   'Remember a reading language per channel':
     'Kom ihåg lässpråk per kanal',
-  'Translate a channel only after I switch it on in the bar': 'Översätt en kanal först när jag slår på den i fältet',
+  'Translate a channel only after I switch it on in the bar': 'Översätt en kanal först när jag slår på den i listen',
   'Chat Translator for YouTube reads chat as it arrives and puts a translation under each message in the language you read. It also translates what you type before you send it. No account, source available, and anonymous counts only if you opt in.':
     'Chat Translator for YouTube läser chatten när meddelandena kommer och lägger en översättning under varje meddelande, på det språk du läser. Det översätter också det du skriver innan du skickar. Inget konto, tillgänglig källkod, och anonym statistik bara om du säger ja.',
   'Version':
@@ -313,15 +313,15 @@ export const sv: Record<string, string> = {
   'How a message becomes a translation':
     'Så blir ett meddelande en översättning',
   'The message is read from the page, emotes and links set aside.':
-    'Meddelandet läses från sidan, med emotes och länkar åsidosatta.',
+    'Meddelandet läses från sidan, och emotes och länkar plockas undan.',
   'Its language is worked out on the spot, from the script and the words it uses. This answer decides everything after it.':
     'Språket avgörs direkt, utifrån skriftsystemet och orden. Det svaret styr allt som följer.',
   'Filters run: already in your language, too short, a bot, a language you did not pick.':
     'Filtren körs: redan på ditt språk, för kort, en bot, ett språk du inte valt.',
   'The cache is asked first, so the same message is never paid for twice.':
-    'Cachen tillfrågas först, så samma meddelande aldrig betalas två gånger.',
+    'Cachen kollas först, så att du aldrig betalar två gånger för samma meddelande.',
   'Otherwise the first available provider in your chain answers, or the on-device engine if you enabled it.':
-    'Annars svarar den första tillgängliga tjänsten i din kedja, eller motorn på enheten om du har aktiverat den.',
+    'Annars svarar den första tillgängliga tjänsten i din lista, eller motorn på enheten om du har aktiverat den.',
   'The Activity tab shows what each of these steps did for you.':
     'Fliken Aktivitet visar vad vart och ett av de här stegen har gjort för dig.',
   'What changed in this version':
@@ -347,7 +347,7 @@ export const sv: Record<string, string> = {
   'Never here':
     'Aldrig här',
   'No key yet, so DeepL is skipped and the chain moves on.':
-    'Ingen nyckel än, så DeepL hoppas över och kedjan går vidare.',
+    'Ingen nyckel än, så DeepL hoppas över och nästa tjänst tar vid.',
   'messages translated':
     'översatta meddelanden',
   'served from cache':
@@ -369,17 +369,17 @@ export const sv: Record<string, string> = {
   'Get a key:':
     'Skaffa en nyckel:',
   "Help improve Chat Translator for YouTube?": "Vill du hjälpa till att förbättra Chat Translator for YouTube?",
-  "Once a day, anonymous counts: engines used, errors, speed. Never your messages, names or channels.": "En gång om dagen, anonyma räkningar: använda tjänster, fel, hastighet. Aldrig dina meddelanden, namn eller kanaler.",
+  "Once a day, anonymous counts: engines used, errors, speed. Never your messages, names or channels.": "En gång om dagen, anonym statistik: använda tjänster, fel, hastighet. Aldrig dina meddelanden, namn eller kanaler.",
   "No thanks": "Nej tack",
   "Share": "Dela",
   "Share anonymous usage statistics": "Dela anonym användningsstatistik",
   "Ignore chat bots": "Ignorera chattbottar",
   "Other bots to ignore": "Andra bottar att ignorera",
-  "one bot name per line": "ett bottnamn per rad",
+  "one bot name per line": "ett botnamn per rad",
   'Also for Twitch': 'Även för Twitch',
   'The same translator, for Twitch chat, by the same author:': 'Samma översättare för Twitch-chatten, från samma utvecklare:',
   'Ignored, write them as word -> replacement:': 'Ignoreras, skriv dem som ord -> ersättning:',
-  'Stays on while the strategy is on-device only.': 'Förblir på så länge strategin bara är på enheten.',
+  'Stays on while the strategy is on-device only.': 'Är alltid på när strategin är "Bara på enheten".',
   'On-device is off, so the cloud engines translate everything.': 'Översättning på enheten är avstängd, så molnmotorerna översätter allt.',
   "What you type, the lines you translate again, and a few lines your device hands back untranslated still go to the cloud engines.": "Det du skriver, rader du översätter igen och några rader som enheten lämnar tillbaka oöversatta går fortfarande till molnmotorerna.",
   'Not used: the strategy above is on-device only.': 'Används inte: strategin ovan är bara på enheten.',
@@ -410,12 +410,12 @@ export const sv: Record<string, string> = {
   'Paused': 'Pausad',
   'Show key': 'Visa nyckel',
   'Save DeepL for European languages': 'Spara DeepL till europeiska språk',
-  "What counts is the language you translate into. Into most European languages, DeepL keeps its place in the order above. Into any other (Japanese, Arabic, Hindi...), the free engines go first, so your DeepL allowance lasts longer.": "Det som räknas är språket du översätter till. Till de flesta europeiska språk behåller DeepL sin plats i ordningen ovan. Till alla andra (japanska, arabiska, hindi...) går de gratis motorerna först, så din DeepL-kvot räcker längre.",
+  "What counts is the language you translate into. Into most European languages, DeepL keeps its place in the order above. Into any other (Japanese, Arabic, Hindi...), the free engines go first, so your DeepL allowance lasts longer.": "Det som räknas är språket du översätter till. Till de flesta europeiska språk behåller DeepL sin plats i ordningen ovan. Till alla andra (japanska, arabiska, hindi...) går gratismotorerna först, så att din DeepL-kvot räcker längre.",
   'Show the floating bar at the top of chat': 'Visa den flytande listen överst i chatten',
   'Clicking the preview': 'Klick på förhandsvisningen',
   'Puts it in the chat box': 'Lägger in den i chattfältet',
   'Copies it': 'Kopierar den',
-  'Key that swaps in the translation': 'Tangent som byter in översättningen',
+  'Key that swaps in the translation': 'Tangent som lägger in översättningen',
   'Tab or Ctrl/Cmd+Enter': 'Tab eller Ctrl/Cmd+Enter',
   'Ctrl/Cmd+Enter only': 'Bara Ctrl/Cmd+Enter',
   'Hide key': 'Dölj nyckel',
@@ -423,7 +423,7 @@ export const sv: Record<string, string> = {
   'Downloading {lang}': 'Laddar ned {lang}',
   '{lang}, downloaded': '{lang}, nedladdad',
   '{lang}, not available': '{lang}, ej tillgänglig',
-  'Spaces and commas also separate names.': 'Mellanslag och kommatecken skiljer också namn åt.',
+  'Spaces and commas also separate names.': 'Du kan också skilja namnen åt med mellanslag eller kommatecken.',
   'One word or phrase per line, or separated by commas. The name of an emote hides the messages that use it.': "Ett ord eller en fras per rad, eller åtskilda med kommatecken. Namnet på en emote döljer meddelandena som använder den.",
   'Update available': 'Uppdatering tillgänglig',
   'Version {current} installed, {latest} available': 'Version {current} installerad, {latest} tillgänglig',
@@ -433,20 +433,20 @@ export const sv: Record<string, string> = {
   'Text': 'Text',
   'Colour and theme': 'Färg och tema',
   'In the chat': 'I chatten',
-  "Not used: only an https:// address is accepted, so chat text never travels unencrypted.": "Används inte: endast en https://-adress accepteras, så chatttexten färdas aldrig okrypterad.",
+  "Not used: only an https:// address is accepted, so chat text never travels unencrypted.": "Används inte: endast en https://-adress accepteras, så chattexten skickas aldrig okrypterad.",
   "Not saved: your lists are too long for browser sync. Shorten the blocked words, the glossary or the user lists.": "Inte sparat: dina listor är för långa för webbläsarsynkronisering. Förkorta de blockerade orden, ordlistan eller användarlistorna.",
-  "Not saved.": "Inte sparad.",
+  "Not saved.": "Inte sparat.",
   "The research behind it": "Forskningen bakom",
-  "Knowing which language a short line is in is the hard part of a chat translator: two Han characters can be Chinese or Japanese. Each question is measured on labelled data before the code changes, and the results are public.": "Att veta vilket språk en kort rad är på är den svåra delen av en chattöversättare: två Han-tecken kan vara kinesiska eller japanska. Varje fråga mäts på märkt data innan koden ändras, och resultaten är offentliga.",
-  "Japanese or Chinese: lines made only of Han characters are told apart with character lists chosen from labelled data, and with the language the channel speaks.": "Japanska eller kinesiska: rader som endast består av Han-tecken särskiljs med teckenlistor som väljs från märkta data och med det språk som kanalen talar.",
-  "Cantonese: a mostly Cantonese chat is recognised from its own lines, so its lines are translated instead of skipped as already in your language.": "Kantonesiska: en mestadels kantonesisk chatt känns igen från sina egna rader, så dess rader översätts i stället för att hoppas över som om de redan vore på ditt språk.",
-  "Language detection: a small network and a plain linear model were compared on real chat lines, and the network did not do better.": "Språkdetektering: ett litet nätverk och en vanlig linjär modell jämfördes på riktiga chattrader, och nätverket gick inte bättre.",
-  "Reader requests: each request is kept as a case file with what was measured, what changed and what was not proven.": "Läsarförfrågningar: varje förfrågan sparas som en ärendeakt med vad som uppmätts, vad som ändrats och vad som inte bevisats.",
+  "Knowing which language a short line is in is the hard part of a chat translator: two Han characters can be Chinese or Japanese. Each question is measured on labelled data before the code changes, and the results are public.": "Det svåra för en chattöversättare är att veta vilket språk en kort rad är på: två Han-tecken kan vara kinesiska eller japanska. Varje fråga mäts på annoterade data innan koden ändras, och resultaten är offentliga.",
+  "Japanese or Chinese: lines made only of Han characters are told apart with character lists chosen from labelled data, and with the language the channel speaks.": "Japanska eller kinesiska: rader som bara består av Han-tecken skiljs åt med teckenlistor från annoterade data och med hjälp av kanalens språk.",
+  "Cantonese: a mostly Cantonese chat is recognised from its own lines, so its lines are translated instead of skipped as already in your language.": "Kantonesiska: en chatt som mest är på kantonesiska känns igen på sina egna rader, så att de översätts i stället för att hoppas över som om de redan vore på ditt språk.",
+  "Language detection: a small network and a plain linear model were compared on real chat lines, and the network did not do better.": "Språkdetektering: ett litet neuralt nätverk och en enkel linjär modell jämfördes på riktiga chattrader, och det neurala nätverket var inte bättre.",
+  "Reader requests: each request is kept as a case file with what was measured, what changed and what was not proven.": "Önskemål från användare: varje önskemål sparas som ett ärende med vad som mätts, vad som ändrats och vad som inte bevisats.",
   "Needs a server URL": "Behöver en server-URL",
   "Contact email (optional)": "E-postadress för kontakt (valfritt)",
   "Raises MyMemory's free limit from 5,000 to 50,000 words/day. Stays on this device.": "Höjer MyMemorys gratisgräns från 5 000 till 50 000 ord/dag. Blir kvar på den här enheten.",
   "Enter a valid email address, like name@example.com.": "Ange en giltig e-postadress, som namn@exempel.com.",
-  "No public server is built in. Enter your own https:// Lingva server to use it.": "Ingen offentlig server är inbyggd. Ange din egen https:// Lingva-server för att använda den.",
+  "No public server is built in. Enter your own https:// Lingva server to use it.": "Ingen offentlig server är inbyggd. Ange din egen Lingva-server (https://) för att använda Lingva.",
   "Not tested with a real account: writing in YouTube chat requires a YouTube account.": "Inte testat med ett riktigt konto: du behöver ett YouTube-konto för att skriva i YouTube-chatten.",
   "Auto writes in English: YouTube does not say which language a stream speaks.": "Auto skriver på engelska: YouTube anger inte vilket språk en stream talar.",
   "Open a YouTube live: its chat is translated as it arrives.": "Öppna en YouTube-livesändning: dess chatt översätts allteftersom den kommer.",
