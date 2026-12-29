@@ -79,6 +79,8 @@ function applySettings(next: Settings, announce = true): void {
     deeplKeySettled = setTimeout(() => resetProviderHealth('deepl'), DEEPL_KEY_SETTLE_MS);
   }
   if (settings.lingvaInstance !== next.lingvaInstance) resetProviderHealth('lingva');
+  // An address raises the daily allowance: the cap met without it is not the new one.
+  if (settings.myMemoryEmail !== next.myMemoryEmail) resetProviderHealth('mymemory');
   settings = next;
   void syncUsageAlarm().catch(() => undefined);
   cache.setConfig(next.cacheMaxEntries, next.cacheTtlHours * 3_600_000);

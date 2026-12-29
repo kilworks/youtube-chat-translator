@@ -521,3 +521,22 @@ describe('the DeepL allowance', () => {
     expect(await ask({ type: 'deepl.usage' }, OPTIONS_PAGE)).toMatchObject({ payload: { count: 2 } });
   });
 });
+
+// An email raises the MyMemory daily allowance: the reader who just gave one is not made to wait out the old cap.
+describe('MyMemory email', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks MyMemory again as soon as the address changes', async () => {
+    const worker = await loadWorker({ [STORAGE_KEY_SETTINGS]: { providerOrder: ['mymemory'] } }, {});
+    const words = 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY.';
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ responseData: { translatedText: words }, responseStatus: 429, responseDetails: words }), { status: 429 }));
+    const rest = async (): Promise<number | undefined> => {
+      const r = await worker.ask({ type: 'providers.status' }, OPTIONS_PAGE);
+      return r.type === 'providers' ? r.payload[0]?.cooldownLeftSec : undefined;
+    };
+    await worker.ask({ type: 'translate', payload: { messageId: '1', text: 'hola a todos', targetLang: 'fr', noCache: true } }, YOUTUBE_TAB);
+    expect(await rest()).toBeGreaterThan(200);
+    await worker.ask({ type: 'settings.set', payload: { myMemoryEmail: 'reader@example.com' } }, OPTIONS_PAGE);
+    expect(await rest()).toBe(0);
+  });
+});

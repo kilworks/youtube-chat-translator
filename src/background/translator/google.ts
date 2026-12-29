@@ -83,9 +83,13 @@ async function tryWithClient(req: TranslationRequest, client: string, signal?: A
   return { translatedText: translated, detectedLang: detected };
 }
 
-/** Worth asking the other client at once: a throttle, or a server error, which is gone on the next request. */
-function otherClientMayAnswer(err: unknown): boolean {
-  return err instanceof ProviderError && (err.code === 'rate_limit' || err.code.startsWith('http_5'));
+/**
+ * Worth asking the other client at once: a throttle, a server error or a dropped connection, gone on the next
+ * request. Not a connection cut by our own deadline: the line has no time left.
+ */
+function otherClientMayAnswer(err: unknown, signal?: AbortSignal): boolean {
+  if (!(err instanceof ProviderError)) return false;
+  return err.code === 'rate_limit' || err.code.startsWith('http_5') || (err.code === 'network' && !signal?.aborted);
 }
 
 /**
@@ -112,7 +116,7 @@ async function call(req: TranslationRequest, ctx: ProviderContext): Promise<Prov
   try {
     return await tryWithClient(req, primary, ctx.signal);
   } catch (err: unknown) {
-    if (otherClientMayAnswer(err)) {
+    if (otherClientMayAnswer(err, ctx.signal)) {
       // Try the other client before giving up.
       const fallback = GOOGLE_CLIENTS.find((c) => c !== primary) ?? primary;
       if (fallback !== primary) {
@@ -213,7 +217,7 @@ async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Prom
       out = await multiWithClient(reqs, primary, ctx.signal);
     } catch (err: unknown) {
       const fallback = GOOGLE_CLIENTS.find((c) => c !== primary) ?? primary;
-      if (!otherClientMayAnswer(err) || fallback === primary) throw err;
+      if (!otherClientMayAnswer(err, ctx.signal) || fallback === primary) throw err;
       out = await multiWithClient(reqs, fallback, ctx.signal).catch(async (second: unknown) => {
         if (!(second instanceof BlankAnswer)) throw second;
         // A refusal stays one, whatever blank the other client then gave.

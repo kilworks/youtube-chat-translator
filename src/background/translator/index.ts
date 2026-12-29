@@ -93,7 +93,7 @@ function markFailure(id: CloudProviderId, h: ProviderHealth, code: string, messa
   if (code === 'rate_limit') {
     // Transient throttle — recover fast (seconds), never black out for minutes.
     backoffMs = Math.min(10_000, 1500 * 2 ** (cf - 1));
-  } else if (code === 'quota' || code === 'auth' || code === 'no_key') {
+  } else if (code === 'quota' || code === 'daily_cap' || code === 'auth' || code === 'no_key') {
     // Configuration / monthly-quota problems won't fix themselves soon.
     backoffMs = 5 * 60_000;
   } else {
@@ -346,8 +346,10 @@ async function translateMasked(
             results[idx] = outcome;
             unresolved.delete(idx);
           } catch (err: unknown) {
-            lastError = asProviderError(id, err);
-            anyFail = true;
+            const failed = asProviderError(id, err);
+            // A line it cannot take must not stand for the ones it failed: the rest and the reason are theirs.
+            if (failed.code !== 'unsupported' || !anyFail) lastError = failed;
+            anyFail ||= failed.code !== 'unsupported';
           }
         }),
       ),

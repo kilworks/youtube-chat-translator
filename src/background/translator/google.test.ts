@@ -328,3 +328,74 @@ describe('the two Portugueses', () => {
     expect(await asked('en', 'pt')).toEqual(['pt', 'en', 'pt', 'en']);
   });
 });
+
+/** A connection dropped under a request fails it at once; the next one opens a new connection. */
+describe('googleProvider on a dropped connection', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  function dropsOnce(): (string | null)[] {
+    const clients: (string | null)[] = [];
+    globalThis.fetch = vi.fn(async (url: unknown) => {
+      const u = new URL(String(url));
+      clients.push(u.searchParams.get('client'));
+      if (clients.length === 1) throw new TypeError('NetworkError when attempting to fetch resource.');
+      return new Response(JSON.stringify(u.pathname.endsWith('/t') ? [['un', 'de'], ['deux', 'de']] : [[['un']], null, 'de']), { status: 200 });
+    }) as unknown as typeof fetch;
+    return clients;
+  }
+
+  it('asks again for the line', async () => {
+    const clients = dropsOnce();
+    expect((await googleProvider.translate(req('1', 'eins'), ctx)).translatedText).toBe('un');
+    expect(clients).toHaveLength(2);
+  });
+
+  it('asks again for the group', async () => {
+    const clients = dropsOnce();
+    const out = await googleProvider.translateBatch!([req('1', 'eins'), req('2', 'zwei')], ctx);
+    expect(out.map((r) => r.translatedText)).toEqual(['un', 'deux']);
+    expect(clients).toHaveLength(2);
+  });
+
+  it('does not ask again once the deadline has passed', async () => {
+    const clients = dropsOnce();
+    const gone = new AbortController();
+    gone.abort();
+    await expect(googleProvider.translate(req('1', 'eins'), { ...ctx, signal: gone.signal })).rejects.toMatchObject({ code: 'network' });
+    expect(clients).toHaveLength(1);
+  });
+});
+
+/** A 200 that is no translation is Google pushing back: the chain must read it as a throttle, not crash on it. */
+describe('googleProvider on an answer that is no translation', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+  const answers = (body: string): void => {
+    globalThis.fetch = vi.fn(async () => new Response(body, { status: 200 })) as unknown as typeof fetch;
+  };
+
+  it.each(['<html>unusual traffic</html>', '{"error":1}', 'null', '[null,null,"es"]', '[[],null,"es"]', '[[[null]],null,"es"]', '[[["  "]],null,"es"]'])(
+    'reads %s as a throttle',
+    async (body) => {
+      answers(body);
+      await expect(googleProvider.translate(req('1', 'hola'), ctx)).rejects.toMatchObject({ code: 'rate_limit' });
+    },
+  );
+
+  it('names no language when Google names none', async () => {
+    answers('[[["salut"]]]');
+    await expect(googleProvider.translate(req('1', 'hola'), ctx)).resolves.toEqual({ translatedText: 'salut', detectedLang: 'auto' });
+  });
+
+  it('fails a group whose every line is refused when asked alone', async () => {
+    globalThis.fetch = vi.fn(async (url: unknown) =>
+      new URL(String(url)).pathname.endsWith('/t') ? new Response('[["a","es"]]') : new Response('', { status: 403 }),
+    ) as unknown as typeof fetch;
+    await expect(googleProvider.translateBatch!([req('1', 'uno'), req('2', 'dos')], ctx)).rejects.toMatchObject({ code: 'http_403' });
+  });
+});

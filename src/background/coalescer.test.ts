@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import type { Settings } from '~/shared/settings';
 import type { TranslationOutcome, TranslationRequest } from '~/shared/types';
@@ -275,5 +275,55 @@ describe('TranslationCoalescer window', () => {
     expect(coalescer.joins(key, 'en')).toBe(true);
     await Promise.all([first, coalescer.submit({ ...req('QUE GRANDE!!', 'en', 'b'), noCache: true }, key)]);
     expect(mockTranslateGroup.mock.calls.flatMap((c) => c[0] as unknown[])).toHaveLength(1);
+  });
+});
+
+/** The window follows the chat: no wait on a quiet one, a longer one on a flood so it costs fewer requests. */
+describe('TranslationCoalescer window', () => {
+  beforeEach(() => vi.useFakeTimers({ now: 90_000_000 }));
+  afterEach(() => vi.useRealTimers());
+
+  async function windowAfter(linesInTenSeconds: number): Promise<number> {
+    mockTranslateGroup.mockReset();
+    mockTranslateGroup.mockImplementation(async (reqs: TranslationRequest[]) => reqs.map(okOutcome));
+    const { coalescer } = makeCoalescer();
+    const line = (i: number): TranslationRequest => ({ messageId: `${i}`, text: `linea ${i}`, targetLang: 'fr' });
+    for (let i = 0; i < linesInTenSeconds; i++) void coalescer.submit(line(i));
+    await vi.advanceTimersByTimeAsync(1_000);
+    mockTranslateGroup.mockClear();
+    void coalescer.submit(line(10_000));
+    let ms = 0;
+    while (mockTranslateGroup.mock.calls.length === 0 && ms < 1_000) await vi.advanceTimersByTimeAsync((ms++, 1));
+    return ms;
+  }
+
+  it.each([
+    [2, 40],
+    [60, 180],
+    [260, 300],
+  ])('%i lines in ten seconds are followed by a window of %i ms', async (lines, ms) => {
+    expect(await windowAfter(lines)).toBe(ms);
+  });
+
+  it('forgets a flood ten seconds later', async () => {
+    mockTranslateGroup.mockReset();
+    mockTranslateGroup.mockImplementation(async (reqs: TranslationRequest[]) => reqs.map(okOutcome));
+    const { coalescer } = makeCoalescer();
+    for (let i = 0; i < 260; i++) void coalescer.submit({ messageId: `${i}`, text: `linea ${i}`, targetLang: 'fr' });
+    await vi.advanceTimersByTimeAsync(11_000);
+    mockTranslateGroup.mockClear();
+    void coalescer.submit({ messageId: 'x', text: 'tranquilo ahora', targetLang: 'fr' });
+    await vi.advanceTimersByTimeAsync(41);
+    expect(mockTranslateGroup).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers every waiter when the chain itself throws', async () => {
+    mockTranslateGroup.mockReset();
+    mockTranslateGroup.mockRejectedValue(new Error('boom'));
+    const { coalescer } = makeCoalescer();
+    const line: TranslationRequest = { messageId: '1', text: 'hola', targetLang: 'fr' };
+    const both = Promise.all([coalescer.submit(line), coalescer.submit(line)]);
+    await vi.advanceTimersByTimeAsync(500);
+    for (const o of await both) expect(o).toMatchObject({ ok: false, error: { code: 'dispatch' } });
   });
 });

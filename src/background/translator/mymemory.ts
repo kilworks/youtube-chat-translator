@@ -33,6 +33,9 @@ const MYMEMORY_CODES: Record<string, string> = {
   nn: 'no',
 };
 
+/** The words of the answer once the day's free characters are spent. */
+const DAILY_CAP = /USED ALL AVAILABLE FREE TRANSLATIONS|MYMEMORY WARNING/i;
+
 /** Map an internal ISO code to the closest code MyMemory expects (or autodetect). */
 export function toMyMemoryCode(code: string | undefined): string {
   if (!code || code === 'auto') return 'autodetect';
@@ -49,7 +52,10 @@ async function call(req: TranslationRequest, ctx: ProviderContext): Promise<Prov
   if (email) url.searchParams.set('de', email);
 
   const res = await fetch(url.toString(), { signal: ctx.signal, credentials: 'omit' });
+  // The daily cap comes as a 429 too, `retry-after: 86400` with it: its words tell it from a passing
+  // throttle, which rests MyMemory seconds only, so the whole day it was asked again and again.
   if (res.status === 429) {
+    if (DAILY_CAP.test(await res.text().catch(() => ''))) throw new ProviderError('mymemory', 'daily_cap', 'MyMemory: daily cap reached');
     throw new ProviderError('mymemory', 'rate_limit', 'MyMemory: rate-limited');
   }
   if (!res.ok) {
@@ -59,9 +65,16 @@ async function call(req: TranslationRequest, ctx: ProviderContext): Promise<Prov
 
   const status = Number(data.responseStatus);
   const details = data.responseDetails ?? '';
-  // MyMemory signals daily-cap with a 200 body, not a 429.
-  if (status === 429 || /USED ALL AVAILABLE FREE TRANSLATIONS|MYMEMORY WARNING/i.test(details)) {
-    throw new ProviderError('mymemory', 'rate_limit', 'MyMemory: daily cap reached');
+  // The daily cap can come in a 200 body too.
+  if (DAILY_CAP.test(details)) {
+    throw new ProviderError('mymemory', 'daily_cap', 'MyMemory: daily cap reached');
+  }
+  if (status === 429) {
+    throw new ProviderError('mymemory', 'rate_limit', 'MyMemory: rate-limited');
+  }
+  // It takes 500 bytes a request: a longer line says nothing about the service (mostly non-Latin scripts).
+  if (/QUERY LENGTH LIMIT EXCEEDED/i.test(details)) {
+    throw new ProviderError('mymemory', 'unsupported', 'MyMemory: line too long');
   }
   // Its answer when the line is already in the reader's language (403 in a 200 body):
   // a verdict, not a failure. Thrown, it cooled MyMemory down after every such line,
