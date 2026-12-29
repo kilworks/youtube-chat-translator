@@ -7,7 +7,7 @@ import { useT } from '~/shared/i18nContext';
 import { Check } from '../components/Check';
 import { flagClass } from '~/shared/flags';
 import { handleFromEntry, liveFromEntry } from '~/content/platform/youtube';
-import { splitWords } from '~/shared/normalize';
+import { splitWords, withoutAccents } from '~/shared/normalize';
 import { ignoredGlossaryLines } from '~/shared/glossary';
 import { numberField } from '../numberField';
 
@@ -264,10 +264,9 @@ function LangPicker({
   const named = (name: string): string | undefined => list && `${name}, ${list}`;
   const [langQuery, setLangQuery] = useState('');
   const shown = useMemo(() => {
-    const fold = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const q = fold(langQuery.trim());
+    const q = withoutAccents(langQuery.trim());
     if (!q) return langs;
-    return langs.filter((l) => fold(l.name).includes(q) || fold(l.code).includes(q));
+    return langs.filter((l) => withoutAccents(l.name).includes(q) || withoutAccents(l.code).includes(q));
   }, [langs, langQuery]);
   return (
     <>

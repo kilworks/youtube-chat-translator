@@ -11,6 +11,7 @@ import {
   isNoise,
   isReadLang,
   isSameLanguageAsTarget,
+  readsTheSame,
   shouldDropBySourceLang,
   shouldDropByUserOrChannel,
   skipOnHintForStream,
@@ -694,6 +695,27 @@ describe('hasBlockedKeyword, the same letters written otherwise', () => {
   it('forgets the characters nobody sees in a word copied from the chat', () => {
     expect(hides('ca\u00ADsino\u200B', 'best casino')).toBe(true);
   });
+});
+
+describe('letters whose mark is not an accent for Unicode', () => {
+  it.each([['latwo', 'łatwo'], ['zolw', 'żółw'], ['KIZ', 'kız'], ['isik', 'ışık'], ['nasilsin', 'nasılsın'], ['smor', 'smør']])(
+    'reads "%s" and "%s" as the same line',
+    (typed, back) => expect(readsTheSame(back, typed)).toBe(true),
+  );
+  it.each([['kız', 'kaz'], ['łatwo', 'ładno'], ['соль', 'соло']])('tells "%s" from "%s"', (a, b) => expect(readsTheSame(a, b)).toBe(false));
+
+  it.each([['lodz', 'jadę do łodz'], ['wloski', 'Włoski stream']])('finds the blocked word "%s" in "%s"', (word, line) =>
+    expect(hasBlockedKeyword(line, { ...defaultSettings(), blockedKeywords: [word] })).toBe(true),
+  );
+  it('leaves a short word to its exact letters', () =>
+    expect(hasBlockedKeyword('kız geldi', { ...defaultSettings(), blockedKeywords: ['kiz'] })).toBe(false));
+});
+
+// Two letters in Turkish, and two words: "sıktı" is "annoyed", with an i it is an insult.
+describe('a blocked word and the Turkish ı', () => {
+  const blocks = (word: string, line: string): boolean => hasBlockedKeyword(line, { ...defaultSettings(), blockedKeywords: [word] });
+  it.each([['sikti', 'canımı sıktı'], ['siktir', 'sıktır onu'], ['sikici', 'çok sıkıcı'], ['sıktı', 'sikti'], ['sıktı', 'SİKTİ']])('"%s" leaves "%s"', (word, line) => expect(blocks(word, line)).toBe(false));
+  it.each([['sikti', 'SİKTİ'], ['Sİktİ', 'sikti'], ['sıktı', 'CANIMI SIKTI'], ['sıktı', 'Canımı Sıktı'], ['sikti', 'SIKTI']])('"%s" still hides "%s"', (word, line) => expect(blocks(word, line)).toBe(true));
 });
 
 it.each([['es-419', 'es'], ['zh-CN', 'zh'], ['zh-Hant', 'zh-tw'], ['en-GB', 'en'], ['pt_BR', 'pt']])('counts a line in %s as already read when the list says it another way', (listed, said) =>

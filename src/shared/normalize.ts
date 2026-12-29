@@ -23,6 +23,14 @@ export function foldCase(text: string): string {
   return text.toLowerCase().split(COMBINING_DOT_ABOVE).join('');
 }
 
+const MARKED: Record<string, string> = { ł: 'l', ı: 'i', đ: 'd', ø: 'o' };
+/**
+ * Small letters without their marks, as people type them in a hurry. Polish ł and Turkish ı are letters
+ * of their own for Unicode, which has no accent to take off them, and are left unmarked like the others.
+ */
+export const withoutAccents = (text: string): string =>
+  foldCase(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[łıđø]/g, (c) => MARKED[c]!);
+
 /**
  * Characters that draw nothing. Chat add-ons end a message with one so that the same words can be
  * sent twice, and spammers cut a word with one. Not the joiners of an emoji or a Persian word.

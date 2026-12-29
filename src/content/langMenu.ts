@@ -17,6 +17,7 @@
  */
 import { LANGUAGES, getLang, localLangName, uiLocale } from '~/shared/languages';
 import { flagEl } from '~/shared/flags';
+import { withoutAccents } from '~/shared/normalize';
 
 /**
  * Columns in the panel's language grid.
@@ -159,9 +160,9 @@ function icon(name: keyof typeof ICONS, cls: string): SVGSVGElement {
  * interface finds the row named ドイツ語.
  */
 export function matchesQuery(name: string, code: string, query: string, native = ''): boolean {
-  const q = fold(query.trim());
+  const q = withoutAccents(query.trim());
   if (!q) return true;
-  return fold(name).includes(q) || fold(code).includes(q) || fold(native).includes(q);
+  return withoutAccents(name).includes(q) || withoutAccents(code).includes(q) || withoutAccents(native).includes(q);
 }
 
 /**
@@ -188,14 +189,7 @@ export function isolated(text: string): HTMLElement {
  * no row repeats itself.
  */
 export function endonymFor(name: string, native: string | undefined): string | undefined {
-  return native && fold(native) !== fold(name) ? native : undefined;
-}
-
-function fold(s: string): string {
-  return s
-    .toLocaleLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+  return native && withoutAccents(native) !== withoutAccents(name) ? native : undefined;
 }
 
 /**
