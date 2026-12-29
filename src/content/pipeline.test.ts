@@ -460,6 +460,19 @@ describe('TranslationPipeline, the last decisions are kept for the Debug tab', (
     expect(await outcomeOf(p, AMBIGUOUS, 'ja')).toMatch(/already in your language/i);
   });
 
+  it('translates a Chinese greeting for a Japanese reader in a Japanese stream', async () => {
+    const p = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'ja', pauseWhenHidden: false, ignoreEnglish: true, minTextLength: 2 });
+    await warm(p, (i) => `${JP}${i}`, 'ja');
+    // As Google answers: asked as Japanese, it hands the line back as Japanese.
+    sendMock.mockImplementation(async (m: { payload: { text: string; sourceLangHint?: string } }) => ({
+      type: 'translate.result',
+      payload: { ok: true, result: { provider: 'google', ...(m.payload.sourceLangHint === 'ja' ? { translatedText: m.payload.text, detectedLang: 'ja' } : { translatedText: 'おめでとう', detectedLang: 'zh-CN' }) } },
+    }));
+    await p.onDomMessage(liveMsg('恭喜'));
+    await flush();
+    expect(p.recentDecisions()[0]?.outcome).toBe('translated');
+  });
+
   it('sends a Han-only line the lists name Traditional to the service in a Japanese stream, for a Traditional reader', async () => {
     const p = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'zh-tw', pauseWhenHidden: false, ignoreEnglish: true, minTextLength: 2 });
     await warm(p, (i) => `${JP}${i}`, 'ja');
@@ -972,6 +985,15 @@ describe('TranslationPipeline: the stream as the source language of a Han-only l
     for (let i = 0; i < 40; i++) await p.onDomMessage(dom(ZH_LINE(i), i));
     sendMock.mockClear();
     await p.onDomMessage(dom(AMBIGUOUS, 100));
+    expect(lastHint()).toBe('zh');
+  });
+
+  // Asked as Japanese, 加油 came back as "Added oil", and for a Japanese reader as itself: it was left as already read.
+  it.each(['加油', '恭喜', '你好', '主播加油!'])('sends Chinese as the source of %s, which no Japanese writes, in a Japanese channel', async (line) => {
+    const p = make();
+    for (let i = 0; i < 40; i++) await p.onDomMessage(dom(JA_LINE(i), i));
+    sendMock.mockClear();
+    await p.onDomMessage(dom(line, 100));
     expect(lastHint()).toBe('zh');
   });
 

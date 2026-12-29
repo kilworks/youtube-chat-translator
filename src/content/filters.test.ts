@@ -416,6 +416,17 @@ describe('Cantonese stream', () => {
   });
 });
 
+// Google translates "1.5x" as "1,5x" and names it Maori: a line and a badge that say nothing.
+describe('isNoise, an amount', () => {
+  it.each(['x2', '2x', '1.5x', '200k', '100k!!', '4K', '1080p', '1080p60', '100%', '+100', '$20', '10€', '~50', '1 000 €'])('leaves %s as typed', (line) => {
+    expect(isNoise(line)).toBe(true);
+  });
+
+  it.each(['3rd', '2 min', '10 euros', '4 life', 'gr8', '200k views', '5 de', '100円', '10만', 'l8r'])('still translates %s', (line) => {
+    expect(isNoise(line)).toBe(false);
+  });
+});
+
 // Spammers write round a blocked word: a letter held, a digit or a sign for a letter, a tail of digits.
 describe('hasBlockedKeyword, a word in disguise', () => {
   const hides = (word: string, text: string) => hasBlockedKeyword(text, { ...defaultSettings(), blockedKeywords: [word] });

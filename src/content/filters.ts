@@ -1,5 +1,6 @@
 import { readsAsRomaji } from '~/shared/romaji';
 import { COMMAND } from './botCommand';
+import { saysChineseWords } from './chineseWords';
 import { COMMON_BOTS } from '~/shared/bots';
 import { isSupportedLang, normalizeLang } from '~/shared/languages';
 import { asRead, foldCase, nameFromAddress, splitWords, withoutAccents } from '~/shared/normalize';
@@ -489,6 +490,9 @@ export function chatLength(text: string): number {
 /** Korean tears, and faces drawn with three letters: ㅇㅅㅇ, ㅠㅁㅠ. */
 const JAMO_FACE = /^(?:[ㅠㅜ]+|([ㅇㅎㅍㅠㅜㅡ])[ㅅㅁㅂㅗㅡ]\1)$/;
 
+/** A number with its sign or its unit, read the same in every language: x2, 1.5x, 200k, 1080p60, +100, $20. */
+const AMOUNT = /^[+~≈x×$€£]?\s?\d[\d\s.,]*(?:[kx×%$€£+]|p\d*)?[\s!?.]*$/iu;
+
 export function isNoise(text: string): boolean {
   const t = withoutFaces(text).trim();
   if (!t) return true;
@@ -518,6 +522,7 @@ export function isNoise(text: string): boolean {
   if (isKeyboardSmash(t)) return true;
   // digits / punctuation only, scores and ratings included (3:1, 8/10)
   if (/^[\d\s.,:/!?'"()-]+$/u.test(t)) return true;
+  if (AMOUNT.test(t)) return true;
   // the o7 salute and match formats (1v5, 2v2), alone or repeated
   if (/^(?:o7|\d+v\d+)(?:\s+(?:o7|\d+v\d+))*$/iu.test(t)) return true;
 
@@ -816,6 +821,8 @@ export function sourceHintForStream(
 ): string | undefined {
   if (cantonese && hint === 'zh-tw' && HAN_ONLY.test(text)) return 'yue';
   if (hint !== undefined) return hint;
-  return prior !== undefined && HAN_ONLY.test(text) ? prior : undefined;
+  if (prior === undefined || !HAN_ONLY.test(text)) return undefined;
+  // A Chinese visitor of a Japanese stream: asked as Japanese, 加油 was "Added oil", or handed back as typed.
+  return prior === 'ja' && saysChineseWords(text) ? 'zh' : prior;
 }
 
