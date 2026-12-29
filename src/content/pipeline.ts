@@ -11,7 +11,7 @@ import { hasBrackets, linkFree, linkMark, placeholders, placeLinks, trimAroundMa
 import { phraseLanguage, rowLanguage } from '~/shared/transliterationGuard';
 import { createMetrics } from '~/shared/metrics';
 import { CYRILLIC_LANGS, isSharedCyrillic } from '~/shared/languages';
-import { whileAsking, withinDeadline } from './asking';
+import { isAsking, whileAsking, withinDeadline } from './asking';
 import { parseChatContent } from './emoteParser';
 import { KeptWords } from './keptWords';
 import { countUsage } from './usage';
@@ -39,6 +39,8 @@ const THROTTLE_HOLD_MS = 5000;
  * At 250 ms it flashed on a third of a fast chat's lines, since engines answer in about half a second (2026-12).
  */
 const LOADING_DELAY_MS = 1000;
+/** Between two lines asked again after an outage: a service that just came back gets no burst. */
+const REFUSED_ASK_MS = 500;
 
 export interface IncomingDomMessage {
   rowElement: Element;
@@ -251,6 +253,8 @@ export class TranslationPipeline {
   /** The copy of the script this belongs to was replaced: stop the timer it started. */
   dispose(): void {
     clearInterval(this.dedupTimer);
+    clearTimeout(this.refusedTimer);
+    this.refused.clear();
     this.dedupTimer = undefined;
   }
 
@@ -695,6 +699,12 @@ export class TranslationPipeline {
     if ((!outcome || (!outcome.ok && outcome.error.code !== 'channel_budget')) && (await this.whileWanted(msg, this.answerOnDevice(msg, real, sourceLang, hint)))) return;
     // Again: the model took its time too.
     if (this.outdated(msg, asking)) return this.leaveStale(msg);
+    if (!outcome?.ok) {
+      const code = outcome?.error.code;
+      // Refused before any service was asked: a line asked again keeps its chance.
+      const again = (code === 'channel_budget' || code === 'saturated') && this.askedBack.delete(msg);
+      if (code !== 'channel_budget' || again) this.noteRefused(msg, () => this.translateAndApply(msg, real, sourceLang, hint));
+    }
     if (!outcome) {
       this.showFailure(msg, real);
       return;
@@ -719,8 +729,8 @@ export class TranslationPipeline {
       if (code === 'saturated') {
         // Every provider is cooling down: a fact about the moment, not about this line.
         // The worker asked nothing of them. The line stays bare, with no error and no
-        // request, so the scroll-stop and tab-return sweeps hand it back once the
-        // cooldown is over, instead of a red marker that nothing ever re-runs.
+        // request, so it is asked again when a service answers (askRefused), or by the
+        // scroll-stop and tab-return sweeps, instead of a red marker.
         this.maybeToast(localised('toastAllDown', 'Every translation provider is down. Retrying shortly.'));
         this.clearRow(msg);
         return;
@@ -853,12 +863,14 @@ export class TranslationPipeline {
     showLoading(msg.injectionTarget);
     const target = this.effTarget;
     const asking = this.asking;
+    const waiting = this.refused.get(msg);
     this.noteAsk(msg);
     const outcome = await this.requestCloud(real, target, msg.channel, true, this.slangIn.get(msg)?.language, this.slangIn.has(msg));
     if (this.outdated(msg, asking)) return this.leaveStale(msg);
     // Turned off meanwhile: nothing failed, and what the line shows is still good.
     if (outcome?.ok === false && outcome.error.code === 'disabled') return this.leaveStale(msg);
     if (!outcome || !outcome.ok) {
+      if (waiting) this.noteRefused(msg, waiting.ask);
       // A failed retry must not delete the button that started it.
       this.showFailure(msg, real);
       return;
@@ -912,7 +924,12 @@ export class TranslationPipeline {
         },
       }), CLOUD_ANSWER_DEADLINE_MS);
       const res = __KT_METRICS__ ? await metrics.measure('leg.roundtrip', call) : await call();
-      return res?.type === 'translate.result' ? res.payload : undefined;
+      const outcome = res?.type === 'translate.result' ? res.payload : undefined;
+      if (outcome?.ok && !outcome.result.cached && outcome.result.provider !== 'local') {
+        this.servicesDown = false;
+        this.askRefused();
+      }
+      return outcome;
     } catch (err: unknown) {
       log.warn('cloud translate failed', err);
       return undefined;
@@ -922,6 +939,47 @@ export class TranslationPipeline {
   private noteAsk(msg: IncomingDomMessage): void {
     this.askedIn.set(msg, this.asking);
     this.lastAsk.set(msg.injectionTarget, msg);
+    this.refused.delete(msg);
+  }
+
+  /** The lines left without translation because no service answered, and how to ask each again. */
+  private readonly refused = new Map<IncomingDomMessage, { asking: string; ask: () => Promise<void> }>();
+  /** Asked again once already. */
+  private readonly askedBack = new WeakSet<IncomingDomMessage>();
+  private refusedTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The last answer was a failure. */
+  private servicesDown = false;
+
+  private noteRefused(msg: IncomingDomMessage, ask: () => Promise<void>): void {
+    // Still failing: the others wait for the next answer.
+    this.servicesDown = true;
+    clearTimeout(this.refusedTimer);
+    this.refusedTimer = undefined;
+    if (this.askedBack.has(msg)) return;
+    // As many as a chat shows at once, and more: the oldest goes.
+    if (this.refused.size >= 200) this.refused.delete(this.refused.keys().next().value!);
+    this.refused.set(msg, { asking: this.asking, ask });
+  }
+
+  /** A service answered: the refused lines still on screen are asked again, one at a time. The newest first: on a fast chat the oldest is about to leave. */
+  private askRefused(): void {
+    if (this.refusedTimer !== undefined || this.refused.size === 0) return;
+    this.refusedTimer = setTimeout(() => {
+      this.refusedTimer = undefined;
+      // The chat is not to leave this device any more.
+      if (this.settings.engineMode === 'local-only') return this.refused.clear();
+      if (!this.settings.enabled || (this.settings.pauseWhenHidden && document.hidden)) return;
+      for (const [msg, { asking, ask }] of [...this.refused].reverse()) {
+        this.refused.delete(msg);
+        // Read again meanwhile, or gone.
+        if (asking !== this.asking || this.lastAsk.get(msg.injectionTarget) !== msg || isAsking(msg.rowElement) || this.rowRecycled(msg)) continue;
+        this.askedBack.add(msg);
+        void ask().then(() => {
+          if (!this.servicesDown) this.askRefused();
+        });
+        break;
+      }
+    }, REFUSED_ASK_MS);
   }
 
   /**
