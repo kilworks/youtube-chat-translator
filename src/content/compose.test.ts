@@ -1050,6 +1050,23 @@ describe('a key that sends, pressed while the translation is still being written
     document.body.removeEventListener('click', sent);
   });
 
+  it('is given up when translation is paused', async () => {
+    ui.write = new Promise<void>(() => undefined);
+    await previewFor(composer(), 'hola amigo como estas');
+    pressTab(composer());
+    ui.abandoned = 0;
+    controller!.updateSettings({ ...defaultSettings(), composeTargetLang: 'en', showComposerChip: false, targetLang: 'fr' });
+    expect(ui.abandoned).toBe(0);
+    controller!.updateSettings({ ...defaultSettings(), composeTargetLang: 'en', showComposerChip: false, targetLang: 'fr', enabled: false });
+    expect(ui.abandoned).toBe(1);
+    expect(press({})).toBe(false);
+    // Back on, the same words get their preview again.
+    controller!.updateSettings({ ...defaultSettings(), composeTargetLang: 'en', showComposerChip: false, targetLang: 'fr' });
+    composer().dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', bubbles: true }));
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    expect(ui.state).toBe('ready');
+  });
+
   it('is still held 2 s in while a slow write is on its way', async () => {
     let answer = (): void => undefined;
     ui.write = new Promise<void>((ok) => (answer = ok));

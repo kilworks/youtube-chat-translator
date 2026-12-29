@@ -733,7 +733,11 @@ describe('letters whose mark is not an accent for Unicode', () => {
     'reads "%s" and "%s" as the same line',
     (typed, back) => expect(readsTheSame(back, typed)).toBe(true),
   );
-  it.each([['kız', 'kaz'], ['łatwo', 'ładno'], ['соль', 'соло']])('tells "%s" from "%s"', (a, b) => expect(readsTheSame(a, b)).toBe(false));
+  // "ﾅｲｽ" came back as "ナイス" and was shown as a translation.
+  it.each([['ﾅｲｽ', 'ナイス'], ['ｶﾞﾝﾊﾞﾚ!', 'ガンバレ！'], ['ＮＩＣＥ', 'nice'], ['Nike™', 'Nike']])('reads "%s" and "%s", narrow or wide, as the same line', (typed, back) =>
+    expect(readsTheSame(back, typed)).toBe(true),
+  );
+  it.each([['ﾊｽ', 'バス'], ['kız', 'kaz'], ['łatwo', 'ładno'], ['соль', 'соло']])('tells "%s" from "%s"', (a, b) => expect(readsTheSame(a, b)).toBe(false));
 
   it.each([['lodz', 'jadę do łodz'], ['wloski', 'Włoski stream']])('finds the blocked word "%s" in "%s"', (word, line) =>
     expect(hasBlockedKeyword(line, { ...defaultSettings(), blockedKeywords: [word] })).toBe(true),

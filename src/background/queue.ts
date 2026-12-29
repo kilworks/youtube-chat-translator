@@ -80,10 +80,10 @@ export class TokenBucket {
     this.tokens = Math.min(this.capacity, this.tokens + 1);
   }
 
-  /** Under a quarter left: what is asked now should be grouped as much as it can be. */
-  isLow(): boolean {
+  /** How much to group what is asked now: 0 with a quarter left, 1 with an eighth, in proportion between. */
+  scarcity(): number {
     this.refill();
-    return this.tokens < this.capacity / 4;
+    return Math.min(1, Math.max(0, 2 - (8 * this.tokens) / this.capacity));
   }
 
   private refill(): void {

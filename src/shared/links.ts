@@ -144,8 +144,21 @@ export const linksIn = (text: string, rule = LINK_RE): RegExpExecArray[] => (MAY
 
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{', '）': '（', '」': '「', '』': '『', '】': '【', '》': '《' };
 
+/**
+ * A Korean particle behind a query, `?v=Ab1에서 봐요`: the sentence's. Only a particle of this list, right behind a plain
+ * letter or figure and at the end: nothing else of the address may go to an engine. A path keeps it, it may be a title (`/wiki/T1의`), and so does an anchor;
+ * 만 is left out, 5만 is 50,000.
+ */
+const PARTICLE = /(?<=[\w-])(?:에서|에게|한테|부터|까지|처럼|보다|하고|이랑|랑|으로|로|은|는|이|가|을|를|에|의|도|와|과)(?:는|도|만)?$/u;
+
 /** The link alone, without what belongs to the sentence: "seen x.com/a?", "(see x.com/a) ok". A bracket it opened itself stays. */
 export function trimLink(match: string): string {
+  const link = trimMarks(match);
+  return /\?[^#]*$/.test(link) ? link.replace(PARTICLE, '') : link;
+}
+
+/** trimLink for the punctuation alone. */
+export function trimMarks(match: string): string {
   let link = match;
   for (;;) {
     const last = link.at(-1) ?? '';

@@ -522,6 +522,67 @@ describe('a group with a line the provider cannot take', () => {
   });
 });
 
+/** Google refuses, and the next engine has nothing to say about this line: the reader is owed the refusal, or the bar reads "Translating" over a chat left as it is. */
+describe('a line only the refusing engine could have taken', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it.each([
+    ['too long for MyMemory', { responseStatus: '403', responseDetails: 'QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS' }],
+    ['left blank by MyMemory', { responseStatus: 200, responseData: { translatedText: '' } }],
+  ])('is refused by Google, then while Google rests (%s)', async (_, body) => {
+    vi.resetModules();
+    const { translateGroup: fresh } = await import('./index');
+    globalThis.fetch = vi.fn(async (url: string) => (url.includes('mymemory') ? new Response(JSON.stringify(body)) : new Response('', { status: 429 }))) as unknown as typeof fetch;
+    const ask = async () => (await fresh([{ messageId: '1', text: 'una linea', targetLang: 'fr' }], settings(['google', 'mymemory']), 1)).map((o) => !o.ok && o.error.code);
+    expect(await ask()).toEqual(['rate_limit']);
+    expect(await ask()).toEqual(['rate_limit']);
+  });
+
+  it('is the line\'s own fault when only a fallback rests', async () => {
+    vi.resetModules();
+    const { translateGroup: fresh } = await import('./index');
+    globalThis.fetch = vi.fn(async (url: string) => {
+      const u = new URL(url);
+      if (u.host.includes('mymemory')) return new Response('', { status: 429 });
+      return new Response(u.pathname.endsWith('/single') ? googleBody('') : JSON.stringify([['un', 'es'], ['', 'es']]));
+    }) as unknown as typeof fetch;
+    const ask = async () => (await fresh(['uno', 'dos'].map((text) => ({ messageId: text, text, targetLang: 'fr' })), settings(['google', 'mymemory']), 1)).map((o) => o.ok || o.error.code);
+    await ask(); // MyMemory refuses, and rests from here on
+    expect(await ask()).toEqual([true, 'empty']);
+  });
+
+  it('is not a refusal when DeepL rests, first in the list but asked last for this language', async () => {
+    vi.resetModules();
+    const { translateGroup: fresh } = await import('./index');
+    globalThis.fetch = vi.fn(async (url: string) => {
+      const u = new URL(url);
+      if (u.host.includes('deepl')) return new Response('', { status: 429 });
+      if (u.host.includes('mymemory')) return new Response(JSON.stringify({ responseStatus: 200, responseData: { translatedText: '' } }));
+      return new Response(u.pathname.endsWith('/single') ? googleBody('') : JSON.stringify([['un', 'es'], ['', 'es']]));
+    }) as unknown as typeof fetch;
+    const s = { ...settings(['deepl', 'google', 'mymemory']), deeplApiKey: 'k', deeplSmartRouting: true };
+    const ask = async (targetLang: string) => (await fresh(['uno', 'dos'].map((text) => ({ messageId: text, text, targetLang })), s, 1)).map((o) => o.ok || o.error.code);
+    await ask('de'); // DeepL leads there, refuses, and rests
+    expect(await ask('vi')).toEqual([true, 'empty']);
+  });
+
+  it('is a refusal for the lines of a group Google throttled one by one', async () => {
+    vi.resetModules();
+    const { translateGroup: fresh } = await import('./index');
+    globalThis.fetch = vi.fn(async (url: string) => {
+      const u = new URL(url);
+      if (u.host.includes('mymemory')) return new Response(JSON.stringify({ responseStatus: 200, responseData: { translatedText: '' } }));
+      if (!u.pathname.endsWith('/single')) return new Response(JSON.stringify([['one answer for two lines', 'en']]));
+      return u.searchParams.get('q') === 'dos' ? new Response('', { status: 429 }) : new Response(googleBody('un'));
+    }) as unknown as typeof fetch;
+    const out = await fresh(['uno', 'dos'].map((text) => ({ messageId: text, text, targetLang: 'fr' })), settings(['google', 'mymemory']), 1);
+    expect(out.map((o) => o.ok || o.error.code)).toEqual([true, 'rate_limit']);
+  });
+});
+
 describe('translateGroup, a service out for the day', () => {
   const originalFetch = globalThis.fetch;
   afterEach(() => {

@@ -41,6 +41,9 @@ describe('SettingsSchema', () => {
 });
 
 describe('parseSettingsJson', () => {
+  const { targetLang, displayStyle, providerOrder, composeInsertMode } = { ...defaultSettings(), targetLang: 'ja' };
+  const older = { targetLang, displayStyle, providerOrder, composeInsertMode };
+
   it('round-trips an exported payload', () => {
     const source = { ...defaultSettings(), targetLang: 'fr', concurrency: 8 };
     const back = parseSettingsJson(JSON.stringify(source));
@@ -49,13 +52,13 @@ describe('parseSettingsJson', () => {
   });
 
   it('fills defaults for a backup from an older build', () => {
-    const parsed = parseSettingsJson(JSON.stringify({ targetLang: 'ja' }));
+    const parsed = parseSettingsJson(JSON.stringify(older));
     expect(parsed.targetLang).toBe('ja');
     expect(parsed.concurrency).toBe(defaultSettings().concurrency);
   });
 
   it('drops unknown fields from a newer build', () => {
-    const parsed = parseSettingsJson(JSON.stringify({ targetLang: 'ja', futureOption: 42 }));
+    const parsed = parseSettingsJson(JSON.stringify({ ...older, futureOption: 42 }));
     expect(parsed.targetLang).toBe('ja');
     expect(parsed).not.toHaveProperty('futureOption');
   });

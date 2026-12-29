@@ -206,7 +206,7 @@ async function handleTranslate(req: TranslationRequest): Promise<TranslationOutc
     return { ok: false, error: { code: 'channel_budget', message: 'Channel budget exhausted' } };
   }
 
-  return coalescer.submit(req, key, channel !== undefined && !joins && bucketFor(channel).isLow());
+  return coalescer.submit(req, key, channel !== undefined && !joins ? bucketFor(channel).scarcity() : 0);
 }
 
 interface DeeplUsage {

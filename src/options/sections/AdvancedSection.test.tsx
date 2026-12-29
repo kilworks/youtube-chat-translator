@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
+import { act } from 'preact/test-utils';
 import { defaultSettings } from '~/shared/settings';
 
 vi.mock('~/shared/messages', () => ({
@@ -48,7 +49,7 @@ describe('Advanced section wording', () => {
 describe('number fields', () => {
   const type = (el: HTMLInputElement, v: string, event: 'input' | 'change') => {
     el.value = v;
-    el.dispatchEvent(new Event(event, { bubbles: true }));
+    void act(() => void el.dispatchEvent(new Event(event, { bubbles: true })));
   };
 
   it('save once on commit, not on each keystroke', () => {
@@ -60,12 +61,34 @@ describe('number fields', () => {
     expect(patches).toEqual([{ cacheMaxEntries: 15000 }]);
   });
 
+  it('save the higher number being typed when the page closes', () => {
+    const patches: object[] = [];
+    let root: HTMLElement;
+    void act(() => void (root = mount((p) => patches.push(p))));
+    type(root!.querySelector<HTMLInputElement>('[aria-label="Concurrent translations"]')!, '9', 'input');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(patches).toEqual([{ concurrency: 9 }]);
+  });
+
+  // Firefox sends the change of a focused field right after pagehide: 190 on the way to 19000 emptied most of the cache.
+  it('leave a lower number half typed alone when the page closes', () => {
+    const patches: object[] = [];
+    let root: HTMLElement;
+    void act(() => void (root = mount((p) => patches.push(p))));
+    const input = root!.querySelector<HTMLInputElement>('[aria-label="Cache max entries"]')!;
+    type(input, '190', 'input');
+    window.dispatchEvent(new Event('pagehide'));
+    type(input, '190', 'change');
+    expect(patches).toEqual([]);
+  });
+
   it('mark an empty or out-of-range value, never save it, and put the saved one back', () => {
     const patches: object[] = [];
     const input = mount((p) => patches.push(p)).querySelector<HTMLInputElement>('[aria-label="Concurrent translations"]')!;
     type(input, '99', 'input');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     type(input, '99', 'change');
+    type(input, '', 'input');
     type(input, '', 'change');
     expect(patches).toEqual([]);
     expect(input.value).toBe(String(defaultSettings().concurrency));
