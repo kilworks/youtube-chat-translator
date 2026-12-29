@@ -405,3 +405,28 @@ describe('a site name typed as an @name', () => {
     expect(maskLinks('thanks @bob.it was great').links).toEqual([]);
   });
 });
+
+describe('placeLinks, when the glossary leaves no word', () => {
+  // Shown with the link alone, the line would replace the message with the address the reader already sees.
+  it('shows nothing beside a link', () => {
+    expect(placeLinks('spam ⟦2⟧', 'spam x.com/a', ['x.com/a'], (t) => t.replace('spam', ''))).toEqual({ text: '', words: '' });
+  });
+});
+
+describe('the edges of putting a link back', () => {
+  it('shows nothing when the glossary leaves no word on a line without a link', () => {
+    expect(placeLinks('drop', 'drop', [], () => '', ['@a'])).toEqual({ text: '', words: '' });
+  });
+
+  it('puts a space back before a link glued behind one letter', () => {
+    expect(placeLinks('a⟦2⟧', 'a x.com/y', ['x.com/y'], (t) => t).text).toBe('a x.com/y');
+  });
+
+  it('takes the pieces of a dropped placeholder out when the line has one link and no name', () => {
+    expect(unmaskLinks('salut ⟦ voila', [{ mark: 1, link: 'x.com/a' }])).toBe('salut voila x.com/a');
+  });
+
+  it('leaves a link before the end of a sentence to the engine', () => {
+    expect(answerAround('gg x.com/a!', () => 'bien joué')).toBeUndefined();
+  });
+});

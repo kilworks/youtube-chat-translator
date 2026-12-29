@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { leavePage } from '~/test/leavePage';
 import { defaultSettings } from '~/shared/settings';
 
 /**
@@ -32,9 +33,8 @@ async function mount(hash = ''): Promise<HTMLElement> {
 const selected = (root: HTMLElement) => root.querySelector('[role=tab][aria-selected="true"]')?.id;
 
 describe('options landing tab', () => {
-  afterEach(() => {
-    document.body.innerHTML = '';
-    vi.unstubAllGlobals();
+  afterEach(async () => {
+    await leavePage();
     settings = defaultSettings();
   });
 
@@ -62,9 +62,8 @@ describe('options landing tab', () => {
 });
 
 describe('interface language button', () => {
-  afterEach(() => {
-    document.body.innerHTML = '';
-    vi.unstubAllGlobals();
+  afterEach(async () => {
+    await leavePage();
     settings = defaultSettings();
   });
 

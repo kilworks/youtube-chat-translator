@@ -171,7 +171,6 @@ for (const scheme of ['dark', 'light']) {
     );
 
     const file = `compose-${scheme}-${name}`;
-    await page.screenshot({ path: path.join(HERE, `${file}.png`) });
     writeFileSync(path.join(HERE, `${file}.html`), await page.content(), 'utf8');
     await page.close();
     report.push({ scheme, cas: name, ...measured });

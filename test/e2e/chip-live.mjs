@@ -156,7 +156,6 @@ for (const [scheme, dir] of [
   });
 
   await page.mouse.move(2000, 2000);
-  await page.screenshot({ path: path.join(HERE, `${name}.png`) });
 
   // The caret, which no longer splits the button.
   //
@@ -257,7 +256,6 @@ for (const [scheme, dir] of [
       ],
     };
   });
-  await page.screenshot({ path: path.join(HERE, `${name}-open.png`) });
   // Serialised so the UX kit's contrast and target-size scripts audit the chip
   // as this module actually renders it. The lang-chip*.html files beside this
   // one were written by a hand-typed harness and describe a chip that no longer

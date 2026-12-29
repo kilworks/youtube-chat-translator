@@ -132,7 +132,6 @@ for (const dir of ['ltr', 'rtl']) {
     );
 
     const name = `rtl-${dir}-${style}`;
-    await page.screenshot({ path: path.join(HERE, `${name}.png`) });
     writeFileSync(path.join(HERE, `${name}.html`), await page.content(), 'utf8');
     await page.close();
     report.push({ dir, style, ...measured });
@@ -181,7 +180,6 @@ for (const style of STYLES) {
       { lines: REPLIES, style },
     )),
   );
-  await page.screenshot({ path: path.join(HERE, `rtl-reply-${style}.png`) });
   await page.close();
 }
 await browser.close();

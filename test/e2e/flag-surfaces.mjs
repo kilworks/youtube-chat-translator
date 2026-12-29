@@ -4,7 +4,7 @@
  * The line badge and the compose badge shipped as grey boxes: the flag classes
  * were stacked on the slot, and the slot's `background` shorthand came later
  * in the sheet than the drawings, so it won at equal specificity. Nothing
- * asserted it. chat-live screenshots those lines and measures their density,
+ * asserted it. chat-live draws those lines and measures their density,
  * and a grey box has the same density as a flag.
  *
  * Built by the real inject() and setComposeTargetLang() against the real sheet,

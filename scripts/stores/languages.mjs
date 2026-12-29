@@ -70,3 +70,6 @@ export const chromeCode = (lang) => LISTINGS[lang].cws ?? LISTINGS[lang].dir.rep
 
 /** The devhub writes en-us, the API wants en-US. */
 export const apiLocale = (l) => l.replace(/-([a-z]+)$/, (_, r) => '-' + r.toUpperCase());
+
+/** Characters addons.mozilla.org takes in the notes to its reviewers. */
+export const REVIEWER_NOTE_MAX = 3000;

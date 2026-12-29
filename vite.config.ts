@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: 'happy-dom',
     globals: false,
-    setupFiles: ['src/test/lidSetup.ts'],
+    setupFiles: ['src/test/pageTimers.ts', 'src/test/lidSetup.ts'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     coverage: {
       provider: 'v8',
