@@ -5,6 +5,7 @@ import type { Settings } from '~/shared/settings';
 import { fetchSettings, patchSettings, watchSettings } from '~/shared/settingsClient';
 import { rootLogger } from '~/shared/logger';
 import { TranslationPipeline } from './pipeline';
+import { isAsking } from './asking';
 import {
   HANDLED_SELECTOR,
   applyChatScheme,
@@ -532,6 +533,9 @@ async function main(): Promise<void> {
     for (const row of root.querySelectorAll<HTMLElement>(`:is(${ROW_SELECTOR})[data-kt-id]`)) {
       if (row.style.display === 'none') continue;
       if (row.querySelector(HANDLED_SELECTOR)) continue;
+      // Still waiting for its answer, its "…" not drawn yet: the site's own scroll to a new line is a
+      // scroll too, and the sweep that follows it asked a slow line a second time.
+      if (isAsking(row)) continue;
       if (pickInjectionTarget(row).hasAttribute('title')) continue;
       row.removeAttribute('data-kt-id');
       retried++;
@@ -723,6 +727,12 @@ async function main(): Promise<void> {
     // A hidden and paused tab does this when it is shown again.
     else if (vue.enabled && !(document.hidden && vue.pauseWhenHidden) && settingsDiffer(read, vue, HIDING_KEYS)) {
       retryUntranslated(document, 'filters changed');
+    }
+
+    // "Pause when hidden" turned off from the popup or the options while this tab is hidden: its chat is wanted now.
+    if (vue.enabled && wasEnabled && document.hidden && prev.pauseWhenHidden && !vue.pauseWhenHidden) {
+      forgetUntranslated(document);
+      readAgain();
     }
 
     if (vue.enabled && !wasEnabled) attachForRoute(true);

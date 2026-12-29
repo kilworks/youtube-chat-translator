@@ -11,6 +11,7 @@ import { hasBrackets, linkFree, linkMark, placeholders, placeLinks, trimAroundMa
 import { phraseLanguage, rowLanguage } from '~/shared/transliterationGuard';
 import { createMetrics } from '~/shared/metrics';
 import { CYRILLIC_LANGS, isSharedCyrillic } from '~/shared/languages';
+import { whileAsking } from './asking';
 import { parseChatContent } from './emoteParser';
 import { KeptWords } from './keptWords';
 import { countUsage } from './usage';
@@ -371,6 +372,12 @@ export class TranslationPipeline {
     return asking !== this.asking && !(asking.startsWith(`${this.effTarget} `) && this.rowRecycled(msg));
   }
 
+  /** `answer`, its row left to it by the sweeps for as long as the question asked now is the one that counts for that row. */
+  private whileWanted<T>(msg: IncomingDomMessage, answer: Promise<T>): Promise<T> {
+    const asking = this.asking;
+    return whileAsking(msg.rowElement, () => asking === this.asking && !this.rowRecycled(msg), answer);
+  }
+
   /**
    * Cheap filters + one detection. Everything before the detection stays
    * synchronous, so the dedup slot is claimed in arrival order. Returns the
@@ -534,7 +541,8 @@ export class TranslationPipeline {
     if (blocked) return markSkipped(msg.injectionTarget, '');
     const rowText = extractMessageText(msg.rowElement);
     const asking = this.asking;
-    const prepared = await this.prepare(msg.text, msg);
+    // Naming the language waits for the worker too, long when it wakes up and loads its model.
+    const prepared = await this.whileWanted(msg, this.prepare(msg.text, msg));
     // A filter or the language changed during the detection: the line was read again since.
     if (asking !== this.asking) return;
     // The detection can take a few milliseconds on Firefox, long enough for the
@@ -688,12 +696,12 @@ export class TranslationPipeline {
     // guessed it. A guessed `sl` makes the engine translate from the wrong
     // language, and the result is either dropped for matching the original or
     // shown while saying something else.
-    const outcome = await this.requestCloud(real, target, msg.channel, this.askAnew.has(msg), hint, this.slangIn.has(msg));
+    const outcome = await this.whileWanted(msg, this.requestCloud(real, target, msg.channel, this.askAnew.has(msg), hint, this.slangIn.has(msg)));
     clearTimeout(loading);
     // The reader changed language or a filter meanwhile: neither this answer nor its error is for this row any more.
     if (this.outdated(msg, asking)) return this.leaveStale(msg);
     if (outcome?.ok === false && outcome.error.code === 'disabled') return this.leaveUnread(msg);
-    if ((!outcome || (!outcome.ok && outcome.error.code !== 'channel_budget')) && (await this.answerOnDevice(msg, real, sourceLang, hint))) return;
+    if ((!outcome || (!outcome.ok && outcome.error.code !== 'channel_budget')) && (await this.whileWanted(msg, this.answerOnDevice(msg, real, sourceLang, hint)))) return;
     // Again: the model took its time too.
     if (this.outdated(msg, asking)) return this.leaveStale(msg);
     if (!outcome) {
@@ -810,8 +818,10 @@ export class TranslationPipeline {
     const target = this.effTarget;
     const asking = this.asking;
     const words = linkFree(flat);
-    await ensureLid(words);
-    const outcome = await this.requestAgain(flat, target, msg.channel, confidentLanguage(words));
+    await this.whileWanted(msg, ensureLid(words));
+    // The line was read again meanwhile, and asks its own.
+    if (this.outdated(msg, asking)) return this.leaveStale(msg);
+    const outcome = await this.whileWanted(msg, this.requestAgain(flat, target, msg.channel, confidentLanguage(words)));
     if (this.outdated(msg, asking)) return this.leaveStale(msg);
     if (outcome?.ok === false && outcome.error.code === 'disabled') return this.leaveUnread(msg);
     if (!outcome?.ok) {
@@ -842,7 +852,7 @@ export class TranslationPipeline {
   /** `first` is the answer in hand: a second request refused falls back on it. */
   private async retryInChannelLanguage(msg: IncomingDomMessage, real: string, lang: string, first: RawResult): Promise<void> {
     // Forced in this channel's language: never overwrite the shared cross-channel cache.
-    const outcome = await this.requestAgain(real, this.effTarget, msg.channel, lang, true);
+    const outcome = await this.whileWanted(msg, this.requestAgain(real, this.effTarget, msg.channel, lang, true));
     if (__KT_METRICS__ && outcome?.ok) metrics.count('retry.channel.answered');
     this.applyTranslation(msg, real, outcome?.ok ? outcome.result : first, { store: false, normalized: true, channelAsked: first.detectedLang || 'auto' });
   }
