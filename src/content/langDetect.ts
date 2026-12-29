@@ -4,6 +4,7 @@ import { isAmount, isLaughter, laughterLanguage, withoutFaces } from '~/shared/l
 import { isArabizi } from '~/shared/arabizi';
 import { romanisedLanguage } from '~/shared/romanised';
 import { send } from '~/shared/messages';
+import { isSharedCyrillic } from '~/shared/languages';
 import type { LidPrediction } from '~/shared/lid/model';
 
 const COMMON_SHORT_TOKENS = new Set([
@@ -2739,6 +2740,9 @@ export function setSyncLidPredictor(fn: SyncLidFn | undefined): void {
  *   simplified lines and single characters.
  */
 const NON_LETTER = /[^\p{L}]/gu;
+/** "да", "топ", "чо" came out Bulgarian at full confidence, and a Russian-only list deleted them. */
+const believed = (key: string, pred: LidPrediction | undefined): LidPrediction | undefined =>
+  pred && pred.lang !== 'ru' && isSharedCyrillic(key) ? undefined : pred;
 const KANA_LENGTH_MARKS = /[\u30fc\uff70]/g;
 const HAN_ONLY_LETTERS = /^\p{Script=Han}+$/u;
 
@@ -2805,7 +2809,7 @@ function getCachedOrSyncLid(trimmed: string): LidPrediction | undefined {
   const key = lidText(trimmed);
   if (LID_MEMO.has(key)) return LID_MEMO.get(key);
   if (!syncLidPredictor) return undefined;
-  const pred = syncLidPredictor(key);
+  const pred = believed(key, syncLidPredictor(key));
   if (LID_MEMO.size >= MEMO_MAX) LID_MEMO.delete(LID_MEMO.keys().next().value!);
   LID_MEMO.set(key, pred);
   return pred;
@@ -2837,7 +2841,7 @@ export async function ensureLid(text: string): Promise<LidPrediction | undefined
     .then((pred) => {
       INFLIGHT_LID.delete(key);
       if (LID_MEMO.size >= MEMO_MAX) LID_MEMO.delete(LID_MEMO.keys().next().value!);
-      LID_MEMO.set(key, pred);
+      LID_MEMO.set(key, believed(key, pred));
       // Drop any pre-warm memo so confidentLanguage/detectLanguage pick up the verdict.
       LOOKUP_MEMO.delete(trimmed);
       DETECT_MEMO.delete(trimmed);

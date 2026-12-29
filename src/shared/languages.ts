@@ -262,6 +262,21 @@ export const NON_LATIN_TARGETS = new Set([
 ]);
 
 /**
+ * Everyday Russian chat words that the classifier names Bulgarian or Ukrainian at full confidence, and
+ * that a neighbour may write too: on their own they are no evidence of either.
+ */
+const SHARED_CYRILLIC = new Set('да не но ок топ го чо че ясно прив точно мид клатч слив катку'.split(' '));
+
+/** A line made of those words and nothing else: "да", "топ 😂", "ок ясно". */
+export function isSharedCyrillic(text: string): boolean {
+  const words = text.toLowerCase().replace(/[@＠]\S+|https?:\/\/\S+/g, ' ').match(/\p{L}+/gu);
+  return words !== null && words.every((w) => SHARED_CYRILLIC.has(w));
+}
+
+/** The languages of the product written in Cyrillic. */
+export const CYRILLIC_LANGS = new Set(['ru', 'uk', 'bg']);
+
+/**
  * Reading languages worth a second try on a short line the engine took for English, and so spelled
  * out by sound ("petit stream", "bel stream"). Another answer stands: "kya haal hai" is Hindi in
  * Latin letters. Measured on Google, 26 short English lines and 31 game names against each: these

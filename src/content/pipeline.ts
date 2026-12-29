@@ -10,6 +10,7 @@ import { asRead, lowerShouted } from '~/shared/normalize';
 import { hasBrackets, linkFree, linkMark, placeholders, placeLinks, trimAroundMarks, wordsAlone } from '~/shared/links';
 import { phraseLanguage, rowLanguage } from '~/shared/transliterationGuard';
 import { createMetrics } from '~/shared/metrics';
+import { CYRILLIC_LANGS, isSharedCyrillic } from '~/shared/languages';
 import { parseChatContent } from './emoteParser';
 import { KeptWords } from './keptWords';
 import { countUsage } from './usage';
@@ -1094,7 +1095,9 @@ export class TranslationPipeline {
     if (langs.every((l) => isReadLang(l, this.settings)) && skipOnVerdictForStream(said, said, true, text, sure, this.prior.family(), this.prior.cantonese())) {
       return leave(localised('skipReadLang', 'you already read its language'), 'skip_lang');
     }
-    const byLang = unnamed ? shouldDropBySourceLang(said, this.settings) : undefined;
+    // "топ" alone comes back as Kazakh, "да" as Macedonian: no reason to leave it from a list that holds a Cyrillic language.
+    const taken = unnamed && !(isSharedCyrillic(text) && this.settings.sourceLangAllowlist.some((code) => CYRILLIC_LANGS.has(code.toLowerCase())));
+    const byLang = taken ? shouldDropBySourceLang(said, this.settings) : undefined;
     return byLang ? leave(dropReasons()[byLang] ?? byLang, 'skip_rule') : undefined;
   }
 
