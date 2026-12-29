@@ -83,6 +83,9 @@ export const CHAT_PANEL_SELECTOR = `yt-live-chat-renderer, ${SHARED_TESTS.panel}
  */
 export const COMPOSE_SELECTORS = ['yt-live-chat-text-input-field-renderer #input[contenteditable]:not([contenteditable="false"])'];
 
+/** The button that sends the box. Read in the template of YouTube's own chat script, 2026-12-29. */
+export const SEND_BUTTON = 'yt-live-chat-message-input-renderer #send-button';
+
 /** The row of the message box (avatar, field, emoji button), where the language chip sits. */
 export const ACTION_BAR_SELECTOR = 'yt-live-chat-message-input-renderer #top';
 

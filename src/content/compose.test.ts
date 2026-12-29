@@ -11,6 +11,7 @@ const ui = vi.hoisted(() => ({
   onInsert: undefined as (() => void) | undefined,
   /** The write into the editor, when it goes through the worker. */
   write: undefined as Promise<void> | undefined,
+  abandoned: 0,
   mounted: true,
   chipOn: false,
 }));
@@ -19,6 +20,7 @@ const net = vi.hoisted(() => ({ asked: [] as string[], last: undefined as unknow
 // The panel and the network are faked; what is under test is when the
 // controller decides to insert, and what.
 vi.mock('./composeUi', () => ({
+  abandonWrite: () => void ui.abandoned++,
   insertIntoComposer: (_el: HTMLElement, text: string) => {
     ui.inserted.push(text);
     return ui.write && { done: ui.write };
@@ -1001,6 +1003,51 @@ describe('a key that sends, pressed while the translation is still being written
     done();
     await vi.advanceTimersByTimeAsync(0);
     expect(press({})).toBe(false);
+  });
+
+  it('is given up when the preview stops, off or away from the chat', async () => {
+    ui.write = new Promise<void>(() => undefined);
+    await previewFor(composer(), 'hola amigo como estas');
+    pressTab(composer());
+    ui.abandoned = 0;
+    controller!.stop();
+    expect(ui.abandoned).toBe(1);
+    controller!.start();
+    expect(press({})).toBe(false);
+  });
+
+  it('is not held in the box of the next channel', async () => {
+    ui.write = new Promise<void>(() => undefined);
+    await previewFor(composer(), 'hola amigo como estas');
+    pressTab(composer());
+    expect(press({})).toBe(true);
+    const next = composer().cloneNode() as HTMLElement;
+    composer().replaceWith(next);
+    ui.abandoned = 0;
+    // As the page watcher finds it.
+    await vi.advanceTimersByTimeAsync(600);
+    expect(ui.abandoned).toBe(1);
+    expect(press({})).toBe(false);
+  });
+
+  it('holds a click on the send button too, and only that one', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<yt-live-chat-message-input-renderer><div id="send-button"><button><svg></svg></button></div></yt-live-chat-message-input-renderer><button id="other"></button>');
+    const sent = vi.fn();
+    document.body.addEventListener('click', sent);
+    const click = (at: string): void => void document.querySelector(at)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    let done = (): void => undefined;
+    ui.write = new Promise<void>((ok) => (done = ok));
+    await previewFor(composer(), 'hola amigo como estas');
+    pressTab(composer());
+    click('button svg');
+    expect(sent).not.toHaveBeenCalled();
+    click('#other');
+    expect(sent).toHaveBeenCalledTimes(1);
+    done();
+    await vi.advanceTimersByTimeAsync(0);
+    click('button svg');
+    expect(sent).toHaveBeenCalledTimes(2);
+    document.body.removeEventListener('click', sent);
   });
 
   it('is still held 2 s in while a slow write is on its way', async () => {

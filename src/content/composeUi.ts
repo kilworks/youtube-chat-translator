@@ -10,7 +10,7 @@
 import { setWordsWithHandles } from './handle';
 import { getLang } from '~/shared/languages';
 import { flagEl } from '~/shared/flags';
-import { COMPOSE_PANEL_GAP, computePanelGeom, emotesEnNoms, overlayCoversPanel } from './composeLogic';
+import { COMPOSE_PANEL_GAP, computePanelGeom, emotesEnNoms, overlayCoversPanel, WRITE_UNANSWERED_MS } from './composeLogic';
 import { send } from '~/shared/messages';
 import { showToast } from './injector';
 import { chatLang, msg } from './msg';
@@ -468,23 +468,62 @@ export function insertIntoComposer(el: HTMLElement, text: string, mode: 'insert'
     el.focus();
     // Editable block: written in the page world (background/youtubeWrite). No box
     // reachable there (a browser without world MAIN): the DOM replace.
-    for (const old of document.querySelectorAll('[data-kt-composer]')) old.removeAttribute('data-kt-composer');
-    el.dataset.ktComposer = '';
-    const done = send({ type: 'compose.write', text, before: raw })
-      .then((r) => r.type === 'ack', () => false)
-      .then((written) => {
-        if (!written && el.textContent !== raw) {
-          // The worker can take a while to wake: words typed meanwhile are never replaced.
-          if (readComposerText(el).trim() !== text.trim()) copyAndToast(text);
-          return;
-        }
-        if (!written) replaceAll(el, emotesEnNoms(text));
-        rescueIfLost(el, before, text);
-      });
-    return { done };
+    // One write at a time: a box left with one on its way (the previous chat's) keeps its words.
+    abandonWrite();
+    return writeFromPage(el, text, before, raw);
   } catch {
     copyAndToast(text);
   }
+}
+
+/** The box was left for another one, or the preview is off: what is on its way to it is neither written nor copied. */
+export function abandonWrite(): void {
+  document.querySelector('[data-kt-composer]')?.removeAttribute('data-kt-composer');
+}
+
+/**
+ * Has the worker write in the page's world, for as long as the box holds what was typed. The mark on
+ * the box is the right to write: the page script takes it as it writes, and it is withdrawn here, for
+ * good, the moment the text changes or the wait runs out. An answer can then be as late as it likes.
+ */
+function writeFromPage(el: HTMLElement, text: string, before: string, raw: string): PendingWrite {
+  const box = crypto.randomUUID();
+  el.dataset.ktComposer = box;
+  const unwritten = (): boolean => el.dataset.ktComposer === box;
+  const withdraw = (): void => {
+    if (unwritten()) delete el.dataset.ktComposer;
+  };
+  let change = (_end: string): void => undefined;
+  const changed = new Promise<string>((ok) => (change = ok));
+  const changes = new MutationObserver(() => {
+    // The mark gone, the words that move are the page script's: its answer follows.
+    if (!unwritten() || readComposerText(el).trim() === before) return;
+    withdraw();
+    change('changed');
+  });
+  changes.observe(el, { childList: true, characterData: true, subtree: true });
+
+  const answer = send({ type: 'compose.write', text, before: raw, box }).then(
+    (r) => (r.type === 'ack' ? 'written' : 'refused'),
+    () => 'refused',
+  );
+  const late = new Promise<string>((ok) => setTimeout(() => ok('late'), WRITE_UNANSWERED_MS));
+  const done = Promise.race([answer, late, changed]).then((end) => {
+    const still = unwritten();
+    withdraw();
+    if (end === 'changed' || !el.isConnected) return;
+    if (end === 'written') rescueIfLost(el, before, text);
+    else if (end === 'late') {
+      // Never written, and it never will be: the reader is still owed their translation.
+      if (still && text.trim() !== before) copyAndToast(text);
+    } else if (still) {
+      // No box reachable (a browser without world MAIN), or the insert refused: the DOM replace.
+      replaceAll(el, emotesEnNoms(text));
+      rescueIfLost(el, before, text);
+    } else if (el.textContent !== raw) copyAndToast(text); // refused half way
+  });
+  void done.finally(() => changes.disconnect());
+  return { done };
 }
 
 /** Copy the translation when, once the page had a frame to apply it, the box does not hold it. */

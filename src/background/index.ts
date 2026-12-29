@@ -442,13 +442,14 @@ onMessage(async (msg, sender): Promise<RuntimeResponse | void> => {
     case 'compose.write': {
       if (typeof msg.text !== 'string' || msg.text.length > MAX_TEXT_LENGTH) return NOT_ALLOWED;
       if (typeof msg.before !== 'string' || msg.before.length > MAX_TEXT_LENGTH) return NOT_ALLOWED;
+      if (typeof msg.box !== 'string' || msg.box.length > 64) return NOT_ALLOWED;
       const tabId = sender.tab?.id;
       if (tabId === undefined) return { type: 'error', payload: { message: 'no tab' } };
       const [res] = await chrome.scripting.executeScript({
         target: { tabId, frameIds: [sender.frameId ?? 0] },
         world: 'MAIN',
         func: writeToYouTubeComposer,
-        args: [msg.text, msg.before],
+        args: [msg.text, msg.before, msg.box],
       });
       return res?.result === true ? { type: 'ack' } : { type: 'error', payload: { message: 'no editor' } };
     }
