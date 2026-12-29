@@ -211,6 +211,7 @@ async function multiWithClient(reqs: TranslationRequest[], client: string, signa
 async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Promise<ProviderResult[]> {
   if (reqs.length === 1) return [await call(reqs[0]!, ctx)];
   let out: ProviderResult[];
+  let groupAnswered = true;
   try {
     const primary = nextClient();
     try {
@@ -225,6 +226,7 @@ async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Prom
         // The group endpoint can go blank for one pair of languages while the other endpoint still
         // answers. One line asks: when it gets nothing either, this throws and Google rests.
         const alone = await call(reqs[0]!, ctx);
+        groupAnswered = false;
         return [alone, ...reqs.slice(1).map((): ProviderResult => ({ translatedText: '', detectedLang: 'auto' }))];
       });
     }
@@ -235,11 +237,11 @@ async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Prom
       metrics.count('google.batch.fallback');
       metrics.timing('google.batch.fallback.items', reqs.length);
     }
-    return perLine(reqs, reqs.map((_, i) => i), ctx, []);
+    return perLine(reqs, reqs.map((_, i) => i), ctx, [], false);
   }
   // A blank line among answered ones is asked again alone rather than shown blank.
   const blank = out.flatMap((r, i) => (r.translatedText.trim() ? [] : [i]));
-  return blank.length > 0 ? perLine(reqs, blank, ctx, out) : out;
+  return blank.length > 0 ? perLine(reqs, blank, ctx, out, groupAnswered) : out;
 }
 
 /**
@@ -252,8 +254,8 @@ async function multiCall(reqs: TranslationRequest[], ctx: ProviderContext): Prom
  *
  * A refused line stays blank, which the chain hands to the next provider: one
  * refusal used to reject the answered lines with it. Nothing answered is a failure.
- * Throttling is reported only when every line is asked alone (`base` empty): beside
- * a group reply that just came back, one refused line says nothing about Google.
+ * Throttling is reported only when no group reply came back (`groupAnswered` false):
+ * beside one that did, one refused line says nothing about Google.
  * A blank answer is no refusal either: all of them blank is the failure above.
  */
 async function perLine(
@@ -261,6 +263,7 @@ async function perLine(
   which: number[],
   ctx: ProviderContext,
   base: ProviderResult[],
+  groupAnswered: boolean,
 ): Promise<ProviderResult[]> {
   const results = [...base];
   let refused: Error | undefined;
@@ -270,7 +273,7 @@ async function perLine(
       pool.add(async () => {
         results[i] = await call(reqs[i]!, ctx).catch((err: unknown) => {
           refused = err instanceof Error ? err : new ProviderError('google', 'unknown', String(err));
-          const throttled = base.length === 0 && err instanceof ProviderError && err.code === 'rate_limit' && !(err instanceof BlankAnswer) ? err : undefined;
+          const throttled = !groupAnswered && err instanceof ProviderError && err.code === 'rate_limit' && !(err instanceof BlankAnswer) ? err : undefined;
           return { translatedText: '', detectedLang: 'auto', throttled };
         });
       }),

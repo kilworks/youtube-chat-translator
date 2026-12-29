@@ -36,7 +36,7 @@ export type RuntimeMessage =
   | { type: 'debug.decisions' }
   /** Write a translation into the YouTube message box, see background/youtubeWrite. */
   /** `before`: what the box held when it was translated. Anything else in it is left alone. */
-  | { type: 'compose.write'; text: string; before: string }
+  | { type: 'compose.write'; text: string; before: string; box: string }
   /** Opt-in usage counts from a page, about once a minute (shared/usage.ts). */
   | { type: 'usage.add'; counts: UsageCounts; env?: UsageEnv }
   /** The chat catalogue for one locale, kept out of the page script. */

@@ -8,7 +8,7 @@ import { Check } from '../components/Check';
 import { useOnLeave } from '../useOnLeave';
 import { flagClass } from '~/shared/flags';
 import { handleFromEntry, liveFromEntry } from '~/content/platform/youtube';
-import { splitWords, withoutAccents } from '~/shared/normalize';
+import { forSearch, splitWords } from '~/shared/normalize';
 import { ignoredGlossaryLines } from '~/shared/glossary';
 import { numberField } from '../numberField';
 
@@ -265,9 +265,9 @@ function LangPicker({
   const named = (name: string): string | undefined => list && `${name}, ${list}`;
   const [langQuery, setLangQuery] = useState('');
   const shown = useMemo(() => {
-    const q = withoutAccents(langQuery.trim());
+    const q = forSearch(langQuery.trim());
     if (!q) return langs;
-    return langs.filter((l) => withoutAccents(l.name).includes(q) || withoutAccents(l.code).includes(q));
+    return langs.filter((l) => forSearch(l.name).includes(q) || forSearch(l.code).includes(q));
   }, [langs, langQuery]);
   return (
     <>

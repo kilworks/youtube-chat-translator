@@ -23,6 +23,8 @@ const SUPPORTED = new Set<string>(['en', ...CHAT_LOCALES]);
 
 /** The catalogue in force. Undefined means English, which needs no table. */
 let table: Record<string, string> | undefined;
+/** The language the catalogue is in: the one chosen since may not have come yet. */
+let tableLang = 'en';
 
 /**
  * The locale the chat should speak.
@@ -64,6 +66,7 @@ export function setContentLocale(uiLang: string | undefined): string {
 /** Install the catalogue for the locale setContentLocale chose. */
 export function setChatTable(t: Record<string, string> | undefined): void {
   table = t;
+  tableLang = uiLocale().replace('_', '-');
 }
 
 /**
@@ -79,7 +82,7 @@ export function chatDir(): 'rtl' | 'ltr' {
  * read as English takes the Chinese shape of its characters and the English voice of a screen reader.
  */
 export function chatLang(): string {
-  return table ? uiLocale().replace('_', '-') : 'en';
+  return table ? tableLang : 'en';
 }
 
 export function msg(key: string, fallback: string, subs?: string[]): string {

@@ -105,7 +105,7 @@ export function normalizeLang(raw: string): string {
   // The whole tag, then without its last part: 'zh-hant-tw' is 'zh-hant' (Traditional), not 'zh'.
   for (let tag = lower; tag; tag = tag.slice(0, Math.max(0, tag.lastIndexOf('-')))) {
     if (BY_CODE.has(tag)) return tag;
-    const variant = REGION_VARIANTS[tag];
+    const variant = Object.hasOwn(REGION_VARIANTS, tag) ? REGION_VARIANTS[tag] : undefined;
     if (variant) return variant;
   }
   return lower;

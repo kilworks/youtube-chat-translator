@@ -498,6 +498,7 @@ export function mountLangChip(composer: HTMLElement, state: ChipState, h: ChipHa
     if (wasInside) chip.focus();
   };
   const open = (): void => {
+    menu.lang = chatLang();
     fillMenu(menu, current, h, close);
     menu.hidden = false;
     chip.setAttribute('aria-expanded', 'true');

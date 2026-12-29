@@ -52,6 +52,10 @@ describe('normalizeLang — codes the providers answer with', () => {
     expect(normalizeLang('NB')).toBe('no');
     expect(normalizeLang('auto')).toBe('auto');
   });
+
+  it('gives a code back for a name every object carries', () => {
+    for (const name of ['constructor', 'constructor-x']) expect(normalizeLang(name), name).toBe(name);
+  });
 });
 
 describe('normalizeLang — regional variants', () => {

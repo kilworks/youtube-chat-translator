@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setUiLocale } from '~/shared/languages';
 import { defaultSettings } from '~/shared/settings';
 import { mountComposePreview, setComposeTargetLang, unmountComposePreview, updateComposePreview } from './composeUi';
-import { inject, mountFloatingBar, showToast, unmountFloatingBar } from './injector';
-import { KeptLines, translateKept } from './kept';
+import { inject, mountFloatingBar, showToast, unmountFloatingBar, updateFloatingBar } from './injector';
+import { mountLangChip, unmountLangChip } from './langChip';
+import { KeptLines, relabelKept, translateKept } from './kept';
 import { setChatTable } from './msg';
 import { openReport } from './report';
 import { youtubeChat } from './youtubeFixtures';
@@ -15,6 +16,8 @@ import { youtubeChat } from './youtubeFixtures';
  */
 const noop = () => {};
 const line = { original: 'hello', translated: 'x', from: 'en', to: 'ja', provider: 'google' } as const;
+
+const handlers = { onToggle: noop, onTargetLang: noop, onOpenOptions: noop, onEnableLocal: noop, onUsageAnswer: noop, onHelpAsked: noop };
 
 describe.each(['ja', 'ko'])('text in %s', (lang) => {
   beforeEach(() => {
@@ -75,6 +78,42 @@ describe.each(['ja', 'ko'])('text in %s', (lang) => {
     }
   });
 
+  it('says the language chosen since the button of the message box was drawn, in its list', () => {
+    setUiLocale('fr');
+    const box = document.body.appendChild(document.createElement('div')).appendChild(document.createElement('div'));
+    mountLangChip(box, { mode: 'auto', code: 'en', favorites: [] }, { onPick: noop, onAuto: noop });
+    setUiLocale(lang);
+    setChatTable({ any: 'text' });
+    document.querySelector<HTMLElement>('#kt-lang-chip')!.click();
+    expect(document.querySelector('#kt-lang-menu')!.getAttribute('lang')).toBe(lang);
+    unmountLangChip();
+  });
+
+  it('says the language chosen since the bar, its list and the mark of a deleted line were drawn', () => {
+    setUiLocale('fr');
+    setChatTable({ any: 'text' });
+    document.body.innerHTML = '<div id="channel-chatroom" class="chat-room__content"></div><div id="a"></div>';
+    mountFloatingBar(document.body.firstElementChild!, defaultSettings(), handlers);
+    const row = document.querySelector('#a')!;
+    const kept = new KeptLines();
+    kept.setEnabled(true);
+    kept.remember(row, row, 'hello', 'viewer');
+    kept.keepHere(row, row);
+
+    setUiLocale(lang);
+    // Not loaded yet, or never: the words are still the old ones.
+    updateFloatingBar(defaultSettings());
+    expect(document.querySelector('.kt-float')!.getAttribute('lang')).toBe('fr');
+    setChatTable({ barOptionsTip: 'options here', barLangDir: 'languages here' });
+    updateFloatingBar(defaultSettings());
+    expect(document.querySelector('.kt-float-opts')!.getAttribute('aria-label')).toBe('options here');
+    expect(document.querySelector<HTMLElement>('.kt-float-opts')!.title).toBe('options here');
+    expect(document.querySelector<HTMLElement>('.kt-float-lang')!.title).toBe('languages here');
+    relabelKept(document);
+    document.querySelector<HTMLElement>('.kt-float-lang')!.click();
+    for (const box of ['.kt-float', '#kt-float-lang-menu', '.kt-kept-mark']) expect(document.querySelector(box)!.getAttribute('lang'), box).toBe(lang);
+  });
+
   it('says English while the catalogue has not come', () => {
     setChatTable(undefined);
     showToast('x');
@@ -93,5 +132,22 @@ it('writes a regional interface language as the browser reads it', () => {
 });
 
 it.each(['src/content/inject.css', 'src/shared/tailwind.css'])('%s keeps a Korean word on one line', (file) => {
-  expect(readFileSync(file, 'utf8')).toMatch(/(?:\[lang='ko'\]:not\(:root\)|:lang\(ko\)) \{\s*word-break: keep-all;/);
+  expect(readFileSync(file, 'utf8')).toMatch(/(?:\[lang='ko'\][^{]*|:lang\(ko\)) \{\s*word-break: keep-all;/);
+});
+
+it('breaks lines at Korean spaces in our own text only, not in the site\'s', () => {
+  const rule = /^(.*\[lang='ko'\].*) \{$/m.exec(readFileSync('src/content/inject.css', 'utf8'))![1]!;
+  document.body.innerHTML = '<p lang="ko">site</p><div class="chat-room" lang="ko">site</div><div id="row"></div>';
+  document.documentElement.className = 'kt-hide-original';
+  document.body.lang = 'ko';
+  setUiLocale('ko');
+  setChatTable({ any: 'text' });
+  inject(document.querySelector('#row')!, { messageId: 'm', translatedText: 'line', detectedLang: 'en', provider: 'google', cached: false }, { ...defaultSettings(), targetLang: 'ko' });
+  showToast('notice');
+  expect([...document.querySelectorAll(rule)].map((el) => el.textContent)).toEqual(['line', 'notice']);
+  document.documentElement.className = '';
+  document.body.removeAttribute('lang');
+  setUiLocale(undefined);
+  setChatTable(undefined);
+  document.body.innerHTML = '';
 });
