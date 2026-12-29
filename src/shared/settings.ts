@@ -473,7 +473,7 @@ export function parseSettingsJson(json: string): Settings {
   const raw: unknown = JSON.parse(json);
   const known = isRecord(raw) ? Object.keys(raw).filter((k) => Object.hasOwn(SettingsSchema.shape, k)) : [];
   // Read as the storage is: one value unknown here must not cost the others. Nothing readable is no settings file.
-  const file = known.length === 0 || unreadable(raw).length < known.length ? readStored(raw) : undefined;
+  const file = unreadable(raw).length < known.length ? readStored(raw) : undefined;
   if (!file) throw new Error('Invalid settings JSON');
   // The old default engine, written down by every save, picked or not: moved here as loadSettings moves it.
   return file.engineMode === 'local-first' && !known.includes('engineModeMoved') ? { ...file, engineMode: 'cloud-first' } : file;

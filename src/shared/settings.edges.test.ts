@@ -122,7 +122,7 @@ describe('a settings file from another version', () => {
   });
 
   it('is refused when it is no settings file', async () => {
-    for (const json of ['[]', 'null', '7', '{"displayStyle":"bubble"}']) await expect(importSettings(json), json).rejects.toThrow();
+    for (const json of ['[]', 'null', '7', '{}', '{"foo":1}', '{"displayStyle":"bubble"}']) await expect(importSettings(json), json).rejects.toThrow();
   });
 
   // Every save before 2026-11-05 wrote local-first down, picked or not: the file gets the move the storage got.
