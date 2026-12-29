@@ -41,6 +41,8 @@ const THROTTLE_HOLD_MS = 5000;
 const LOADING_DELAY_MS = 1000;
 /** Between two lines asked again after an outage: a service that just came back gets no burst. */
 const REFUSED_ASK_MS = 500;
+/** Refusals that are about the line, not the service. */
+const LINE_REFUSALS = new Set(['unsupported', 'empty', 'bad_request']);
 
 export interface IncomingDomMessage {
   rowElement: Element;
@@ -703,7 +705,7 @@ export class TranslationPipeline {
       const code = outcome?.error.code;
       // Refused before any service was asked: a line asked again keeps its chance.
       const again = (code === 'channel_budget' || code === 'saturated') && this.askedBack.delete(msg);
-      if (code !== 'channel_budget' || again) this.noteRefused(msg, () => this.translateAndApply(msg, real, sourceLang, hint));
+      if (code !== 'channel_budget' || again) this.noteRefused(msg, () => this.translateAndApply(msg, real, sourceLang, hint), code !== undefined && LINE_REFUSALS.has(code));
     }
     if (!outcome) {
       this.showFailure(msg, real);
@@ -950,11 +952,13 @@ export class TranslationPipeline {
   /** The last answer was a failure. */
   private servicesDown = false;
 
-  private noteRefused(msg: IncomingDomMessage, ask: () => Promise<void>): void {
-    // Still failing: the others wait for the next answer.
-    this.servicesDown = true;
-    clearTimeout(this.refusedTimer);
-    this.refusedTimer = undefined;
+  private noteRefused(msg: IncomingDomMessage, ask: () => Promise<void>, ofLine = false): void {
+    // Still failing: the others wait for the next answer. A line refused for itself says nothing of the services.
+    if (!ofLine) {
+      this.servicesDown = true;
+      clearTimeout(this.refusedTimer);
+      this.refusedTimer = undefined;
+    }
     if (this.askedBack.has(msg)) return;
     // As many as a chat shows at once, and more: the oldest goes.
     if (this.refused.size >= 200) this.refused.delete(this.refused.keys().next().value!);
