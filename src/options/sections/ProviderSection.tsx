@@ -6,6 +6,7 @@ import type { ProviderStatus } from '~/shared/types';
 import { localNumber, type TFunc } from '~/shared/i18n';
 import { I18nProvider, useT } from '~/shared/i18nContext';
 import { Check } from '../components/Check';
+import { useOnLeave } from '../useOnLeave';
 import { EngineCard } from './EngineCard';
 
 const PROVIDER_LABELS: Record<CloudProviderId, string> = {
@@ -23,6 +24,16 @@ function statusText(t: (k: string) => string, s: ProviderStatus, hasKey: boolean
   if (s.id === 'deepl' && !hasKey) return t('Needs a key');
   if (s.id === 'lingva' && !hasLingvaUrl) return t('Needs a server URL');
   return t('Paused');
+}
+
+/** A whole https address: "https://lin" is one still being typed, not a server. */
+function isHttps(address: string): boolean {
+  if (!address.startsWith('https://')) return false;
+  try {
+    return /\d$|[.:][^.]{2,}$|^localhost$/.test(new URL(address).hostname);
+  } catch {
+    return false;
+  }
 }
 
 interface Props {
@@ -142,6 +153,8 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
   // The field is not controlled (it saves on change), so a reset or an import reaches it here, and
   // only while it is not being typed in: re-creating it on commit threw focus away on Enter.
   const lingvaRef = useRef<HTMLInputElement>(null);
+  /** Typed since the field last saved: an address already saved is not put back over a change from elsewhere. */
+  const lingvaTyped = useRef(false);
   useEffect(() => {
     const el = lingvaRef.current;
     if (el && el.value !== settings.lingvaInstance && document.activeElement !== el) el.value = settings.lingvaInstance;
@@ -166,6 +179,13 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
     setEmailErr(!valid);
     if (valid && trimmed !== settings.myMemoryEmail) onPatch({ myMemoryEmail: trimmed });
   }
+  // Closed with one of these fields still focused: saved like a field left, but only what can be used.
+  // Nobody is there any more to read the warning about the rest.
+  useOnLeave(() => {
+    commitMyMemoryEmail(myMemoryEmail);
+    const address = lingvaRef.current?.value.trim() ?? '';
+    if (lingvaTyped.current && address !== settings.lingvaInstance && (address === '' || isHttps(address))) onPatch({ lingvaInstance: address });
+  });
   // The row moves in the DOM and the browser may drop focus: put it back on the
   // button that was pressed, which is aria-disabled (still focusable) at an end.
   useEffect(() => {
@@ -429,9 +449,11 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
             aria-describedby={`${lingvaId}-hint ${lingvaId}-note`}
             defaultValue={settings.lingvaInstance}
             placeholder="https://lingva.example.com"
-            onChange={(e) =>
-              onPatch({ lingvaInstance: (e.target as HTMLInputElement).value.trim() })
-            }
+            onInput={() => (lingvaTyped.current = true)}
+            onChange={(e) => {
+              lingvaTyped.current = false;
+              onPatch({ lingvaInstance: (e.target as HTMLInputElement).value.trim() });
+            }}
           />
           <p id={`${lingvaId}-hint`} class="text-xs text-kick-muted">
             {t('No public server is built in. Enter your own https:// Lingva server to use it.')}

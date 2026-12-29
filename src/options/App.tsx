@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Settings } from '~/shared/settings';
 import { defaultSettings, watchSettings } from '~/shared/settings';
 import { DEEPL_KEY_SETTLE_MS } from '~/shared/constants';
+import { fetchSettings } from '~/shared/settingsClient';
 import { send } from '~/shared/messages';
 import { I18nProvider, useLoadedLocale } from '~/shared/i18nContext';
 import { DiscordLink } from '~/shared/discord';
@@ -33,8 +34,12 @@ const TABS: { id: Tab; label: string }[] = [
 /** What decides which engines are in the chain and whether each one can answer. */
 const ENGINE_SETTINGS = ['providerOrder', 'deeplApiKey', 'lingvaInstance'] as const satisfies readonly (keyof Settings)[];
 
+const DEFAULTS = defaultSettings();
+
 export function App() {
-  const [settings, setSettings] = useState<Settings>(defaultSettings());
+  // Nothing until the worker answers: a list typed over the defaults was saved in place of the real one.
+  const [stored, setSettings] = useState<Settings>();
+  const settings = stored ?? DEFAULTS;
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [stats, setStats] = useState<UsageStats | undefined>(undefined);
   // `#filters` and the like open on that tab: the popup links straight to the
@@ -49,22 +54,23 @@ export function App() {
   });
   const [savedAt, setSavedAt] = useState<number | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
+  const [unread, setUnread] = useState(false);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   const locale = useLoadedLocale(resolveUiLocale(settings.uiLang));
   const t = useMemo(() => makeT(locale), [locale]);
+  const problem = saveError ?? (unread && !stored ? t('unavailable') : undefined);
 
   useEffect(() => {
-    void refresh()
-      .catch(() => undefined)
-      .then(() => {
-        const card = location.hash.includes('-') ? document.getElementById(location.hash.slice(1)) : null;
+    void refresh().then(() => {
+      if (!location.hash.includes('-')) return;
+      requestAnimationFrame(() => {
+        const card = document.getElementById(location.hash.slice(1));
         if (!card) return;
-        requestAnimationFrame(() => {
-          card.scrollIntoView({ block: 'start' });
-          card.focus({ preventScroll: true });
-        });
+        card.scrollIntoView({ block: 'start' });
+        card.focus({ preventScroll: true });
       });
+    });
   }, []);
 
   // The worker lets DeepL try a corrected key once the typing has stopped (background/index.ts). Read right
@@ -94,8 +100,9 @@ export function App() {
 
   async function refresh() {
     // Together, not in series: three round trips to a worker that may have to wake up first.
-    await Promise.all([
-      send({ type: 'settings.get' }).then((res) => res.type === 'settings' && setSettings(res.payload)),
+    // Settled, not all: the settings are asked again when the first answers fail, and the panel waits for them.
+    await Promise.allSettled([
+      fetchSettings().then(setSettings, () => setUnread(true)),
       loadProviders(),
       send({ type: 'stats.get' }).then((res) => res.type === 'stats' && setStats(res.payload)),
     ]);
@@ -152,7 +159,7 @@ export function App() {
           : t('Not saved.'),
       );
       // Drawn again even when the message is the same: the browser already flipped the control pressed.
-      setSettings((s) => ({ ...s }));
+      setSettings((s) => s && { ...s });
     }
   }
 
@@ -176,8 +183,8 @@ export function App() {
         </header>
         {/* Always in the DOM, so a screen reader hears the message when it appears. */}
         {/* "saved" goes through the same region (hidden: the header already shows it). */}
-        <p role="status" class={saveError ? 'mb-4 text-xs text-red-400' : 'sr-only'}>
-          {saveError ?? (savedAt ? t('saved') : '')}
+        <p role="status" class={problem ? 'mb-4 text-xs text-red-400' : 'sr-only'}>
+          {problem ?? (savedAt ? t('saved') : '')}
         </p>
 
         {/* The APG tabs pattern, which this was missing entirely: without
@@ -230,21 +237,21 @@ export function App() {
           tabIndex={0}
           class="space-y-6 pb-12"
         >
-          {tab === 'providers' && (
+          {stored && tab === 'providers' && (
             <ProviderSection settings={settings} providers={providers} onPatch={patch} />
           )}
-          {tab === 'display' && <DisplaySection settings={settings} onPatch={patch} />}
-          {tab === 'filters' && (
+          {stored && tab === 'display' && <DisplaySection settings={settings} onPatch={patch} />}
+          {stored && tab === 'filters' && (
             <FilterSection settings={settings} onPatch={patch} stats={stats} />
           )}
-          {tab === 'advanced' && <AdvancedSection settings={settings} onPatch={patch} stats={stats} onStats={setStats} />}
+          {stored && tab === 'advanced' && <AdvancedSection settings={settings} onPatch={patch} stats={stats} onStats={setStats} />}
           {tab === 'activity' && (
             <>
               {stats && <UsageTrend stats={stats} uiLang={settings.uiLang} />}
               <DebugSection uiLang={settings.uiLang} />
             </>
           )}
-          {tab === 'about' && (
+          {stored && tab === 'about' && (
             <AboutSection stats={stats} providers={providers} settings={settings} onPatch={patch} />
           )}
         </div>

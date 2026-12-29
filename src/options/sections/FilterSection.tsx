@@ -5,6 +5,7 @@ import { sortedLanguages } from '~/shared/languages';
 import { resolveUiLocale } from '~/shared/i18n';
 import { useT } from '~/shared/i18nContext';
 import { Check } from '../components/Check';
+import { useOnLeave } from '../useOnLeave';
 import { flagClass } from '~/shared/flags';
 import { handleFromEntry, liveFromEntry } from '~/content/platform/youtube';
 import { splitWords, withoutAccents } from '~/shared/normalize';
@@ -409,16 +410,10 @@ function ListField({
     } else edited.current = false;
   };
   // The page closed inside the pause below: its timer never runs, so what it held goes out now.
-  const leave = useRef<() => void>(undefined);
-  leave.current = () => {
+  useOnLeave(() => {
     clearTimeout(timer.current);
     if (!sent.current) commit(draft);
-  };
-  useEffect(() => {
-    const onLeave = (): void => leave.current?.();
-    window.addEventListener('pagehide', onLeave);
-    return () => window.removeEventListener('pagehide', onLeave);
-  }, []);
+  });
   // No count on an empty list (4 of 6 in a default install), and none on the
   // glossary, whose label is hidden: the count sat alone on its own row there.
   const entries = parse(draft).length;
