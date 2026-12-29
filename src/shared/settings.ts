@@ -240,6 +240,20 @@ export function withoutKey(s: Settings): Settings {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** What this build can read of one stored setting, or nothing. */
+function readField(key: string, value: unknown): unknown {
+  if (!Object.hasOwn(SettingsSchema.shape, key)) return undefined;
+  const reads = (v: unknown): boolean => SettingsSchema.shape[key as keyof Settings].safeParse(v).success;
+  let kept = value;
+  if (!reads(value)) {
+    if (Array.isArray(value)) kept = value.filter((entry) => reads([entry]));
+    else if (isRecord(value)) kept = Object.fromEntries(Object.entries(value).filter(([k, v]) => reads({ [k]: v })));
+    // Only unknown engines: an empty chain would stop every translation, so the default stays.
+    if (key === 'providerOrder' && Array.isArray(kept) && kept.length === 0) return undefined;
+  }
+  return reads(kept) ? kept : undefined;
+}
+
 /**
  * A stored record, without what this build cannot read: a newer version on another
  * synced device writes values unknown here. Refusing the whole record showed the defaults,
@@ -251,16 +265,8 @@ function readStored(candidate: unknown): Settings | undefined {
   if (parsed.success) return parsed.data;
   if (!isRecord(candidate)) return undefined;
   const readable = Object.entries(candidate).flatMap(([key, value]: [string, unknown]) => {
-    if (!Object.hasOwn(SettingsSchema.shape, key)) return [];
-    const reads = (v: unknown): boolean => SettingsSchema.shape[key as keyof Settings].safeParse(v).success;
-    let kept = value;
-    if (!reads(value)) {
-      if (Array.isArray(value)) kept = value.filter((entry) => reads([entry]));
-      else if (isRecord(value)) kept = Object.fromEntries(Object.entries(value).filter(([k, v]) => reads({ [k]: v })));
-      // Only unknown engines: an empty chain would stop every translation, so the default stays.
-      if (key === 'providerOrder' && Array.isArray(kept) && kept.length === 0) return [];
-    }
-    return reads(kept) ? [[key, kept] as const] : [];
+    const kept = readField(key, value);
+    return kept === undefined ? [] : [[key, kept] as const];
   });
   return SettingsSchema.parse(Object.fromEntries(readable));
 }
@@ -448,18 +454,29 @@ export async function exportSettings(): Promise<string> {
 }
 
 /**
+ * The settings a file holds in a form this build cannot read. Not an accent: the Kick and Twitch extensions do
+ * not offer the same ones, and a colour missing here gives the site's own.
+ */
+function unreadable(raw: unknown): (keyof Settings)[] {
+  if (!isRecord(raw)) return [];
+  return (Object.keys(SettingsSchema.shape) as (keyof Settings)[]).filter(
+    (k) => Object.hasOwn(raw, k) && readField(k, raw[k]) === undefined && !(k === 'accent' && typeof raw[k] === 'string'),
+  );
+}
+
+/**
  * Parse + validate a settings backup. Throws when the payload is unusable.
  * Missing fields fall back to defaults and unknown ones are dropped, so a file
  * exported by an older or newer build still imports cleanly.
  */
 export function parseSettingsJson(json: string): Settings {
   const raw: unknown = JSON.parse(json);
-  // The Kick and Twitch extensions do not offer the same accents: a colour missing here gives the
-  // site's own (the default), it does not refuse the file.
-  if (isRecord(raw) && typeof raw.accent === 'string' && !SettingsSchema.shape.accent.safeParse(raw.accent).success) delete raw.accent;
-  const parsed = SettingsSchema.safeParse(raw);
-  if (!parsed.success) throw new Error('Invalid settings JSON');
-  return parsed.data;
+  const known = isRecord(raw) ? Object.keys(raw).filter((k) => Object.hasOwn(SettingsSchema.shape, k)) : [];
+  // Read as the storage is: one value unknown here must not cost the others. Nothing readable is no settings file.
+  const file = known.length === 0 || unreadable(raw).length < known.length ? readStored(raw) : undefined;
+  if (!file) throw new Error('Invalid settings JSON');
+  // The old default engine, written down by every save, picked or not: moved here as loadSettings moves it.
+  return file.engineMode === 'local-first' && !known.includes('engineModeMoved') ? { ...file, engineMode: 'cloud-first' } : file;
 }
 
 /**
@@ -474,7 +491,11 @@ export function parseSettingsJson(json: string): Settings {
 export async function importSettings(json: string): Promise<Settings> {
   const file = parseSettingsJson(json);
   const current = await loadSettings();
-  const next = { ...file, ...Object.fromEntries(DEVICE_KEYS.map((k) => [k, current[k]])) } as Settings;
+  // Unknown here, a value is no reason to change this device's own: "on-device only" must not turn into the default engine.
+  const next = {
+    ...file,
+    ...Object.fromEntries([...unreadable(JSON.parse(json)), ...DEVICE_KEYS].map((k) => [k, current[k]])),
+  } as Settings;
   const stored = (await chrome.storage.sync.get(STORAGE_KEY_SETTINGS))[STORAGE_KEY_SETTINGS];
   const changed = (Object.keys(next) as (keyof Settings)[]).filter((k) => !same(next[k], current[k]));
   await chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: forSync(next, stored, changed) });

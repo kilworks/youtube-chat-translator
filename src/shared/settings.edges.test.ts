@@ -107,3 +107,29 @@ describe('a settings file from the sister extension, whose accents are not all t
     await expect(importSettings(JSON.stringify({ accent: 5 }))).rejects.toThrow();
   });
 });
+
+describe('a settings file from another version', () => {
+  it('brings what can be read when one setting cannot', async () => {
+    const file = { ...defaultSettings(), targetLang: 'ja', displayStyle: 'bubble', providerOrder: ['google', 'newengine'], blockedKeywords: ['spam', 7] };
+    expect(await importSettings(JSON.stringify(file))).toMatchObject({ targetLang: 'ja', displayStyle: 'below', providerOrder: ['google'], blockedKeywords: ['spam'] });
+  });
+
+  it('leaves alone what this device had, for a value unknown here', async () => {
+    await saveSettings({ engineMode: 'local-only', displayStyle: 'inline', targetLang: 'fr' });
+    const next = await importSettings(JSON.stringify({ ...defaultSettings(), engineMode: 'later', displayStyle: 'bubble', targetLang: 'ja' }));
+    expect(next).toMatchObject({ engineMode: 'local-only', displayStyle: 'inline', targetLang: 'ja' });
+    expect(await loadSettings()).toEqual(next);
+  });
+
+  it('is refused when it is no settings file', async () => {
+    for (const json of ['[]', 'null', '7', '{"displayStyle":"bubble"}']) await expect(importSettings(json), json).rejects.toThrow();
+  });
+
+  // Every save before 2026-11-05 wrote local-first down, picked or not: the file gets the move the storage got.
+  it('does not bring the old default engine back, and keeps one picked since', async () => {
+    const { engineModeMoved: _, ...old } = defaultSettings();
+    expect((await importSettings(JSON.stringify({ ...old, engineMode: 'local-first' }))).engineMode).toBe('cloud-first');
+    expect((await importSettings(JSON.stringify({ ...old, engineMode: 'local-only' }))).engineMode).toBe('local-only');
+    expect((await importSettings(JSON.stringify({ ...defaultSettings(), engineMode: 'local-first' }))).engineMode).toBe('local-first');
+  });
+});

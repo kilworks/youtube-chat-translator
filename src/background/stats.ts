@@ -98,7 +98,8 @@ export class StatsTracker {
     } else {
       // Day changed while the worker was down: keep the outgoing day before resetting.
       this.state = { ...empty(), history: v ? archiveDay(v) : [] };
-      await this.persist();
+      // Refused on a full disk: the counters stay in memory, and the worker goes on starting.
+      await this.persist().catch(() => this.scheduleFlush());
     }
     return this.state;
   }
@@ -155,7 +156,7 @@ export class StatsTracker {
     // instead of 1.5 s is a tenth of that, and the last open tab flushes (see flush).
     this.flushHandle = setTimeout(() => {
       this.flushHandle = undefined;
-      if (this.dirty) void this.persist();
+      if (this.dirty) void this.persist().catch(() => undefined);
     }, STATS_FLUSH_MS);
   }
 
@@ -163,11 +164,17 @@ export class StatsTracker {
   async flush(): Promise<void> {
     clearTimeout(this.flushHandle);
     this.flushHandle = undefined;
-    if (this.dirty) await this.persist();
+    if (this.dirty) await this.persist().catch(() => undefined);
   }
 
   private async persist(): Promise<void> {
     this.dirty = false;
-    await chrome.storage.local.set({ [STORAGE_KEY_STATS]: this.state });
+    try {
+      await chrome.storage.local.set({ [STORAGE_KEY_STATS]: this.state });
+    } catch (err: unknown) {
+      // Still to be written: the next count tries again.
+      this.dirty = true;
+      throw err;
+    }
   }
 }

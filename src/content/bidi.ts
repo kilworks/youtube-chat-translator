@@ -7,15 +7,16 @@ const MENTION = /(?<![\p{L}\p{M}\p{N}_.])@[\p{L}\p{M}\p{N}_]+(?![\p{L}\p{M}\p{N}
 const RTL_LETTER = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
 
 /**
- * Whether a right to left sentence opens on a name left to right, "Valorant …", which `dir="auto"` follows:
- * as many of its words run right to left as not. Mentions and links do not count.
+ * Whether a right to left sentence opens on a name left to right, "Valorant …", or on an address, which
+ * `dir="auto"` follows: as many of its words run right to left as not. Mentions and links are no words.
  */
 function opensAgainstItsWords(text: string): boolean {
   let words = text.replace(MENTION, ' ');
+  const first = /\p{L}/u.exec(words)?.[0] ?? '';
   for (const link of linksIn(words).reverse()) words = words.slice(0, link.index) + ' ' + words.slice(link.index + link[0].length);
   const letters = words.match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
   const rtl = letters.filter((w) => RTL_LETTER.test(w)).length;
-  return rtl > 0 && rtl * 2 >= letters.length && !RTL_LETTER.test(letters[0]!);
+  return rtl > 0 && rtl * 2 >= letters.length && !RTL_LETTER.test(first);
 }
 
 /**

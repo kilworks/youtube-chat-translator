@@ -23,11 +23,14 @@ let copie = '';
 // injections dont la seconde arrive avant que la premiere ait fini de monter.
 let retenir = false;
 const enAttente: (() => void)[] = [];
+let uiLang: 'auto' | 'fr' = 'auto';
+/** Une entree par copie qui s'est montee. */
+const montees: string[] = [];
 
 vi.mock('~/shared/settingsClient', () => ({
   fetchSettings: () =>
     new Promise((ok) => {
-      const rendre = () => ok({ ...defaultSettings(), enabled: true });
+      const rendre = () => ok({ ...defaultSettings(), enabled: true, uiLang });
       if (retenir) enAttente.push(rendre);
       else rendre();
     }),
@@ -37,6 +40,9 @@ vi.mock('~/shared/settingsClient', () => ({
 vi.mock('./pipeline', () => ({
   TranslationPipeline: class {
     private readonly nom = copie;
+    constructor() {
+      montees.push(copie);
+    }
     updateSettings(): void {}
     setChannelLang(): void {}
     dispose(): void {
@@ -158,5 +164,61 @@ describe('une copie remplacee', () => {
     expect(eliminees).toContain('copie-a');
     expect(eliminees).not.toContain('copie-b');
     vi.restoreAllMocks();
+  });
+});
+
+describe("ce que laisse la copie coupee par une mise a jour", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    recues.length = 0;
+    uiLang = 'auto';
+  });
+
+  const ouvrir = (attente = 0): void => {
+    vi.stubGlobal('chrome', {
+      runtime: {
+        id: 'kt',
+        onMessage: { addListener: () => undefined },
+        getURL: (p: string) => p,
+        sendMessage: (_m: unknown, rendre?: (r: unknown) => void) => void setTimeout(() => rendre?.({ type: 'i18n.chat', payload: {} }), attente),
+      },
+    });
+    history.replaceState(null, '', '/live_chat?is_popout=1&v=kt_maj00001');
+    document.body.innerHTML = youtubeChat(rangee('hola amigo que tal', 0));
+  };
+
+  // Chaque message arme un minuteur de 500 ms qui remonte le bandeau. Arme juste avant la mise a jour,
+  // il posait un bandeau mort que la nouvelle copie prenait pour le sien.
+  it('ne pose plus de bandeau apres la nouvelle copie', async () => {
+    ouvrir(700);
+    await injecter('avant');
+    document.body.append(document.createElement('i'));
+    await attendre(20);
+    uiLang = 'fr';
+    await injecter('apres');
+    // La nouvelle attend encore ses textes : un bandeau pose ici serait celui de l'ancienne.
+    await attendre(570);
+    expect(document.querySelector('#kt-floating-bar')).toBeNull();
+    await attendre(600);
+    expect(document.querySelectorAll('#kt-floating-bar')).toHaveLength(1);
+  });
+
+  it('ne se monte pas quand la nouvelle arrive pendant que ses textes chargent', async () => {
+    ouvrir(200);
+    uiLang = 'fr';
+    montees.length = 0;
+    await injecter('avant');
+    await injecter('apres');
+    await attendre(400);
+    expect(montees).toHaveLength(1);
+  });
+
+  it('emporte ses questions, dont les boutons ne repondent plus', async () => {
+    ouvrir();
+    await injecter('avant');
+    const bandeau = document.querySelector('#kt-floating-bar')!;
+    bandeau.insertAdjacentHTML('afterend', '<section id="kt-usage-ask"></section><section id="kt-help-ask"></section>');
+    await injecter('apres');
+    expect(document.querySelectorAll('#kt-usage-ask, #kt-help-ask')).toHaveLength(0);
   });
 });

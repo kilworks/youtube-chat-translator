@@ -48,3 +48,19 @@ describe('the first read of the settings', () => {
     expect(answer).toMatchObject({ type: 'settings', payload: { targetLang: 'fr', engineMode: 'local-only' } });
   });
 });
+
+// The first write of a new day is the counters'. Refused, it stopped the whole start, the daily cleaning of the cache included.
+it('starts on a full disk', async () => {
+  vi.resetModules();
+  const alarms: string[] = [];
+  const full = { get: async () => ({}), set: async () => Promise.reject(new Error('QUOTA_BYTES quota exceeded')), remove: async () => undefined };
+  const nothing = { addListener: () => undefined };
+  vi.stubGlobal('chrome', {
+    storage: { sync: { ...full, set: async () => undefined }, local: full, onChanged: nothing },
+    runtime: { onMessage: nothing, onInstalled: nothing, getManifest: () => ({ version: '0.0.0' }), getURL: (p = '') => `chrome-extension://id/${p}` },
+    alarms: { get: async () => undefined, create: async (name: string) => void alarms.push(name), clear: async () => true, onAlarm: nothing },
+    tabs: { query: async () => [] },
+  });
+  await import('./index');
+  await vi.waitFor(() => expect(alarms.some((name) => /prune/i.test(name))).toBe(true));
+});
