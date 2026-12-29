@@ -138,15 +138,19 @@ export function lowerShoutedEnds(text: string): string {
   return text.replace(SHOUTED_END_RE, (word) => word.toLowerCase());
 }
 
+/** A letter of a script without capitals. The ordinal signs of "1ª vez" are none. */
+const CASELESS_LETTER = /(?![ªº])\p{Lo}/u;
+
 /**
  * A line of several words typed all in capitals, in lower case for the engine, which
  * reads capitals as titles and acronyms ("ALL U" came back as "TOUS VOUS"). Blind
  * judged on 170 real chat lines in six languages: better 104 times, worse 32. One
  * word alone stays as typed (22 against 13, a toss-up). `lang` settles the Turkish i.
- * In any other line, only the words shouted at their end are lowered.
+ * In any other line, only the words shouted at their end are lowered. So too beside Hangul, kana, Arabic or
+ * any script without capitals: "US 서버" is the US server, and "us 서버" came back as "notre serveur".
  */
 export function lowerShouted(text: string, lang?: string): string {
-  if (text !== text.toUpperCase() || (text.match(/\p{L}+/gu)?.length ?? 0) < 2) return lowerShoutedEnds(text);
+  if (text !== text.toUpperCase() || CASELESS_LETTER.test(text) || (text.match(/\p{L}+/gu)?.length ?? 0) < 2) return lowerShoutedEnds(text);
   return lang === 'tr' || lang === 'az' ? text.toLocaleLowerCase(lang) : foldCase(text);
 }
 

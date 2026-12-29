@@ -14,6 +14,15 @@ describe('lowerShouted', () => {
     for (const t of ['iPhone or macOS', 'letsGO', 'see x.com/abGGGG @joeOOOO', 'monkaSSS', 'AAAH no']) expect(lowerShouted(t)).toBe(t);
   });
 
+  // Hangul, kana, Han, Arabic and Thai have no capitals: beside them, capitals are a name. Lowered, "US" and
+  // "WHO" were read as "us" and "who".
+  it('keeps an acronym beside words of a script without capitals', () => {
+    for (const t of ['US \uc11c\ubc84', 'LG \uc774\uacbc\ub2e4 KBO', 'WHO \u304c\u8a00\u3063\u305f', 'AI \u7684\u58f0\u97f3', 'US \u0633\u064a\u0631\u0641\u0631', 'IT \u0e07\u0e32\u0e19']) expect(lowerShouted(t)).toBe(t);
+    expect(lowerShouted('letsGOOOO \uac00\uc790')).toBe('letsgoooo \uac00\uc790');
+    // The ordinal signs are letters without case, in lines typed in capitals.
+    expect(lowerShouted('LA 1\u00aa VEZ')).toBe('la 1\u00aa vez');
+  });
+
   it('keeps the Turkish letters when the line is known to be Turkish', () => {
     expect(lowerShouted('\u0130Y\u0130 AK\u015eAMLAR KIZLAR', 'tr')).toBe('iyi ak\u015famlar k\u0131zlar');
     // Unknown: no stray combining dot after the plain i.
