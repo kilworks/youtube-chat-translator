@@ -78,4 +78,9 @@ describe('TranslationPipeline: the on-device source language', () => {
     await reader({ engineMode: 'local-only' }).onDomMessage(domMsg(GUESSED));
     expect(localSource()).toBe('fi');
   });
+
+  it('keeps the guess of a lone word there too', async () => {
+    await reader({ engineMode: 'local-only' }).onDomMessage(domMsg('dommage'));
+    expect(localSource()).toBe('fr');
+  });
 });

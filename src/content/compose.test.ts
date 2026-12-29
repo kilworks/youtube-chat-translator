@@ -964,3 +964,15 @@ describe('the language button in the box', () => {
     expect(ui.chipOn).toBe(false);
   });
 });
+
+describe('one word already in the language of the chat', () => {
+  const typed = async (text: string, composeTargetLang: string): Promise<string[]> => {
+    controller!.updateSettings({ ...defaultSettings(), composeEnabled: true, composeTargetLang, showComposerChip: false });
+    const before = net.asked.length;
+    typeInto(composer(), text);
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    return net.asked.slice(before);
+  };
+  it.each([['dommage', 'fr'], ['Dobranoc!', 'pl']])('asks nothing for "%s"', async (word, lang) => expect(await typed(word, lang)).toEqual([]));
+  it('still asks for it in another language', async () => expect(await typed('dommage', 'pl')).toEqual(['dommage']));
+});

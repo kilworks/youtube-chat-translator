@@ -110,7 +110,7 @@ const SHORT_WORD_LANG = new Map<string, string>([
   ['cazzo', 'it'], ['magari', 'it'], ['comunque', 'it'], ['anche', 'it'], ['adesso', 'it'],
   ['oggi', 'it'],
 
-  ['selam', 'tr'], ['merhaba', 'tr'], ['tamam', 'tr'], ['güzel', 'tr'], ['guzel', 'tr'],
+  ['selam', 'tr'], ['merhaba', 'tr'], ['tamam', 'tr'], ['tesekkurler', 'tr'], ['nasilsin', 'tr'], ['güzel', 'tr'], ['guzel', 'tr'],
   ['kanka', 'tr'], ['tesekkur', 'tr'], ['evet', 'tr'],   ['hayir', 'tr'], 
   // Mots de structure. Meme regle que ci-dessus : chacun est separe de son
   // jumeau dans l'autre langue par l'orthographe, pas par le contexte.
@@ -2824,8 +2824,23 @@ const lidText = (trimmed: string): string => {
   return (aroundQuotedWord(words) ?? words).toLowerCase();
 };
 
+/**
+ * One word in plain Latin letters, typed once or again, which neighbours share: the classifier is no evidence there. Of the
+ * lines labelled by hand it named 86 right and 91 wrong, "main" Hindi and "mano" Lithuanian among them,
+ * at every confidence, against 10 and 2 with an accent, 37 and 5 in another script, 274 and 26 on two
+ * words. Unnamed, the service detects it, and the channel's language is asked when its answer is doubtful.
+ */
+function lonePlainWord(trimmed: string): string | undefined {
+  const words = new Set(lidText(trimmed).normalize('NFC').replace(MENTION_OR_URL, ' ').match(/[\p{L}\p{N}]*\p{L}[\p{L}\p{N}]*/gu));
+  const [word] = words;
+  return words.size === 1 && /^[a-z0-9]+$/.test(word!) ? word : undefined;
+}
+
+/** What the classifier is asked: a lone word bare, as marks and repeats blur it ("Vamos!!" gets no answer, "vamos" does). */
+const lidKey = (trimmed: string): string => lonePlainWord(trimmed) ?? lidText(trimmed);
+
 function getCachedOrSyncLid(trimmed: string): LidPrediction | undefined {
-  const key = lidText(trimmed);
+  const key = lidKey(trimmed);
   if (LID_MEMO.has(key)) return LID_MEMO.get(key);
   if (!syncLidPredictor) return undefined;
   const pred = believed(key, syncLidPredictor(key));
@@ -2848,7 +2863,7 @@ export async function ensureLid(text: string): Promise<LidPrediction | undefined
   if (detectByLookup(trimmed) || estHinglish(trimmed) || detectPreModel(trimmed) || shouldSkipLid(trimmed)) {
     return undefined;
   }
-  const key = lidText(trimmed);
+  const key = lidKey(trimmed);
   if (LID_MEMO.has(key)) return LID_MEMO.get(key);
   if (syncLidPredictor) return getCachedOrSyncLid(trimmed);
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return undefined;
@@ -2877,11 +2892,19 @@ function detectConfident(trimmed: string): string | undefined {
   if (lookedUp) return lookedUp;
   if (estHinglish(trimmed) || detectPreModel(trimmed) || shouldSkipLid(trimmed)) return undefined;
   const lid = getCachedOrSyncLid(trimmed);
-  if (lid && lid.p >= LID_SL_THRESHOLD) {
+  if (lid && lid.p >= LID_SL_THRESHOLD && !lonePlainWord(trimmed)) {
     const norm = normalizeLang(lid.lang);
     return isSupportedLang(norm) ? norm : undefined;
   }
   return undefined;
+}
+
+/** What the classifier alone says of a lone plain word: too weak to name the line, enough to agree with its channel. */
+export function guessedLoneWord(text: string): string | undefined {
+  const trimmed = text.trim();
+  if (!trimmed || detectConfident(trimmed) || !lonePlainWord(trimmed) || detectPreModel(trimmed) || shouldSkipLid(trimmed)) return undefined;
+  const lid = getCachedOrSyncLid(trimmed);
+  return lid && lid.p >= LID_SL_THRESHOLD ? normalizeLang(lid.lang) : undefined;
 }
 
 export function confidentLanguage(text: string): string | undefined {
@@ -3000,7 +3023,8 @@ function detectUncached(trimmed: string): string | undefined {
   const lid = getCachedOrSyncLid(trimmed);
   if (lid && lid.p >= LID_DET_THRESHOLD) {
     const norm = normalizeLang(lid.lang);
-    return isSupportedLang(norm) ? norm : undefined;
+    // English is kept as a guess: the model on the device is only offered English ones.
+    return isSupportedLang(norm) && (norm === 'en' || !lonePlainWord(trimmed)) ? norm : undefined;
   }
   return detectByLaughter(trimmed);
 }

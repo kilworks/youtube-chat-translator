@@ -735,12 +735,13 @@ describe('a line the phrase table answers', () => {
     expect(reason()).toMatch(/already read/);
   });
 
-  it('does not drop by the allowlist a line a detector already named and let through', async () => {
-    expect(detectLanguage('yatta')).toBe('tr');
+  // The classifier alone called it Turkish, which let it through a list of Turkish only.
+  it('drops by the allowlist a lone word whose row is in another language', async () => {
+    expect(detectLanguage('yatta')).toBeUndefined();
     table('やった', 'ja');
     await new TranslationPipeline(settings({ targetLang: 'ko', sourceLangAllowlist: ['tr'] })).onDomMessage(line('yatta'));
     await flush();
-    expect(inject).toHaveBeenCalledTimes(1);
+    expect(inject).not.toHaveBeenCalled();
   });
 
   it('shows the kana of a Japanese word typed in Latin letters to a reader of Japanese', async () => {
@@ -829,4 +830,32 @@ describe('a row hidden for a blocked word', () => {
     expect(shown(m)).toBe(false);
     expect(m.injectionTarget.hasAttribute('title')).toBe(false);
   });
+});
+
+describe('a lone word the classifier only guesses', () => {
+  const read = async (word: string, channel: string | undefined, over: Partial<Settings>) => {
+    const p = new TranslationPipeline(settings(over));
+    if (channel) p.setChannelLang('chan', channel);
+    await p.onDomMessage(line(word));
+    await flush();
+    return asked();
+  };
+
+  it.each([['dommage', 'fr'], ['incroyable', 'fr'], ['dobrze', 'pl'], ['dobranoc', 'pl'], ['harika', 'tr'], ['gezellig', 'nl'], ['Vamos!!', 'pt-br']])(
+    'asks nothing for "%s" when the channel and the reader are in the guessed language too',
+    async (word, lang) => {
+      expect(await read(word, lang, { targetLang: lang })).toBe(0);
+      expect(reason()).toMatch(/already in your language/);
+    },
+  );
+  it('asks nothing either when it is a language the reader already reads', async () => {
+    expect(await read('dommage', 'fr', { targetLang: 'en', readLangs: ['fr'] })).toBe(0);
+    expect(reason()).toMatch(/already read/);
+  });
+  it.each([
+    ['another reader', 'dommage', 'fr', 'en'],
+    ['another channel', 'dommage', 'en', 'fr'],
+    ['a channel nobody named', 'dommage', undefined, 'fr'],
+    ['another guess', 'hola', 'es', 'es'],
+  ])('still asks for %s', async (_, word, channel, target) => expect(await read(word, channel, { targetLang: target })).toBeGreaterThan(0));
 });

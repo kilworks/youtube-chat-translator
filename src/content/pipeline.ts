@@ -17,7 +17,7 @@ import { countUsage } from './usage';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
 import { saySlangLine, saySlangWords } from './chatSlang';
 import { CHAT_PANEL_SELECTOR, extractEmoteNames, extractDisplayName, extractMessageText, extractUsername, findAllRows, isDeletedRow, isReplayRow, matchesMessageRow, pickInjectionTarget } from './selectors';
-import { confidentLanguage, detectLanguageWithBrowser, ensureLid } from './langDetect';
+import { confidentLanguage, detectLanguageWithBrowser, ensureLid, guessedLoneWord } from './langDetect';
 import { resolveBrowserLang } from '~/shared/languages';
 import { isBareCommand } from './botCommand';
 import { chatLength, FILTER_KEYS, hasBlockedKeyword, hasNonEnglishLetter, HAN_ONLY, isDoubtfulVerdict, isHiddenUser, isNoise, isReadLang, isSameLanguageAsTarget, normalizeElongation, readsTheSame, shouldDropBySourceLang, settingsDiffer, shouldDropByUserOrChannel, skipOnHintForStream, skipOnVerdictForStream, sourceHintForStream, trimForEngine, trustedVerdict } from './filters';
@@ -479,6 +479,13 @@ export class TranslationPipeline {
     if (isReadLang(hint, this.settings) && skipOnHintForStream(hint, hint!, realText, this.prior.family(), this.prior.cantonese())) {
       return leave(localised('skipReadLang', 'you already read its language'), 'skip_lang');
     }
+    // A lone word names no language, but guessed in the channel's own, which is the reader's too, it needs no request.
+    const home = this.channelLang?.slug === meta.channel ? this.channelLang.lang : undefined;
+    const guess = hint === undefined && home !== undefined ? guessedLoneWord(realText) : undefined;
+    if (guess !== undefined && isSameLanguageAsTarget(guess, home!)) {
+      if (isSameLanguageAsTarget(guess, this.effTarget)) return leave(localised('skipSameLang', 'it is already in your language'), 'skip_lang');
+      if (isReadLang(guess, this.settings)) return leave(localised('skipReadLang', 'you already read its language'), 'skip_lang');
+    }
     const byLang = shouldDropBySourceLang(detected, this.settings);
     if (byLang) return leave(dropReasons()[byLang] ?? byLang, 'skip_rule');
 
@@ -590,7 +597,8 @@ export class TranslationPipeline {
     // the guess as before.
     // A guess naming a language the reader already reads goes to the cloud too: its answer can say so, ours cannot.
     // So does one the stream alone suggests.
-    const localSource = localOnly ? ((suggested !== sure && this.outside(suggested) ? sure : suggested) ?? detected) : this.modelSource(detected, hint);
+    const alone = localOnly ? guessedLoneWord(real) : undefined;
+    const localSource = localOnly ? ((suggested !== sure && this.outside(suggested) ? sure : suggested) ?? detected ?? (this.outside(alone) ? undefined : alone)) : this.modelSource(detected, hint);
     if (
       this.settings.localEnabled &&
       this.settings.engineMode !== 'cloud-first' &&
