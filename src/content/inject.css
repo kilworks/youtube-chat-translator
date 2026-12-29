@@ -812,8 +812,8 @@ html[data-kt-scheme='light'] .kt-translation-replace {
 
 /* A Korean word is cut between two syllables like Chinese unless told otherwise: "안녕하세" and "요" on two
    lines. Spaces are where Korean breaks; a word longer than the line still does. Ours only: the site's
-   root may say Korean too. */
-[lang='ko']:not(:root) {
+   root and its own text may say Korean too. */
+[class^='kt-'][lang='ko']:not(:root), [class^='kt-']:not(:root) > [lang='ko'] {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

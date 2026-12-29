@@ -105,3 +105,34 @@ it.each([
   await fresh([lines[0]!, lines[2]!], settings, 2);
   expect(google === before).toBe(refusedFirst);
 });
+
+// The group endpoint answers nothing at all, one line asked alone is answered, and the others are refused:
+// no group reply vouches for Google there, and it was asked again at once.
+it('rests Google when it refuses the lines left alone by a blank group', async () => {
+  vi.resetModules();
+  const { translateGroup: fresh } = await import('./index');
+  let google = 0;
+  globalThis.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const u = new URL(url);
+    if (u.host.includes('mymemory')) {
+      return new Response(JSON.stringify({ responseData: { translatedText: 'deux' }, responseStatus: 200 }), { status: 200 });
+    }
+    google += 1;
+    if (!u.pathname.endsWith('/single')) {
+      const q = (init?.body as URLSearchParams).getAll('q');
+      return new Response(JSON.stringify(q.map(() => ['', 'en'])), { status: 200 });
+    }
+    const q = u.searchParams.get('q');
+    if (q !== 'line one') return new Response('', { status: 429 });
+    return new Response(JSON.stringify([[[`T:${q}`, q, null, null, 1]], null, 'en']), { status: 200 });
+  }) as unknown as typeof fetch;
+
+  const lines = ['line one', 'line two', 'line three'].map((text, i) => ({ messageId: `${i}`, text, targetLang: 'fr' }));
+  const settings = { ...defaultSettings(), providerOrder: ['google', 'mymemory'] as ('google' | 'mymemory')[] };
+  const out = await fresh(lines, settings, 2);
+  expect(out.map((o) => (o.ok ? o.result.provider : o.error.code))).toEqual(['google', 'mymemory', 'mymemory']);
+
+  const before = google;
+  await fresh(lines, settings, 2);
+  expect(google, 'Google was asked again at once').toBe(before);
+});

@@ -232,7 +232,10 @@ export function dropKeptTranslations(root: ParentNode): void {
 
 /** The interface changed language: the label of each kept block is written again. */
 export function relabelKept(root: ParentNode): void {
-  for (const el of root.querySelectorAll('.kt-kept-mark')) el.textContent = deletedLabel();
+  for (const el of root.querySelectorAll<HTMLElement>('.kt-kept-mark')) {
+    el.lang = chatLang();
+    el.textContent = deletedLabel();
+  }
 }
 
 function deletedLabel(): string {

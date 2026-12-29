@@ -31,6 +31,9 @@ const MARKED: Record<string, string> = { ł: 'l', ı: 'i', đ: 'd', ø: 'o' };
 export const withoutAccents = (text: string): string =>
   foldCase(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[łıđø]/g, (c) => MARKED[c]!);
 
+/** The same for a search made letter by letter: a Korean syllable half typed is found in the whole one. */
+export const forSearch = (text: string): string => withoutAccents(text).normalize('NFD');
+
 /**
  * Characters that draw nothing. Chat add-ons end a message with one so that the same words can be
  * sent twice, and spammers cut a word with one. Not the joiners of an emoji or a Persian word.

@@ -232,12 +232,14 @@ const FACE_LETTER = '[ωДдςσεзᴥᗜヽヾノﾉっつづヮェｪロﾛ�
 /** What makes the brackets a face: a sign no aside opens with. "(o, m)" and "(…)" hold none. */
 const FACE_SIGN = String.raw`(?!\p{Emoji_Presentation}|[()（）,.!?…/:;'"-])[\p{P}\p{S}゜ﾟˊˋ]`;
 const IN_FACE = String.raw`(?:(?!\p{Emoji_Presentation}|[()（）])[\p{P}\p{S}\p{M}゜ﾟﾞˊˋ ]|${FACE_LETTER}|(?<=[\p{S}\p{M}])[ㅂㅅㅁ](?=[\p{P}\p{S}]))`;
+/** One sign repeated says something, unless an arm follows: a price ($$-$$$), a censored word (***!), a rating (★★★). */
+const ONE_SIGN = String.raw`(?!(?<sign>[\p{Sc}*＊+＋#＃%％★☆])(?:\k<sign>+(?:-\k<sign>{2,})?|(?: \k<sign>){2,})[!?.]*[)）](?![ノﾉヽヾっつ]))`;
 /** A word or a name in the brackets, which never goes: (+ mom), (@Tom), (Tom & Tom), (ノー♪). */
 const WORD_IN_BRACKETS = String.raw`(?!(?:(?!⊂[ヽﾉノ])[^()（）]){0,14}?(?:[A-Za-zÀ-ɏ]{2}|[A-Za-zÀ-ɏ] +[^)）\s]|[@#&+] *\p{L}|[ノっつづロツー]{2}))`;
 /** One letter touching the brackets is an arm: not the end of the word before, nor the start of the next. */
 const FACE = new RegExp(
   [
-    String.raw`(?:[ヽヾΣ٩ᕙ＼\\]|(?<!\p{Script=Latin})m|(?<![\p{L}\p{M}])[ノﾉづっつงoOლ])?[(（](?:${WORD_IN_BRACKETS}(?=[^()（）]{0,14}?${FACE_SIGN})${IN_FACE}{2,14}|T[oO]T|[ヽノ╯]?ಠ\S{1,3}ಠ)(?:[)）]|(?<=⊂[ヽﾉノ]))(?:[*~～☆♡♪]{0,3}(?:[ヽヾ／/]|(?:[ノﾉづっつوᕗงσლ]|[oOm](?=\s*(?:$|[^\p{L}\p{N}\s])))(?:(?![\p{L}\p{M}])|(?=\p{Script=Hangul})))[☆♡♪✧]?)?`,
+    String.raw`(?:[ヽヾΣ٩ᕙ＼\\]|(?<!\p{Script=Latin})m|(?<![\p{L}\p{M}])[ノﾉづっつงoOლ])?[(（](?:${ONE_SIGN}${WORD_IN_BRACKETS}(?=[^()（）]{0,14}?${FACE_SIGN})${IN_FACE}{2,14}|T[oO]T|[ヽノ╯]?ಠ\S{1,3}ಠ)(?:[)）]|(?<=⊂[ヽﾉノ]))(?:[*~～☆♡♪]{0,3}(?:[ヽヾ／/]|(?:[ノﾉづっつوᕗงσლ]|[oOm](?=\s*(?:$|[^\p{L}\p{N}\s]))|(?<=(?<!\p{L})m[(（][^()（）]{2,14}[)）])m)(?:(?![\p{L}\p{M}])|(?=\p{Script=Hangul})|(?<=m)(?=[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}])))[☆♡♪✧]?)?`,
     String.raw`ʕ[^ʕʔ]{1,10}ʔ[っつﾉノ]?`,
     String.raw`¯\\?_*[(（][ツシ][)）]_*/?¯`,
   ].join('|'),

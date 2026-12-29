@@ -37,6 +37,7 @@ describe('a stored value this build cannot read', () => {
     ['a display style from a newer version', { displayStyle: 'bubble' }],
     ['a number out of bounds', { cacheMaxEntries: 9_000_000 }],
     ['a list of the wrong type', { channelLangs: 'oops' }],
+    ['a language named as what every object carries', { composeTargetLang: 'constructor' }],
   ])('%s costs that setting only, and the next save keeps the rest', async (_name, extra) => {
     stored(extra);
     const read = await loadSettings();

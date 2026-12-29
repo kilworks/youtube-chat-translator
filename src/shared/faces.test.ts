@@ -84,3 +84,22 @@ describe('laughter and tears typed together', () => {
 
   it.each(['ㅎㄴㅎ', 'ㅋㄱㅋ', 'ㅋㅁㅋ'])('%s is not laughter: a lone key between two may be an initial', (line) => expect(isLaughter(line)).toBe(false));
 });
+
+// One sign repeated is a price, a censored word or a rating, not a face.
+it.each(['that steak place ($$$) is worth it', 'he called me a (***) again', 'rent is high (€€)', 'solid phone (+++) overall', 'the good stuff ($$$)', 'he called me a (***!) again', 'that place ($$-$$$) is good', 'so (* * *) dumb', 'only (₽₽₽) here', 'rated (★★★) by me', 'the (＊＊＊) word', 'i write C(++) all day'])('sends "%s" whole', (line) => {
+  expect(withoutFaces(line)).toBe(line);
+  expect(trimForEngine(line)).toBe(line);
+});
+
+it.each(['($$$)', '(***)'])('leaves "%s" alone when nothing else is said', (line) => {
+  expect(isNoise(line)).toBe(true);
+});
+
+it.each(['(*_*)', '(*^^*)', '(+_+)', '($_$)', '(*+*)', '($-$)', '(*-*)', '(* *)', '(++)ノ', '(**)ﾉ'])('still takes "%s" for a face', (face) => {
+  expect(withoutFaces(`nice one ${face}`).trim()).toBe('nice one');
+});
+
+// The bow has an arm on each side: the second one stayed as a word when words followed.
+it.each([['m(_ _)m よろしく', 'よろしく'], ['m(_ _)m thanks', 'thanks'], ['m(__)mよろしく', 'よろしく'], ['(^_^) my friend', 'my friend'], ['(^_^)my friend', 'my friend']])('takes both arms of the bow in "%s"', (line, words) => {
+  expect(withoutFaces(line).trim()).toBe(words);
+});

@@ -17,7 +17,7 @@
  */
 import { LANGUAGES, getLang, localLangName, uiLocale } from '~/shared/languages';
 import { flagEl } from '~/shared/flags';
-import { withoutAccents } from '~/shared/normalize';
+import { forSearch, withoutAccents } from '~/shared/normalize';
 
 /**
  * Columns in the panel's language grid.
@@ -56,7 +56,7 @@ export function colsFor(capW: number): number {
   const n = Math.floor((capW - PANEL_PAD_X + GRID_GAP) / (MIN_COL_W + GRID_GAP));
   return Math.max(1, Math.min(PANEL_COLS, n));
 }
-import { msg } from './msg';
+import { chatLang, msg } from './msg';
 
 /**
  * The grid's lines, as indices of the visible options, the way CSS lays them out.
@@ -160,9 +160,9 @@ function icon(name: keyof typeof ICONS, cls: string): SVGSVGElement {
  * interface finds the row named ドイツ語.
  */
 export function matchesQuery(name: string, code: string, query: string, native = ''): boolean {
-  const q = withoutAccents(query.trim());
+  const q = forSearch(query.trim());
   if (!q) return true;
-  return withoutAccents(name).includes(q) || withoutAccents(code).includes(q) || withoutAccents(native).includes(q);
+  return forSearch(name).includes(q) || forSearch(code).includes(q) || forSearch(native).includes(q);
 }
 
 /**
@@ -260,6 +260,7 @@ export function fillLangMenu(
   close: () => void,
 ): void {
   menu.textContent = '';
+  menu.lang = chatLang();
   const listId = `${menu.id}-list`;
 
   const searchWrap = document.createElement('div');
