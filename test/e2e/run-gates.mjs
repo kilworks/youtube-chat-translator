@@ -33,6 +33,7 @@ const GATES = [
   ['chat-live', 'node', ['test/e2e/chat-live.mjs']],
   ['flag-surfaces', 'node', ['test/e2e/flag-surfaces.mjs']],
   ['measure-popup', 'node', ['test/e2e/measure-popup.mjs']],
+  ['options-reflow', 'node', ['test/e2e/options-reflow.mjs']],
   ['emote-survival', 'node', ['test/e2e/emote-survival.mjs']],
   ['bar-live', 'node', ['test/e2e/bar-live.mjs']],
   ['compose-live', 'node', ['test/e2e/compose-live.mjs']],
@@ -195,7 +196,7 @@ const flag = (name, fallback) => {
  * cores, which is the cautious-looking default, leaves 6.4s on the table.
  *
  * 16.8s is within 1.9s of the floor, which is the longest single gate:
- * measure-popup loads the popup in all 43 languages and six states, 56.2s on
+ * measure-popup loads the popup in all 43 languages and twelve states, 56.2s on
  * its own (2026-11-19; ten languages and 14.9s before).
  * Nothing above this line can go faster than that, so splitting the gates
  * themselves would buy seconds for real complexity.
