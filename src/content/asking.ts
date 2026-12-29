@@ -17,3 +17,12 @@ export async function whileAsking<T>(row: Element, wanted: () => boolean, answer
     questions.delete(wanted);
   }
 }
+
+/** The worker's answer, or undefined once `ms` has passed; an answer after that is dropped. */
+export function withinDeadline<T>(answer: Promise<T>, ms: number): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), ms);
+  });
+  return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+}

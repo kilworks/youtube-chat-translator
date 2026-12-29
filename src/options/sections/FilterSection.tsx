@@ -318,7 +318,7 @@ function LangPicker({
               ) : (
                 <span class="shrink-0 font-mono text-xs tracking-wider">{l.code.toUpperCase()}</span>
               )}
-              <span class="truncate">{l.name}</span>
+              <span class="truncate wrap-break-word whitespace-normal">{l.name}</span>
               {/* What this language actually amounted to in the chat. */}
               {(seen[l.code] ?? 0) > 0 && (
                 // A bare number after the name read as part of it ("Japanese 12"): sighted readers

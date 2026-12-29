@@ -23,6 +23,7 @@ vi.mock('./localEngine', () => ({
 vi.mock('./memcache', () => ({ memCache: { get: () => undefined, set: memSet } }));
 
 import { TranslationPipeline } from './pipeline';
+import { setSyncLidPredictor } from './langDetect';
 import { armHoverTranslate, inject, markSkipped, removeAllArtifacts, showError, showLoading, showThrottleIndicator } from './injector';
 import { defaultSettings } from '~/shared/settings';
 
@@ -504,4 +505,36 @@ describe('TranslationPipeline, an on-device model that stalls', () => {
     await vi.advanceTimersByTimeAsync(25_000);
     expect(showError).toHaveBeenCalledTimes(1);
   });
+});
+
+// Last in the file: it removes the model the setup installed, as in the extension, where the worker holds it.
+// The question about the language comes before the translation: unanswered, the line was never sent.
+it('translates a line whose language question the worker never answers', async () => {
+  vi.useFakeTimers();
+  setSyncLidPredictor(undefined);
+  const unanswered = vi.fn();
+  vi.stubGlobal('chrome', { runtime: { sendMessage: unanswered } });
+  try {
+    vi.mocked(inject).mockClear();
+    sendMock.mockReset();
+    sendMock.mockResolvedValue({ type: 'translate.result', payload: { ok: true, result: { translatedText: 'le jeu est amusant', detectedLang: 'de', provider: 'google', cached: false } } });
+    const text = 'das spiel macht heute spass';
+    const rowElement = document.createElement('div');
+    rowElement.className = 'chat-line__message';
+    const injectionTarget = rowElement.appendChild(document.createElement('span'));
+    injectionTarget.className = 'font-normal';
+    injectionTarget.setAttribute('data-a-target', 'chat-message-text');
+    injectionTarget.textContent = text;
+    document.body.appendChild(rowElement);
+    const p = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false });
+    void p.onDomMessage({ rowElement, injectionTarget, id: 'lid', text, channel: 'chan', username: 'user', isBot: false });
+    await vi.advanceTimersByTimeAsync(4_900);
+    expect(unanswered).toHaveBeenCalledWith({ type: 'lid.detect', text }, expect.any(Function));
+    expect(sendMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(inject).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });

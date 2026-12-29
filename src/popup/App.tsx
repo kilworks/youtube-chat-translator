@@ -175,7 +175,8 @@ export function App() {
   const notHereHint = t('Open a YouTube live: its chat is translated as it arrives.');
 
   // Never on a first run or beside the two cards below.
-  const showEngines = !firstRun && !asking && !langBlockedHere;
+  // Nor for an update on a channel that is held or kept out, where they translate nothing (up to 622px).
+  const showEngines = !firstRun && !asking && !langBlockedHere && !(updating && (heldHere || !!blockedHere));
   // The DeepL quota is a row nothing else gives up: the cards draw closer for it.
   const quota = showEngines && !!deepl?.configured && deepl.limit > 0;
 

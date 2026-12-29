@@ -11,7 +11,7 @@ import { hasBrackets, linkFree, linkMark, placeholders, placeLinks, trimAroundMa
 import { phraseLanguage, rowLanguage } from '~/shared/transliterationGuard';
 import { createMetrics } from '~/shared/metrics';
 import { CYRILLIC_LANGS, isSharedCyrillic } from '~/shared/languages';
-import { whileAsking } from './asking';
+import { whileAsking, withinDeadline } from './asking';
 import { parseChatContent } from './emoteParser';
 import { KeptWords } from './keptWords';
 import { countUsage } from './usage';
@@ -39,15 +39,6 @@ const THROTTLE_HOLD_MS = 5000;
  * At 250 ms it flashed on a third of a fast chat's lines, since engines answer in about half a second (2026-12).
  */
 const LOADING_DELAY_MS = 1000;
-
-/** The worker's answer, or undefined once `ms` has passed; an answer after that is dropped. */
-function withinDeadline<T>(answer: Promise<T>, ms: number): Promise<T | undefined> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => resolve(undefined), ms);
-  });
-  return Promise.race([answer, late]).finally(() => clearTimeout(timer));
-}
 
 export interface IncomingDomMessage {
   rowElement: Element;

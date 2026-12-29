@@ -1,3 +1,4 @@
+import { withinDeadline } from './asking';
 import { hasJaOnlyForm } from './hanJaForms';
 import { isSupportedLang, normalizeLang } from '~/shared/languages';
 import { isAmount, isLaughter, laughterLanguage, withoutFaces } from '~/shared/laughter';
@@ -2739,6 +2740,8 @@ type SyncLidFn = (text: string) => LidPrediction | undefined;
 let syncLidPredictor: SyncLidFn | undefined;
 
 const LID_MEMO = new Map<string, LidPrediction | undefined>();
+/** The line is not sent before this answer: past it, it goes without. A cold worker reads its 3 MB model first. */
+const LID_ANSWER_DEADLINE_MS = 5_000;
 const INFLIGHT_LID = new Map<string, Promise<LidPrediction | undefined>>();
 
 /** Install an in-process predictor (used by Vitest setup and offline benches). */
@@ -2873,7 +2876,6 @@ export async function ensureLid(text: string): Promise<LidPrediction | undefined
     .then((res) => (res.type === 'lid.result' ? res.payload : undefined))
     .catch(() => undefined)
     .then((pred) => {
-      INFLIGHT_LID.delete(key);
       if (LID_MEMO.size >= MEMO_MAX) LID_MEMO.delete(LID_MEMO.keys().next().value!);
       LID_MEMO.set(key, believed(key, pred));
       // Drop any pre-warm memo so confidentLanguage/detectLanguage pick up the verdict.
@@ -2881,10 +2883,13 @@ export async function ensureLid(text: string): Promise<LidPrediction | undefined
       DETECT_MEMO.delete(trimmed);
       LOOKUP_MEMO.delete(trimmed.toLowerCase());
       DETECT_MEMO.delete(trimmed.toLowerCase());
+      BROWSER_MEMO.delete(trimmed);
       return pred;
     });
-  INFLIGHT_LID.set(key, p);
-  return p;
+  // An answer past the deadline still fills the memos above, for the next time the line is said.
+  const bounded = withinDeadline(p, LID_ANSWER_DEADLINE_MS).finally(() => INFLIGHT_LID.delete(key));
+  INFLIGHT_LID.set(key, bounded);
+  return bounded;
 }
 
 function detectConfident(trimmed: string): string | undefined {

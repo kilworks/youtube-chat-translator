@@ -260,8 +260,8 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
             return (
               <li key={id} class="flex flex-wrap items-center gap-2 kt-setting">
                 <span class="font-mono text-xs text-kick-muted w-5">{i + 1}.</span>
-                {/* 128px at least: at 400% zoom the buttons squeezed the name to one letter. */}
-                <span class="min-w-32 flex-1 truncate text-sm max-[699px]:whitespace-normal" title={t(PROVIDER_LABELS[id])}>
+                {/* 160px at least: at 400% zoom the buttons squeezed the name to one letter, and the status cut a Tamil word. */}
+                <span class="min-w-40 flex-1 truncate text-sm max-[699px]:wrap-break-word max-[699px]:whitespace-normal" title={t(PROVIDER_LABELS[id])}>
                   {t(PROVIDER_LABELS[id])}
                 </span>
                 {status && (

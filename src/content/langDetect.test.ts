@@ -679,3 +679,23 @@ it.each(['Vamos!!', '(vamos)', 'vamos vamos', 'VAMOS \u{1F525}'])('guesses the l
   expect(guessedLoneWord(line)).toBe('pt');
   vi.unstubAllGlobals();
 });
+
+it('stops waiting for a late answer, and uses it the next time the line is said', async () => {
+  vi.useFakeTimers();
+  setSyncLidPredictor(undefined);
+  let reply!: (r: unknown) => void;
+  vi.stubGlobal('chrome', { runtime: { sendMessage: (_m: unknown, cb: (r: unknown) => void) => { reply = cb; } } });
+  try {
+    const line = 'das spiel macht heute spass';
+    const first = ensureLid(line);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await first).toBeUndefined();
+    reply({ type: 'lid.result', payload: { lang: 'de', p: 0.99 } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await ensureLid(line)).toMatchObject({ lang: 'de' });
+    expect(confidentLanguage(line)).toBe('de');
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
