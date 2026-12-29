@@ -122,7 +122,7 @@ describe('what a second reader of 200 lines sent back', () => {
   asTyped(['W Key', 'ww wasnt there', 'www thought we lost', 'WW dis that shit']);
   // A sentence of its own after the verdict, and the verdict said again.
   read([
-    ['WWW love you kai', 'awesome, love you kai'], ['WWWW HAPPY BIRTHDAY', 'awesome, HAPPY BIRTHDAY'], ['ww thank you', 'awesome, thank you'], ['WW not bad', 'awesome, not bad'],
+    ['WWW love you mia', 'awesome, love you mia'], ['WWWW HAPPY BIRTHDAY', 'awesome, HAPPY BIRTHDAY'], ['ww thank you', 'awesome, thank you'], ['WW not bad', 'awesome, not bad'],
     ['WW mom WW dad', 'awesome mom, awesome dad'], ['WW gaben WW', 'awesome gaben'], ['WWW stream WWW!', 'awesome stream!'],
   ]);
 
@@ -277,7 +277,7 @@ describe('what the last reader of the second pass found', () => {
   ])('leaves %s', (line) => { expect(spellOutAbbreviations(line)).toBe(line); });
   it.each([
     ['does a gifted sub count', 'does a gifted subscription count'], ['w ur mom', 'with ur mom'], ['W mom W dad', 'awesome mom, awesome dad'], ['the goat fr', 'the best of all time, for real'], ['gimme the w', 'gimme the win'],
-    ['leave a follow', 'follow the channel'], ['he is crashing out over a game', 'he is having a tantrum over a game'], ['3 subs for you', `3 ${COUNTED} for you`], ['congrats on 500 subs', `congrats on 500 ${COUNTED}`],
+    ['leave a follow', 'follow the channel'], ['he is crashing out over a game', 'he is having a tantrum over a game'], ['3 subs for you', `3 ${COUNTED} for you`], ['i need 100 subs', `i need 100 ${COUNTED}`], ['he gifted 100 subs', 'he gifted 100 subscriptions'], ['congrats on 500 subs', `congrats on 500 ${COUNTED}`],
     ['just for the kicks', `just for the ${EXT_NAME.startsWith('Kick') || EXT_NAME.startsWith('Twitch') ? 'KICKS' : 'kicks'}`], ['what the fk', 'what the fuck'], ['get in b4 he ends', 'get in before he ends'],
     ['unc is old', 'old man is old'], ['UNC IS OLD', 'old man IS OLD'], ['my acc got hacked', 'my account got hacked'], ['your acc is banned', 'your account is banned'], ['no shot he did that', 'no way he did that'],
     ['ts is crazy', 'this is crazy'], ['ts game is hard', 'this game is hard'], ['i hate ts', 'i hate this'],

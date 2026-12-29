@@ -234,7 +234,7 @@ describe('chat spelling, said in full', () => {
       ['de', 'Ned Stark ist tot'], ['de', 'ich nutze wsl unter windows'], ['de', 'geh in die safe zone'], ['tr', 'paris sg maçı ne zaman'], ['ru', 'первый лан турнир в году'], ['ru', 'это лан или онлайн'],
       ['es', 'te falta un pto'], ['es', 'el csm es buen anime'], ['es', 'nose que hacer'], ['ru', 'это спирит бб'],
       // The English "we", a console, a port, hit points, a review, an army, private messages, kills to deaths.
-      ['es', 'we are the champions amigos'], ['es', 'juego en la ps 5'], ['es', 'tienes ps o xbox'], ['es', 'prefiero xbox que ps'], ['es', 'van 5 pto'], ['es', 'tengo la ns en casa'],
+      ['es', 'we are the champions amigos'], ['es', 'juego en la ps 5'], ['es', 'tienes ps o xbox'], ['de', 'das ist hier kein safe place'], ['es', 'prefiero xbox que ps'], ['es', 'van 5 pto'], ['es', 'tengo la ns en casa'],
       ['pt', 'vou fazer a resenha do filme'], ['pt', 'a tropa chegou ao quartel'], ['pt', 'a tropa do exército'], ['pt', 'me chama nas dms'], ['pt', 'meu kd é bom'], ['pt', 'o kd 2 dele'], ['pt', 'ele ficou brabo'], ['pt', 'o mds cortou o auxílio'], ['pt', 'veio do nd'],
       ['de', 'der boss hat noch 50 kp'], ['de', 'sie ist ein gold digger'], ['de', 'das geld liegt im safe'], ['de', 'vll. hat er recht'], ['de', 'ich kenne Ned gut'],
       ['ru', 'файл на 50 мб'], ['ru', 'видел в тик ток'], ['ru', 'его ударил ток'], ['ru', 'пошли на каток'], ['ru', 'джони деп хороший актер'], ['ru', 'какой он прост'], ['ru', 'он еб лан'], ['ru', 'это игра в го'],

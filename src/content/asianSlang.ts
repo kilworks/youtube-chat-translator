@@ -11,6 +11,10 @@ type Rule = readonly [said: RegExp, plain: string];
 
 /** Korean is written with spaces: a word starts after one, and its endings follow. Not in a name, a tag or a command. */
 const ko = (word: string, plain: string): Rule => [new RegExp(String.raw`(?<![\p{L}\p{N}@#_!])${word}`, 'gu'), plain];
+/** The particles after a consonant, and what they are after a vowel. */
+const PARTICLES = [['이(?![가-힣])', '가'], ['은(?![가-힣])', '는'], ['을(?![가-힣])', '를'], ['과(?![가-힣])', '와'], ['으로', '로']] as const;
+/** A noun that ends in a consonant, said with one that ends in a vowel. */
+const koNoun = (word: string, plain: string): Rule[] => [...PARTICLES.map(([typed, fits]) => ko(word + typed, plain + fits)), ko(word, plain)];
 /** Consonants alone: no other one touches them, but a laugh may. */
 const consonants = (word: string, plain: string): Rule => [new RegExp(String.raw`(?<![\p{L}\p{N}@#_!])${word}(?![ㄱ-ㅊㅌㅍ\p{Script=Latin}\p{N}_])`, 'gu'), plain];
 /** Thai has no spaces, and a vowel or a tone mark belongs to the letter before it. */
@@ -24,6 +28,7 @@ const HAN = String.raw`\p{Script=Han}`;
 const RULES: Record<string, readonly Rule[]> = {
   ko: [
     // "방종하면 자려고요": the end of the stream, not the vice.
+    ...PARTICLES.slice(0, 3).map(([typed, fits]) => ko(`방종${typed}`, `방송 종료${fits}`)),
     ko('방종(?!한(?!다)|과|으로|이라고)', '방송 종료'),
     ko('억까(?=당)', '억울하게 '),
     // "억지해" is no verb: 억지 takes 부리다, whose endings are its own.
@@ -35,11 +40,11 @@ const RULES: Record<string, readonly Rule[]> = {
     ko('억까합', '억지 부립'),
     ko('억까하', '억지 부리'),
     ko('억까(?!지)', '억지'),
-    ko('빡종', '화나서 종료'),
-    ko('즐찾', '즐겨찾기'),
+    ...koNoun('빡종', '화나서 종료'),
+    ...koNoun('즐찾', '즐겨찾기'),
     ko('국룰(?=\\s*(?:이|임|인|아|$|[!.?ㅋㅎ]))', '당연한 규칙'),
     ko('현타(?=\\s*(?:온|오|왔|와|옴|$))', '허탈감'),
-    ko('텐션', '에너지'),
+    ...koNoun('텐션', '에너지'),
     ko('찐으로', '진짜로'),
     ko('말넘심(?=[하해했함한할합])', '말이 너무 심'),
     ko('말넘심', '말이 너무 심하다'),
@@ -69,8 +74,8 @@ const RULES: Record<string, readonly Rule[]> = {
     anywhere('オワコン', '時代遅れ'),
     anywhere('ガチャで?爆死', 'ガチャで大失敗'),
     anywhere('(?<=[がはもで])草(?=[ｗw!！。、]*$)', '笑える'),
-    anywhere('(?<!雑|水|海|薬|干|牧)草(?=すぎ)', '笑え'),
-    anywhere('(?<![雑水海薬干牧のこそ])草なん(?=だ(?!ろ|っけ|と)|よ)', '笑えるん'),
+    anywhere(`(?<!${HAN})草(?=すぎ)`, '笑え'),
+    anywhere(`(?<!${HAN}|[のこそ])草なん(?=だ(?!ろ|っけ|と)|よ)`, '笑えるん'),
     anywhere('神回(?!避|復|線|転|答)', '最高の回'),
     anywhere('神ゲー(?![ムマ])', '最高のゲーム'),
   ],

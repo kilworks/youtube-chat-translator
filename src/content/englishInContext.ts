@@ -197,6 +197,7 @@ const SUBSCRIPTION = rules([
   [String.raw`(gifted|gift|free|tier (?:\d|one|two|three)|t[123]|month|new|kick|twitch|monthly|yearly) sub${NOT_PLAYER}`, '$1 subscription'],
   [String.raw`(gifted|gift|free|tier (?:\d|one|two|three)|t[123]|new|prime|kick|twitch) subs`, '$1 subscriptions'],
   [String.raw`((?:for|get|gets|got|getting|want|wants|gift|gifts|gifted|gifting|buy|bought|win|won|give|gives|gave|cancel(?:l?ing|l?ed)?|lose|lost|renew|extend|enjoy|keep|have|donate|send|hook me up with)(?: me| him| her| us| them| u| you| someone| chat)?(?: the| a| that| my| your| ur| his| her| this| another| one)) sub${NOT_PLAYER}`, '$1 subscription'],
+  [String.raw`((?:get|gets|got|getting|want|need|win|won|farm|farms|farming) \d+k?) subs(?!\s+(?:in|out|off|on|from|gifted)(?!\p{L}))`, `$1 ${COUNTED_SUBS}`],
   [String.raw`((?:for|get|gets|got|getting|want|gift|gifts|gifted|gifting|buy|bought|win|won|give|gives|gave|donate|drop|dropped|farm|farms|farming|beg for|need)(?: me| him| her| us| them| u| you| chat)?(?: the| those| these| some| all the| all those| more| so many| \d+k?)?) subs(?!\s+(?:in|out|off|on|from))`, '$1 subscriptions'],
   [String.raw`(${MINE}) sub${next(String.raw`expires?|expired|expiring|ends?|ended|ran out|runs? out|is (?:over|up|about|gone|expiring)|renews?|renewed|streak|anniversary`)}`, '$1 subscription'],
   [String.raw`(${MINE}) subs${END}`, '$1 subscribers'],

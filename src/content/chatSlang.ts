@@ -409,7 +409,7 @@ const NOT_THERE: Record<string, (before: string, after: string) => boolean> = {
   'de digger': (before) => /gold\s+$/iu.test(before),
   // Windows runs Linux in it.
   'de wsl': (before) => /(?<!\p{L})(?:nutze|nutzt|benutze|in|im|unter|mit|über|per|von|das|die|mein|windows|linux|ubuntu)\s+$/iu.test(before),
-  'de safe': (before, after) => /(?<!\p{L})(?:de[rnms]|das|ein(?:en|em|es)?|'?nen|im|mein(?:en|em)?|dein(?:en|em)?|sein(?:en|em)?|zum|vom|stay|be|is)\s+$/iu.test(before) || /^\s+(?:zone|zones|room|spot|house|space|word|mode)(?!\p{L})/iu.test(after),
+  'de safe': (before, after) => /(?<!\p{L})(?:de[rnms]|das|ein(?:en|em|es)?|'?nen|im|mein(?:en|em)?|dein(?:en|em)?|sein(?:en|em)?|zum|vom|stay|be|is)\s+$/iu.test(before) || /^\s+(?:zone|zones|places?|room|spot|house|space|word|mode)(?!\p{L})/iu.test(after),
   'ru мб': (before) => /(?:\d|(?<!\p{L})(?:размер|объ[её]м|вес|файл)\p{L}*\s+(?:\p{L}+\s+)?(?:в\s+)?|(?<!\p{L})(?:сколько|скок|скока|пару|несколько|много|мало|сто|тысяч\p{L}?))\s*$/iu.test(before),
   'ru ток': (before, after) => /(?<!\p{L})(?:тик|бь[её]т|проходит|ид[её]т|подают|удар\p{L}*|переменный|постоянный|электрический|под|есть|нет|этот)\s+$/iu.test(before) || /^\s*(?:$|[\p{P}\p{S}])|^[\s-]*шоу/iu.test(after) || CURRENT.test(before + 'ток ' + after),
   'ru тока': (before, after) => /(?<!\p{L})(?:тик|удар\p{L}*|сил\p{L}*|подач\p{L}|без|от)\s+$/iu.test(before) || CURRENT.test(before + 'ток ' + after),
