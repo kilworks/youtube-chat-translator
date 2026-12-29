@@ -405,6 +405,12 @@ export function isKeyboardSmash(text: string): boolean {
   // Le rire est teste avant celui-ci dans `isNoise`, donc `jajaja` et `wkwkwk`
   // n'arrivent jamais ici.
   const distinctes = new Set(lettres).size;
+  // The middle row alone, Turkish "dksjdksjd": no word has six of its letters and no vowel, and with an a it takes two j and eight letters ("dajjal").
+  if (/^[asdfghjkl]+$/.test(lettres)) {
+    const count = (c: string): number => lettres.split(c).length - 1;
+    if (distinctes >= 3 && count('a') === 0) return true;
+    if (lettres.length >= 8 && distinctes >= 4 && count('j') >= 2 && count('a') / lettres.length <= 0.4) return true;
+  }
   const groupeRepete = /^(.{2,4})\1{2,}$/.test(lettres);
   if (distinctes < 6 && !groupeRepete) return false;
 
@@ -487,7 +493,9 @@ export function isNoise(text: string): boolean {
   // sources, plutot qu'une alternation grossie a la main ici. Elle sert deux
   // fois : reconnaitre un message qui n'est que du rire, et dire de quelle
   // langue une forme releve quand elle en marque une.
-  if (isLaughter(lower) || JAMO_FACE.test(lower)) return true;
+  if (isLaughter(lower, lower !== t.toLowerCase()) || JAMO_FACE.test(lower)) return true;
+  // Two kinds side by side, "mdr xd": the test above reads the line without its spaces.
+  if (t.replace(EMOJI_OR_SYMBOL, ' ').trim().split(/\s+/).every((w) => isLaughter(w))) return true;
   // Sur le texte ORIGINAL, pas sur `lower` : le filtrage ci-dessus retire les
   // espaces, et le martelement se reconnait a ce qu'il est d'un seul mot. Passe
   // la version sans espaces, "hahaha ha que risa" devient un mot de quinze
@@ -644,13 +652,13 @@ function collapseRepeat(t: string): string {
  * it. Punctuation stays (`????` and `))` carry meaning), so do digits (`10 ضغط`),
  * and so does a line that is nothing but noise: isNoise owns that one.
  */
-function trimEdgeNoise(t: string): string {
+function trimEdgeNoise(t: string, keepJaja: boolean): string {
   const toks = t.split(/\s+/);
   const noise = (w: string): boolean => {
     const core = w.replace(/^\p{P}+|\p{P}+$/gu, '');
     // No isKeyboardSmash here: it calls "equipo" a smash (every letter on the
     // top row), and at the edge of a sentence that deletes a real word.
-    return core.length >= 2 && ((isLaughter(core) && !isAmount(core, t)) || EMOJI_ONLY.test(core));
+    return core.length >= 2 && ((isLaughter(core) && !isAmount(core, t) && !(keepJaja && /^jaja$/i.test(core))) || EMOJI_ONLY.test(core));
   };
   let a = 0;
   let b = toks.length - 1;
@@ -716,15 +724,18 @@ function trimBypassSuffix(t: string): string {
   return ok ? m[1]!.trim() : t;
 }
 
-/** The part of a chat line sent to the engine. Bare commands are the caller's to skip. */
-export function trimForEngine(text: string): string {
+/** Where "jaja" is a word: Polish "ale jaja" (how funny), German and Dutch "jaja" (yeah yeah). A laugh in Spanish. */
+export const JAJA_IS_A_WORD = new Set(['pl', 'de', 'nl']);
+
+/** The part of a chat line sent to the engine. Bare commands are the caller's to skip. The language is read without its "jaja". */
+export function trimForEngine(text: string, keepJaja = false): string {
   // A line that is all noise is isNoise's to skip whole; trimming it first could
   // leave a fragment that no longer looks like noise.
   if (isNoise(text)) return text.trim();
   let t = withoutFaces(text.trim().replace(COMMAND, '').trim());
   t = t.replace(EMOJI_RUN, '$1');
   t = dedupeWords(collapseRepeat(trimBypassSuffix(t)));
-  return trimEdgeNoise(t);
+  return trimEdgeNoise(t, keepJaja);
 }
 
 /** Chinese characters and nothing a detector can go by: the stream alone suggests a language (sourceHintForStream). */

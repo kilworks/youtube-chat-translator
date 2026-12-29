@@ -805,6 +805,21 @@ describe('a line the site draws again while its answer is on the way', () => {
   });
 });
 
+describe('"jaja" at the edge of a line', () => {
+  const read = async (text: string, channel: string | undefined, targetLang: string) => {
+    const p = new TranslationPipeline(settings({ targetLang }));
+    if (channel) p.setChannelLang('chan', channel);
+    await p.onDomMessage(line(text));
+    await flush();
+    return sendMock.mock.calls.map((c) => c[0]).filter((m) => m?.type === 'translate').map((m) => m.payload);
+  };
+
+  it.each([['niezłe jaja', 'pl', 'pl'], ['jaja schon gut', 'de', 'de'], ['ale jaja', 'pl', undefined]])('goes out in "%s", under the language of the line', async (text, channel, hint) =>
+    expect((await read(text, channel, 'fr'))[0]).toMatchObject({ text, ...(hint && { sourceLangHint: hint }) }));
+  it('is cut in Spanish, where it is a laugh', async () => expect((await read('buena jaja', 'es', 'fr'))[0].text).toBe('buena'));
+  it.each([['gg jaja', 'es'], ['jaja genau', 'de'], ['niezłe jaja', 'pl']])('costs no request to a reader of the language: %s', async (text, lang) => expect(await read(text, lang, lang)).toHaveLength(0));
+});
+
 describe('the retry button', () => {
   it('leaves the translation in place when translation was turned off', async () => {
     const m = line('mañana jugamos otra vez');
