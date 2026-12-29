@@ -123,7 +123,7 @@ export function DebugSection() {
                       message is on the hover, same as the reason on a chat
                       line. max-w-0 with w-full is what lets a table cell
                       ellipsis at all. */}
-                  <td class="py-1 pe-3 max-w-0 w-full truncate" title={d.text}>
+                  <td class="py-1 pe-3 max-w-0 w-full truncate" dir="auto" title={d.text}>
                     {d.text}
                   </td>
                   <td

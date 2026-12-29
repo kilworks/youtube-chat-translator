@@ -335,7 +335,8 @@ function UiLangPicker({ value, onPick }: { value: Settings['uiLang']; onPick: (v
         class="flex items-center gap-1.5 rounded border border-kick-stroke bg-kick-surface px-1.5 py-1 text-xs text-kick-text"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Interface language"
+        // The name carries the word on the button (WCAG 2.5.3), or the choice was never said.
+        aria-label={`Interface language: ${label(value)}`}
         title="Interface language"
         onClick={() => setOpen(!open)}
       >

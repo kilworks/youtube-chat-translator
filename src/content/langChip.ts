@@ -25,7 +25,9 @@ import { flagEl } from '~/shared/flags';
 import { msg } from './msg';
 // One search and one row shape for the two pickers of the same 42 languages:
 // the bar's panel found "Deutsch" in a Japanese interface and this one did not.
-import { endonymFor, imeHasKey, isolated, matchesQuery } from './langMenu';
+import { endonymFor, gridLines, gridMove, imeHasKey, isolated, matchesQuery } from './langMenu';
+
+export { gridLines, gridMove };
 
 const CHIP_ID = 'kt-lang-chip';
 const MENU_ID = 'kt-lang-menu';
@@ -222,60 +224,6 @@ function makeMenu(): HTMLElement {
  * names into roughly a third of that height.
  */
 export const MENU_COLS = 3;
-
-/**
- * The grid's lines, as indices of the visible options, the way CSS lays them out.
- *
- * `full` takes a line of its own (the auto entry), `break` ends the current
- * line without being an option (the rule after the favourites, so the full
- * list starts at column 0 again). Index arithmetic missed both: with one
- * favourite, Down from it landed on the third language instead of the first.
- */
-export function gridLines(cells: readonly ('tile' | 'full' | 'break')[], cols: number): number[][] {
-  const lines: number[][] = [];
-  let line: number[] = [];
-  let n = 0;
-  const flush = (): void => {
-    if (line.length) lines.push(line);
-    line = [];
-  };
-  for (const c of cells) {
-    if (c === 'break') {
-      flush();
-    } else if (c === 'full') {
-      flush();
-      lines.push([n++]);
-    } else {
-      line.push(n++);
-      if (line.length === cols) flush();
-    }
-  }
-  flush();
-  return lines;
-}
-
-/**
- * Where an arrow key goes from option `from`. Up and Down keep the column the
- * user last chose with Left/Right (`col`), so passing through the one-entry
- * auto line or a short last line does not drift them sideways. Everything wraps.
- */
-export function gridMove(
-  lines: readonly number[][],
-  from: number,
-  key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight',
-  col: number,
-): { to: number; col: number } {
-  const total = lines.reduce((s, l) => s + l.length, 0);
-  if (total === 0) return { to: -1, col };
-  if (key === 'ArrowLeft' || key === 'ArrowRight') {
-    const to = (from + (key === 'ArrowRight' ? 1 : -1) + total) % total;
-    const line = lines.find((l) => l.includes(to))!;
-    return { to, col: line.indexOf(to) };
-  }
-  const li = lines.findIndex((l) => l.includes(from));
-  const next = lines[(li + (key === 'ArrowDown' ? 1 : -1) + lines.length) % lines.length]!;
-  return { to: next[Math.min(col, next.length - 1)]!, col };
-}
 
 /** Rows of the list: a filter box, the favourites, then every supported language. */
 function fillMenu(menu: HTMLElement, state: ChipState, h: ChipHandlers, close: () => void): void {
@@ -633,10 +581,11 @@ export function mountLangChip(composer: HTMLElement, state: ChipState, h: ChipHa
 
   const onDocClick = (e: Event): void => {
     if (menu.hidden) return;
-    if (!menu.contains(e.target as Node) && e.target !== chip) close();
+    if (!menu.contains(e.target as Node) && !chip.contains(e.target as Node)) close();
   };
-  document.addEventListener('click', onDocClick);
-  cleanup.push(() => document.removeEventListener('click', onDocClick));
+  // On the way down: the bar's language button stops its own click, and both lists stood open.
+  document.addEventListener('click', onDocClick, true);
+  cleanup.push(() => document.removeEventListener('click', onDocClick, true));
 
   const wrap = document.createElement('div');
   wrap.className = 'kt-chip-host';

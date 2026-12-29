@@ -1,5 +1,5 @@
 import { CHAT_LOCALES } from './i18n/codes';
-import { setUiLocale } from '~/shared/languages';
+import { setUiLocale, uiLocale } from '~/shared/languages';
 import { matchUiLocale } from '~/shared/uiLocaleMatch';
 
 /**
@@ -64,6 +64,14 @@ export function setContentLocale(uiLang: string | undefined): string {
 /** Install the catalogue for the locale setContentLocale chose. */
 export function setChatTable(t: Record<string, string> | undefined): void {
   table = t;
+}
+
+/**
+ * The direction of the sentences above, for the boxes we add to a page that runs left to right.
+ * Not `dir="auto"`: a notice that starts with the extension's Latin name would read as left to right.
+ */
+export function chatDir(): 'rtl' | 'ltr' {
+  return /^(ar|he|fa)\b/.test(uiLocale()) ? 'rtl' : 'ltr';
 }
 
 export function msg(key: string, fallback: string, subs?: string[]): string {

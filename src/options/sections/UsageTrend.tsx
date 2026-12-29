@@ -55,11 +55,11 @@ export function UsageTrend({ stats, uiLang }: { stats: UsageStats; uiLang?: stri
       {trend.length > 0 && (
         <div>
           <div class="kt-label mb-2">{t('cache hit rate, last 7 days')}</div>
-          <div class="flex max-w-lg items-end gap-2">
+          <div class="flex max-w-lg items-end gap-2 max-[359px]:gap-0.5">
             {trend.map((d) => {
               const pct = Math.round((d.cacheHits / d.requests) * 100);
               return (
-                <div key={d.day} class="flex flex-1 flex-col items-center gap-1">
+                <div key={d.day} class="flex min-w-0 flex-1 flex-col items-center gap-1">
                   {/* La barre et sa reserve : sans un conteneur a hauteur fixe,
                       une barre a 30 % et une a 90 % ne partagent pas la meme
                       base et la comparaison ne veut rien dire. */}

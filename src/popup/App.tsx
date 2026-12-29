@@ -174,6 +174,11 @@ export function App() {
   // translated. No line of its own (the height is budgeted to the pixel): the version line says it.
   const notHereHint = t('Open a YouTube live: its chat is translated as it arrives.');
 
+  // Never on a first run or beside the two cards below.
+  const showEngines = !firstRun && !asking && !langBlockedHere;
+  // The DeepL quota is a row nothing else gives up: the cards draw closer for it.
+  const quota = showEngines && !!deepl?.configured && deepl.limit > 0;
+
   function openOptions() {
     void chrome.runtime.openOptionsPage();
   }
@@ -185,7 +190,7 @@ export function App() {
           the controls of a card. One 12px for both read as one flat size, and
           the 4px each card and the 8px of page edge gave back are the popup's
           margin under its 600px budget (Tamil sat at exactly 600). */}
-      <div class="flex flex-col gap-3 px-4 py-3">
+      <div class={`flex flex-col px-4 ${quota ? 'gap-2.5 py-2' : 'gap-3 py-3'}`}>
         <header class="flex items-center gap-2">
           <div class="flex h-6 w-6 items-center justify-center rounded bg-kick-primary text-kick-dark font-black text-sm">
             T
@@ -407,7 +412,7 @@ export function App() {
             its place to the allowlist line: that line is the answer to "why
             are lines missing" then, and the two together measured 608 to
             620px in six languages (measure-popup, langblocked). */}
-        {!firstRun && !asking && !langBlockedHere && (
+        {showEngines && (
         <section class="kt-card flex flex-col gap-2">
           <div class="flex items-center justify-between">
             <span class="kt-label">{t('Providers')}</span>
@@ -424,8 +429,8 @@ export function App() {
               <ProviderPill key={p.id} status={p} />
             ))}
           </div>
-          {deepl?.configured && deepl.limit > 0 && (
-            <div class="pt-1">
+          {quota && deepl && (
+            <div>
               <div class="flex items-center justify-between text-xs text-kick-muted">
                 <span>{t('DeepL quota')}</span>
                 <span>
@@ -433,7 +438,7 @@ export function App() {
                   {Math.round((deepl.count / deepl.limit) * 100)}%)
                 </span>
               </div>
-              <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-kick-border">
+              <div class="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-kick-border">
                 <div
                   class="h-full rounded-full bg-kick-primary"
                   style={{ width: `${Math.min(100, (deepl.count / deepl.limit) * 100)}%` }}
@@ -499,7 +504,7 @@ export function App() {
               line it was cut in Greek and Tamil. Two lines rather than an
               ellipsis if a language still runs long, for the 2 s it is up. */}
           <span
-            class={`min-w-0 text-xs ${problem ? 'text-red-400' : 'text-kick-muted'} ${cleared ? 'line-clamp-2' : 'truncate'}`}
+            class={`min-w-0 text-xs ${problem ? 'text-red-400' : 'text-kick-muted'} ${cleared || problem ? 'line-clamp-2' : 'truncate'}`}
             role="status"
             title={cleared ? t('Cache cleared') : !onYouTube && !firstRun && !problem ? notHereHint : undefined}
           >

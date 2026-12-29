@@ -48,9 +48,9 @@ export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
 
   const reseau = stats ? stats.totalRequests - stats.totalCacheHits : undefined;
   const bloques = stats?.throttled ?? 0;
-  const [confirmClear, setConfirmClear] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [confirmResetAll, setConfirmResetAll] = useState(false);
+  const [confirmClear, setConfirmClear] = useArmed();
+  const [confirmReset, setConfirmReset] = useArmed();
+  const [confirmResetAll, setConfirmResetAll] = useArmed();
   const [importFailed, setImportFailed] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -185,7 +185,7 @@ export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
         <p class="text-xs text-kick-muted">
           {t('Save your configuration to a JSON file, or restore it on another browser.')}
         </p>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <button class="kt-btn-ghost" onClick={() => void runExport()}>
             {t('Export settings')}
           </button>
@@ -225,7 +225,6 @@ export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
             onClick={() => {
               if (!confirmClear) {
                 setConfirmClear(true);
-                setTimeout(() => setConfirmClear(false), 2500);
                 return;
               }
               // Counted again after: the old number stayed, as if nothing had been cleared.
@@ -240,7 +239,6 @@ export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
             onClick={() => {
               if (!confirmReset) {
                 setConfirmReset(true);
-                setTimeout(() => setConfirmReset(false), 2500);
                 return;
               }
               void send({ type: 'stats.reset' })
@@ -256,7 +254,6 @@ export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
             onClick={() => {
               if (!confirmResetAll) {
                 setConfirmResetAll(true);
-                setTimeout(() => setConfirmResetAll(false), 2500);
                 return;
               }
               setConfirmResetAll(false);
@@ -274,6 +271,20 @@ export function AdvancedSection({ settings, onPatch, stats, onStats }: Props) {
       </section>
     </>
   );
+}
+
+/** A button waiting for its second press, for 2.5 s from the first: an older timer no longer cuts that short. */
+function useArmed(): [boolean, (armed: boolean) => void] {
+  const [armed, setArmed] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  return [
+    armed,
+    (next) => {
+      clearTimeout(timer.current);
+      setArmed(next);
+      if (next) timer.current = setTimeout(() => setArmed(false), 2500);
+    },
+  ];
 }
 
 /**
@@ -298,8 +309,8 @@ function Row({
   live?: string;
 }) {
   return (
-    <div class="grid grid-cols-[1fr_140px] gap-3 items-start">
-      <div>
+    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,140px)] gap-3 items-start">
+      <div class="wrap-anywhere">
         <div class="text-sm">{label}</div>
         <div class="text-xs text-kick-muted">{hint}</div>
         {live !== undefined && (

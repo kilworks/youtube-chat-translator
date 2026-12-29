@@ -731,7 +731,8 @@ html[data-kt-scheme='light'] .kt-translation-replace {
 .kt-float-count {
   font-size: var(--kt-fs-sm);
   font-variant-numeric: tabular-nums;
-  color: rgb(var(--kt-green-ink-rgb) / 0.8);
+  /* At 0.8 the count read at 3.54 to 4.12:1, under the 4.5 text holds. */
+  color: var(--kt-green-ink);
   font-weight: 600;
 }
 
