@@ -403,10 +403,34 @@ describe('what a YouTube tab may ask the worker', () => {
   it('can still write what the chat bar and the composer write', async () => {
     const { ask } = await loadWorker(stored, key);
     await settle();
-    const res = await ask({ type: 'settings.set', payload: { targetLang: 'de', pausedChannels: ['x'] } }, YOUTUBE_TAB);
+    const res = await ask({ type: 'settings.set', payload: { targetLang: 'de' }, pause: { slug: 'x', on: true } }, YOUTUBE_TAB);
     expect(res.type).toBe('settings');
     expect((res as { payload: Settings }).payload.deeplApiKey).toBe('');
     expect((res as { payload: Settings }).payload.myMemoryEmail).toBe('');
+  });
+
+  it('keeps every channel paused or resumed at the same instant by several tabs', async () => {
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { ...stored[STORAGE_KEY_SETTINGS], pausedChannels: ['old', 'kept'] } }, key);
+    await settle();
+    const press = (slug: string, on: boolean) => ask({ type: 'settings.set', payload: {}, pause: { slug, on } }, YOUTUBE_TAB);
+    await Promise.all([press('aaa', true), press('bbb', true), press('old', false), press('aaa', true)]);
+    const res = (await ask({ type: 'settings.get' }, OPTIONS_PAGE)) as { payload: Settings };
+    expect([...res.payload.pausedChannels].sort()).toEqual(['aaa', 'bbb', 'kept']);
+  });
+
+  it('refuses the pause past the last place, and a pause that is not one', async () => {
+    const pausedChannels = Array.from({ length: 49 }, (_, i) => `c${i}`);
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { ...stored[STORAGE_KEY_SETTINGS], pausedChannels } }, key);
+    await settle();
+    const send = (pause: unknown) => ask({ type: 'settings.set', payload: {}, pause } as RuntimeMessage, YOUTUBE_TAB);
+    const types = (await Promise.all([send({ slug: 'aaa', on: true }), send({ slug: 'bbb', on: true })])).map((r) => r.type);
+    expect(types).toEqual(['settings', 'error']);
+    for (const bad of [null, 'aaa', {}, { slug: 5, on: true }, { slug: '', on: true }, { slug: 'x'.repeat(200), on: true }, { slug: 'c1', on: 'no' }]) {
+      expect((await send(bad)).type).toBe('error');
+    }
+    expect((await ask({ type: 'settings.set', payload: { pausedChannels: [] } }, YOUTUBE_TAB)).type).toBe('error');
+    const res = (await ask({ type: 'settings.get' }, OPTIONS_PAGE)) as { payload: Settings };
+    expect(res.payload.pausedChannels).toEqual(['aaa', ...pausedChannels]);
   });
 
   it('leaves the options page every right, the key included', async () => {

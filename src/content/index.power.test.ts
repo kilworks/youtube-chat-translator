@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { withPause, type ChannelPause } from '~/shared/channelLang';
 import { defaultSettings, type Settings } from '~/shared/settings';
 import { setStarted } from '~/shared/startedChannels';
 import { youtubeChat, messageRow } from './youtubeFixtures';
@@ -18,9 +19,10 @@ let refused = false;
 vi.mock('~/shared/settingsClient', () => ({
   fetchSettings: () => Promise.resolve(settings),
   // Like the worker: a change is announced, a write of the same values is not.
-  patchSettings: (patch: Partial<Settings>) => {
+  patchSettings: (patch: Partial<Settings>, pause?: ChannelPause) => {
     if (refused) return Promise.reject(new Error('QUOTA_BYTES_PER_ITEM'));
     const next = { ...settings, ...patch };
+    if (pause) next.pausedChannels = withPause(next.pausedChannels, pause);
     const changed = JSON.stringify(next) !== JSON.stringify(settings);
     settings = next;
     if (changed) announce(next);
@@ -106,6 +108,15 @@ describe('the power button of the bar', () => {
     expect(bar.dataset.enabled).toBe('false');
     expect(settings.enabled).toBe(true);
     expect(settings.pausedChannels).toEqual(['kt_powr9203']);
+  });
+
+  it.each([true, false])('keeps what another tab paused or resumed at the same instant (pausing: %s)', async (pausing) => {
+    settings = { ...defaultSettings(), pausedChannels: pausing ? ['resumed_there'] : ['resumed_there', 'kt_powr9213'] };
+    const bar = await open('kt_powr9213');
+    // Written by the other tab, and this one has not been told yet.
+    settings = { ...settings, pausedChannels: pausing ? ['paused_there'] : ['paused_there', 'kt_powr9213'] };
+    await press(bar, 1);
+    expect(settings.pausedChannels).toEqual(pausing ? ['kt_powr9213', 'paused_there'] : ['paused_there']);
   });
 
   it('in manual start, switching off writes nothing', async () => {

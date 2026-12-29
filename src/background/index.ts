@@ -1,4 +1,5 @@
 import { defaultSettings, loadSettings, resetSettings, restrictStorageAccess, saveSettings, watchSettings, withoutKey, type Settings } from '~/shared/settings';
+import type { ChannelPause } from '~/shared/channelLang';
 import { onMessage, type RuntimeMessage, type RuntimeResponse } from '~/shared/messages';
 import { rootLogger } from '~/shared/logger';
 import { createMetrics } from '~/shared/metrics';
@@ -327,7 +328,6 @@ const PAGE_MESSAGES = new Set<RuntimeMessage['type']>([
 const PAGE_SETTINGS = new Set<string>([
   'targetLang',
   'enabled',
-  'pausedChannels',
   'channelLangs',
   'favoriteLangs',
   'composeTargetLang',
@@ -343,6 +343,8 @@ const pageMayWrite = (patch: Partial<Settings>): boolean =>
       k !== 'deeplApiKey' &&
       (__KT_DEV__ || PAGE_SETTINGS.has(k) || (ASKED_ONCE.has(k) && !settings.usageStatsAsked)),
   );
+const isPause = (p: Partial<ChannelPause> | null): boolean =>
+  typeof p?.slug === 'string' && p.slug.length > 0 && p.slug.length <= 100 && typeof p.on === 'boolean';
 const NOT_ALLOWED: RuntimeResponse = { type: 'error', payload: { message: 'not allowed' } };
 
 onMessage(async (msg, sender): Promise<RuntimeResponse | void> => {
@@ -393,7 +395,8 @@ onMessage(async (msg, sender): Promise<RuntimeResponse | void> => {
       return { type: 'settings', payload: fromPage ? forPage(settings) : settings };
     case 'settings.set': {
       if (fromPage && !pageMayWrite(msg.payload)) return NOT_ALLOWED;
-      const next = await saveSettings(msg.payload);
+      if (msg.pause !== undefined && !isPause(msg.pause)) return NOT_ALLOWED;
+      const next = await saveSettings(msg.payload, msg.pause);
       applySettings(next);
       return { type: 'settings', payload: fromPage ? forPage(next) : next };
     }

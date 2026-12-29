@@ -1,4 +1,4 @@
-import { CHANNEL_LANG_MAX } from './constants';
+import { CHANNEL_LANG_MAX, PAUSED_CHANNELS_MAX } from './constants';
 import type { Settings } from './settings';
 
 /**
@@ -37,4 +37,18 @@ export function vueDeChaine(s: Settings, slug: string | undefined, started?: Rea
   const retenue = s.rememberChannelLang && Object.hasOwn(s.channelLangs, slug) ? s.channelLangs[slug] : undefined;
   if (retenue && retenue !== s.targetLang) vue = { ...vue, targetLang: retenue };
   return vue;
+}
+
+/** One channel paused or resumed: what a tab sends, never the whole list, or two tabs at once undo each other. */
+export interface ChannelPause {
+  slug: string;
+  on: boolean;
+}
+
+/** Full: refused, as dropping the oldest would turn that channel back on without a word. */
+export function withPause(paused: string[], { slug, on }: ChannelPause): string[] {
+  const others = paused.filter((c) => c !== slug);
+  if (!on) return others;
+  if (others.length >= PAUSED_CHANNELS_MAX) throw new Error('too many paused channels');
+  return [slug, ...others];
 }

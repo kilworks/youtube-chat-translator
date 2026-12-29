@@ -40,7 +40,7 @@ import { FILTER_KEYS, LANG_BLOCKED_ASK, settingsDiffer, START_ASK, START_SET } f
 import { localEngine } from './localEngine';
 import { currentChannel, isChatDocument, isReplayPage, logPlatform, refresh7TV, ROW_SELECTOR } from './platform';
 import { resolveBrowserLang, withFavorite } from '~/shared/languages';
-import { memoriserLangueChaine, vueDeChaine } from '~/shared/channelLang';
+import { memoriserLangueChaine, vueDeChaine, type ChannelPause } from '~/shared/channelLang';
 import { readStarted, setStarted } from '~/shared/startedChannels';
 import { EXT_NAME, PAUSED_CHANNELS_MAX, ROUTE_POLL_MS } from '~/shared/constants';
 import { msg as localised, setChatTable, setContentLocale } from './msg';
@@ -247,8 +247,8 @@ async function main(): Promise<void> {
 
   const paintBar = (): void => updateFloatingBar(vueLocale(), isWaiting(), !settings.enabled);
   /** A change made on the bar, which shows it before it is written: refused (sync quota), the bar goes back to what is true. */
-  const patchFromBar = (patch: Partial<Settings>, undo?: () => void): void =>
-    void patchSettings(patch).catch(() => {
+  const patchFromBar = (patch: Partial<Settings>, pause?: ChannelPause, undo?: () => void): void =>
+    void patchSettings(patch, pause).catch(() => {
       if (estOrphelin()) return;
       undo?.();
       paintBar();
@@ -292,9 +292,8 @@ async function main(): Promise<void> {
               const waited = !started.has(slug);
               startHere(slug, enabled);
               // Paused before manual start was chosen: starting it here lifts that too.
-              const resume = enabled && settings.pausedChannels.includes(slug) ? { pausedChannels: sansElle } : {};
-              const patch = { ...general, ...resume };
-              if (Object.keys(patch).length > 0) patchFromBar(patch, () => waited && startHere(slug, false));
+              const resume = enabled && settings.pausedChannels.includes(slug) ? { slug, on: false } : undefined;
+              if (resume || Object.keys(general).length > 0) patchFromBar(general, resume, () => waited && startHere(slug, false));
               return;
             }
             // Full: dropping the oldest would turn that channel back on without a word.
@@ -303,7 +302,7 @@ async function main(): Promise<void> {
               showToast(localised('barPausedFull', 'Not paused: $N$ channels are already paused', [String(sansElle.length)]));
               return;
             }
-            patchFromBar({ ...general, pausedChannels: enabled ? sansElle : [slug, ...sansElle] });
+            patchFromBar(general, { slug, on: !enabled });
           },
           // Picking on the bar seeds the favourites, the same way picking in
           // the composer already did. That is the whole configuration step for

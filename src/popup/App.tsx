@@ -5,7 +5,7 @@ import { sortedLanguages } from '~/shared/languages';
 import { send, type RuntimeMessage } from '~/shared/messages';
 import { channelFromUrl } from '~/content/platform/youtube';
 import { LANG_BLOCKED_ASK, START_ASK, START_SET, channelBlockedBy } from '~/content/filters';
-import { memoriserLangueChaine, vueDeChaine } from '~/shared/channelLang';
+import { memoriserLangueChaine, vueDeChaine, type ChannelPause } from '~/shared/channelLang';
 import { I18nProvider, useLoadedLocale } from '~/shared/i18nContext';
 import { DiscordLink } from '~/shared/discord';
 import { makeT, resolveUiLocale, isRtlLocale } from '~/shared/i18n';
@@ -114,8 +114,8 @@ export function App() {
     await patchMany({ [key]: value } as Partial<Settings>);
   }
 
-  async function patchMany(next: Partial<Settings>) {
-    const res = await send({ type: 'settings.set', payload: next }).catch(() => undefined);
+  async function patchMany(next: Partial<Settings>, pause?: ChannelPause) {
+    const res = await send({ type: 'settings.set', payload: next, pause }).catch(() => undefined);
     if (res?.type === 'settings') {
       setProblem(undefined);
       setSettings(res.payload);
@@ -124,12 +124,14 @@ export function App() {
     } else {
       // The control did not move and nothing said why.
       setProblem('save');
+      // Drawn again even when the message is the same: the browser already flipped the control pressed.
+      setSettings((s) => ({ ...s }));
     }
   }
 
   // Resume: lift the pause kept in the settings, or start the channel in the tab (manual start).
   async function resumeHere(): Promise<void> {
-    if (pausedHere) return patch('pausedChannels', settings.pausedChannels.filter((c) => c !== channel));
+    if (pausedHere) return patchMany({}, { slug: channel, on: false });
     if (tabId === undefined) return;
     const res = (await chrome.tabs.sendMessage(tabId, { type: START_SET }).catch(() => undefined)) as
       | { waiting?: boolean }

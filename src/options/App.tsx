@@ -133,8 +133,8 @@ export function App() {
   }
 
   async function patch(patchValue: Partial<Settings>) {
-    const res = await send({ type: 'settings.set', payload: patchValue });
-    if (res.type === 'settings') {
+    const res = await send({ type: 'settings.set', payload: patchValue }).catch(() => undefined);
+    if (res?.type === 'settings') {
       setSaveError(undefined);
       setSettings(res.payload);
       // The states were read once, at opening: a key just typed left DeepL on "Paused", and an
@@ -142,14 +142,17 @@ export function App() {
       if (ENGINE_SETTINGS.some((k) => k in patchValue)) void loadProviders().catch(() => undefined);
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(undefined), 1500);
-    } else if (res.type === 'error') {
+    } else {
+      const why = res?.type === 'error' ? res.payload.message : '';
       // All settings are one chrome.storage.sync item, capped at 8192 bytes. The browser also
       // refuses too many writes a minute, with "quota" in its message too: no list is to blame then.
       setSaveError(
-        /quota/i.test(res.payload.message) && !/WRITE_OPERATIONS/.test(res.payload.message)
+        /quota/i.test(why) && !/WRITE_OPERATIONS/.test(why)
           ? t('Not saved: your lists are too long for browser sync. Shorten the blocked words, the glossary or the user lists.')
           : t('Not saved.'),
       );
+      // Drawn again even when the message is the same: the browser already flipped the control pressed.
+      setSettings((s) => ({ ...s }));
     }
   }
 

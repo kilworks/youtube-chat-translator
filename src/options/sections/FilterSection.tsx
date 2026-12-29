@@ -382,19 +382,31 @@ function ListField({
   const focused = useRef(false);
   /** Typed here and not saved yet. */
   const edited = useRef(false);
+  /** That text went out to be saved, and nothing was typed since. */
+  const sent = useRef(false);
+  /** Every list sent for that text: an earlier one answered late is not a change from elsewhere. */
+  const ours = useRef<string[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // A change from elsewhere (another tab, a reset) shows up, but never under
-  // the cursor of someone typing. Our own save coming back leaves the text as typed.
+  // the cursor of someone typing. Our own save coming back leaves the text as typed. Once sent,
+  // a text still unsaved was refused: it gives way too, or leaving the field would undo the change.
   useEffect(() => {
     if (focused.current && parse(draft).join('\n') === saved) edited.current = false;
-    else if (!focused.current || !edited.current) setDraft(saved);
+    else if (!focused.current || !edited.current || (sent.current && !ours.current.includes(saved))) {
+      setDraft(saved);
+      edited.current = false;
+    }
+    if (!edited.current) ours.current = [];
   }, [saved]);
   // Only what was typed here: a text left behind by a change from elsewhere would undo that change.
   const commit = (text: string): void => {
     if (!edited.current) return;
     const next = parse(text);
-    if (next.join('\n') !== saved) onCommit(next);
-    else edited.current = false;
+    if (next.join('\n') !== saved) {
+      sent.current = true;
+      ours.current.push(next.join('\n'));
+      onCommit(next);
+    } else edited.current = false;
   };
   // No count on an empty list (4 of 6 in a default install), and none on the
   // glossary, whose label is hidden: the count sat alone on its own row there.
@@ -432,6 +444,7 @@ function ListField({
           const text = (e.target as HTMLTextAreaElement).value;
           setDraft(text);
           edited.current = true;
+          sent.current = false;
           clearTimeout(timer.current);
           timer.current = setTimeout(() => commit(text), 600);
         }}

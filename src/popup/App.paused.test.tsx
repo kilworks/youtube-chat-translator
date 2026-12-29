@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { withPause, type ChannelPause } from '~/shared/channelLang';
 import { defaultSettings } from '~/shared/settings';
 
 /**
@@ -11,14 +12,17 @@ import { defaultSettings } from '~/shared/settings';
 const sent: unknown[] = [];
 let settings = { ...defaultSettings(), usageStatsAsked: true, pausedChannels: ['kTestLive01', 'other'] };
 let stats: Record<string, unknown> = {};
+let refused = false;
 const usedStats = { totalRequests: 3, totalCacheHits: 0, totalErrors: 0, byLang: {}, byProvider: {}, byChannel: {}, charsSent: 0, todayKey: 'today', history: [] };
 
 vi.mock('~/shared/messages', () => ({
-  send: vi.fn(async (m: { type: string; payload?: Record<string, unknown> }) => {
+  send: vi.fn(async (m: { type: string; payload?: Record<string, unknown>; pause?: ChannelPause }) => {
     sent.push(m);
     if (m.type === 'settings.get') return { type: 'settings', payload: settings };
     if (m.type === 'settings.set') {
+      if (refused) return { type: 'error', payload: { message: 'MAX_WRITE_OPERATIONS_PER_MINUTE quota' } };
       settings = { ...settings, ...m.payload };
+      if (m.pause) settings.pausedChannels = withPause(settings.pausedChannels, m.pause);
       return { type: 'settings', payload: settings };
     }
     if (m.type === 'stats.get') return { type: 'stats', payload: stats };
@@ -69,9 +73,24 @@ describe('popup on a paused channel', () => {
     resumeButton(root)!.click();
     await new Promise((r) => setTimeout(r, 0));
     const set = sent.find((m) => (m as { type: string }).type === 'settings.set');
-    expect(set).toEqual({ type: 'settings.set', payload: { pausedChannels: ['other'] } });
+    expect(set).toEqual({ type: 'settings.set', payload: {}, pause: { slug: 'kTestLive01', on: false } });
+    expect(settings.pausedChannels).toEqual(['other']);
     expect(root.textContent).not.toContain('Paused on this channel');
     expect(root.textContent).toContain('Today');
+  });
+
+  it('leaves the switch on what is true, refusal after refusal', async () => {
+    stubTab('https://www.youtube.com/watch?v=kTestLive01');
+    const root = await mount();
+    const box = root.querySelector<HTMLInputElement>('input[role=switch]')!;
+    refused = true;
+    for (let i = 0; i < 3; i++) {
+      box.click();
+      for (let j = 0; j < 5; j++) await new Promise((r) => setTimeout(r, 0));
+      expect(box.checked).toBe(true);
+      expect(root.textContent).toContain('Not saved.');
+    }
+    refused = false;
   });
 
   it('stays quiet on a channel that is not paused', async () => {

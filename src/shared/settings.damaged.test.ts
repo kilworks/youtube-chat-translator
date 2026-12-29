@@ -140,3 +140,50 @@ describe('what this build cannot read stays in sync as it was', () => {
     expect(blob()).toMatchObject({ deeplApiKey: '', myMemoryEmail: '' });
   });
 });
+
+describe('the key and the email never stay in sync, readable or not', () => {
+  it('an email with spaces around it moves to this device, without them', async () => {
+    stored({ myMemoryEmail: ' me@example.com ' });
+    expect((await loadSettings()).myMemoryEmail).toBe('me@example.com');
+    expect(local.get(STORAGE_KEY_MYMEMORY_EMAIL)).toBe('me@example.com');
+    expect(blob()).toMatchObject({ ...mine, myMemoryEmail: '' });
+  });
+
+  it.each<[string, unknown]>([
+    ['deeplApiKey', 12345],
+    ['deeplApiKey', { key: 'secret' }],
+    ['deeplApiKey', ['secret']],
+    ['myMemoryEmail', 'me at example'],
+    ['myMemoryEmail', '   '],
+    ['myMemoryEmail', ['me@example.com']],
+  ])('%s stored as %o is taken off by a read, which touches nothing else', async (field, value) => {
+    local.set(STORAGE_KEY_DEEPL_KEY, 'mine:fx');
+    local.set(STORAGE_KEY_MYMEMORY_EMAIL, 'mine@example.com');
+    stored({ [field]: value, uiLang: 'sw' });
+    const held = { deeplApiKey: 'mine:fx', myMemoryEmail: 'mine@example.com' };
+    expect(await loadSettings()).toMatchObject({ ...mine, ...held });
+    expect(blob()).toMatchObject({ ...mine, uiLang: 'sw', deeplApiKey: '', myMemoryEmail: '' });
+    // Once: a write on every read would answer itself for ever through onChanged.
+    const write = vi.spyOn(chrome.storage.sync, 'set');
+    expect(await loadSettings()).toMatchObject(held);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('a change saved while a read moves them is kept', async () => {
+    stored({ myMemoryEmail: ' me@example.com ', deeplApiKey: 5 });
+    const set = chrome.storage.local.set.bind(chrome.storage.local);
+    // Another page saves at the very moment this one puts the address away.
+    chrome.storage.local.set = ((o: object) => {
+      sync.set(STORAGE_KEY_SETTINGS, { ...blob(), pausedChannels: ['paused_meanwhile'] });
+      return set(o);
+    }) as typeof set;
+    await loadSettings();
+    expect(blob()).toMatchObject({ pausedChannels: ['paused_meanwhile'], myMemoryEmail: '', deeplApiKey: '' });
+  });
+
+  it.each([{ deeplApiKey: 5 }, { myMemoryEmail: ' me@example.com ' }])('%o that cannot be taken off yet does not cost the settings', async (extra) => {
+    stored(extra);
+    vi.spyOn(chrome.storage.sync, 'set').mockRejectedValue(new Error('refused'));
+    expect(await loadSettings()).toMatchObject(mine);
+  });
+});

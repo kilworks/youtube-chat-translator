@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FAVORITE_LANGS_MAX, GA_MEASUREMENT_ID, MIN_TEXT_LENGTH, STORAGE_KEY_DEEPL_KEY, STORAGE_KEY_MYMEMORY_EMAIL, STORAGE_KEY_SETTINGS } from './constants';
+import { withPause, type ChannelPause } from './channelLang';
 import { AUTO, isSupportedLang } from './languages';
 
 // A language setting is either 'auto' or a supported ISO code; anything else
@@ -109,7 +110,7 @@ export const SettingsSchema = z.object({
   deeplSmartRouting: z.boolean().default(true),
   lingvaInstance: z.string().url().or(z.literal('')).default(''),
   // MyMemory: providing an email lifts the anonymous cap from 5k to 50k words/day.
-  myMemoryEmail: z.string().email().or(z.literal('')).default(''),
+  myMemoryEmail: z.string().trim().email().or(z.literal('')).default(''),
 
   // Filters
   // Shorter messages are left untranslated. Defaults to the floor that used to be
@@ -300,13 +301,14 @@ export async function loadSettings(): Promise<Settings> {
   // Neither order of failure loses them.
   // Anything else there than what the field accepts would make every later save fail.
   const held = LOCAL_ONLY.map(([field, key], i) => {
-    const value: unknown = local[i]?.[key];
-    return typeof value === 'string' && SettingsSchema.shape[field].safeParse(value).success ? value : '';
+    const read = SettingsSchema.shape[field].safeParse(local[i]?.[key]);
+    return read.success ? read.data : '';
   });
-  let strays = false;
+  let moved = false;
   for (const [i, [field, key]] of LOCAL_ONLY.entries()) {
     if (!base[field]) continue;
-    strays = true;
+    // With spaces around it, it never stopped a load: it does not start now.
+    moved ||= isRecord(candidate) && candidate[field] === base[field];
     if (base[field] !== held[i]) await chrome.storage.local.set({ [key]: base[field] });
     held[i] = base[field];
   }
@@ -359,7 +361,16 @@ export async function loadSettings(): Promise<Settings> {
 
   const full = { ...base };
   for (const [i, [field]] of LOCAL_ONLY.entries()) full[field] = held[i] ?? '';
-  if (strays) await chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: forSync(base, candidate, LOAD_SETS) });
+  // As stored, not as read: one this build cannot read is still a key or an address that would stay in sync.
+  if (isRecord(candidate) && LOCAL_ONLY.some(([field]) => (candidate[field] ?? '') !== '')) {
+    // Read again: only these fields are taken off, so a change saved since this load began stays.
+    const now: unknown = (await chrome.storage.sync.get(STORAGE_KEY_SETTINGS))[STORAGE_KEY_SETTINGS];
+    const off = LOCAL_ONLY.filter(([field]) => isRecord(now) && same(now[field], candidate[field])).map(([field]) => [field, '']);
+    if (off.length > 0) {
+      const cleared = chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: { ...(now as object), ...Object.fromEntries(off) } });
+      await (moved ? cleared : cleared.catch(() => undefined));
+    }
+  }
   return full;
 }
 
@@ -374,12 +385,14 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
   return mine;
 }
 
-export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
-  return inTurn(() => writePatch(patch));
+/** `pause` is applied to the list as it is at its turn: two tabs sending whole lists undid each other. */
+export function saveSettings(patch: Partial<Settings>, pause?: ChannelPause): Promise<Settings> {
+  return inTurn(() => writePatch(patch, pause));
 }
 
-async function writePatch(patch: Partial<Settings>): Promise<Settings> {
+async function writePatch(asked: Partial<Settings>, pause?: ChannelPause): Promise<Settings> {
   const current = await loadSettings();
+  const patch = pause ? { ...asked, pausedChannels: withPause(current.pausedChannels, pause) } : asked;
   const stored = (await chrome.storage.sync.get(STORAGE_KEY_SETTINGS))[STORAGE_KEY_SETTINGS];
   const next = SettingsSchema.parse({ ...current, ...patch });
   for (const [field, key] of LOCAL_ONLY) {

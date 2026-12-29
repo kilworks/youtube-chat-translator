@@ -61,3 +61,56 @@ it('never replaces a text not saved yet, and saves it on leaving', async () => {
   await on('blur');
   expect(saved).toEqual([['first_one', 'mine']]);
 });
+
+it('back in the field with nothing typed, a change from elsewhere shows and stays', async () => {
+  await on('focus');
+  await on('input', 'first_one\nmine');
+  await on('blur');
+  await show(['first_one', 'mine']);
+  await on('focus');
+  await show(['first_one', 'mine', 'from_elsewhere']);
+  expect(field().value).toBe('first_one\nmine\nfrom_elsewhere');
+  await on('blur');
+  expect(saved).toEqual([['first_one', 'mine']]);
+});
+
+it.each([false, true])('after a refused save, a change from elsewhere is not written over (left and came back: %s)', async (left) => {
+  await on('focus');
+  await on('input', 'first_one\nmine');
+  await wait(650);
+  if (left) {
+    await on('blur');
+    await on('focus');
+  }
+  const sent = saved.length;
+  expect(sent).toBeGreaterThan(0);
+  await show(['first_one', 'from_elsewhere']);
+  expect(field().value).toBe('first_one\nfrom_elsewhere');
+  await on('blur');
+  expect(saved).toHaveLength(sent);
+});
+
+it('after a refused save, leaving the field tries again, and typing on is kept', async () => {
+  await on('focus');
+  await on('input', 'first_one\nmine');
+  await wait(650);
+  await on('input', 'first_one\nmine\nmore');
+  await show(['first_one', 'from_elsewhere']);
+  expect(field().value).toBe('first_one\nmine\nmore');
+  await wait(650);
+  await on('blur');
+  expect(saved).toEqual([['first_one', 'mine'], ['first_one', 'mine', 'more'], ['first_one', 'mine', 'more']]);
+});
+
+it('an earlier save answered late never takes back what was typed after it', async () => {
+  await on('focus');
+  await on('input', 'first_one\na');
+  await wait(650);
+  await on('input', 'first_one\na\nb');
+  await wait(650);
+  expect(saved).toHaveLength(2);
+  await show(['first_one', 'a']);
+  expect(field().value).toBe('first_one\na\nb');
+  await on('blur');
+  expect(saved.at(-1)).toEqual(['first_one', 'a', 'b']);
+});
