@@ -112,8 +112,8 @@ export class TranslationCoalescer {
     return this.byKey.has(dedupKey(cacheKey, sourceLangHint)) || this.pending.some((e) => e.req.targetLang === targetLang);
   }
 
-  /** `knownKey` is the cache key the caller already computed for this line (normalising it is not free). */
-  submit(req: TranslationRequest, knownKey = this.deps.cache.key(req.text, req.targetLang)): Promise<TranslationOutcome> {
+  /** `knownKey` is the cache key the caller already computed for this line (normalising it is not free). `scarce`: requests are running out, the group this line opens stays open for the longest window. */
+  submit(req: TranslationRequest, knownKey = this.deps.cache.key(req.text, req.targetLang), scarce = false): Promise<TranslationOutcome> {
     const cacheKey = knownKey;
     // A draft (formal) wants its own words back: the cache key folds case and the ends of a line.
     // Chat lines keep the folded key, the one joins() answers for.
@@ -134,7 +134,7 @@ export class TranslationCoalescer {
     if (this.pending.length >= BATCH_MAX_ITEMS) {
       void this.flush();
     } else if (!this.timer) {
-      this.timer = setTimeout(() => void this.flush(), this.adaptiveWindowMs());
+      this.timer = setTimeout(() => void this.flush(), Math.max(this.adaptiveWindowMs(), scarce ? MAX_BATCH_WINDOW_MS : 0));
     }
     return p;
   }

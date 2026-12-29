@@ -24,6 +24,7 @@ vi.mock('./memcache', () => ({ memCache: { get: () => undefined, set: vi.fn() } 
 
 import { TranslationPipeline } from './pipeline';
 import { chatLength } from './filters';
+import { setChatTable } from './msg';
 import { inject, markSkipped, showError, showThrottleIndicator } from './injector';
 import { defaultSettings, type Settings } from '~/shared/settings';
 import { KeptLines } from './kept';
@@ -176,6 +177,19 @@ describe('TranslationPipeline: minTextLength', () => {
     await pipeline.onDomMessage(lineMsg(SHORT_JP));
     await flush();
     expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('gives that reason in the language of the chat, with the floor in it', async () => {
+    vi.mocked(markSkipped).mockClear();
+    setChatTable({ skipTooShort: 'trop court ($COUNT$)' });
+    try {
+      const pipeline = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, minTextLength: 30 });
+      await pipeline.onDomMessage(lineMsg(SHORT_JP));
+      await flush();
+      expect(markSkipped).toHaveBeenCalledWith(expect.anything(), 'trop court (30)');
+    } finally {
+      setChatTable(undefined);
+    }
   });
 });
 
@@ -402,6 +416,15 @@ describe('TranslationPipeline, the last decisions are kept for the Debug tab', (
     for (const o of outcomes) expect(o).not.toMatch(/translation service|already in your language/i);
   });
 
+  // Seen live: a browser set to French, and the service called traditional Chinese lines French.
+  it('does not delete a traditional Chinese line because the service called it the reading language', async () => {
+    sendMock.mockResolvedValue({ type: 'translate.result', payload: { ok: true, result: { translatedText: 'x', detectedLang: 'fr', provider: 'google' } } });
+    const p = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, minTextLength: 2 });
+    await p.onDomMessage(liveMsg('這個問題很難'));
+    await flush();
+    expect(p.recentDecisions().map((d) => d.outcome)).toEqual(['translated']);
+  });
+
   // A Han-only line that no character rule names has only the service verdict and the stream to go on:
   // the service mixes Japanese and Chinese up on such lines, so the stream settles it.
   const verdict = (lang: string) =>
@@ -435,6 +458,19 @@ describe('TranslationPipeline, the last decisions are kept for the Debug tab', (
     const p = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'ja', pauseWhenHidden: false, ignoreEnglish: true, minTextLength: 2 });
     await warm(p, (i) => `${JP}${i}`, 'ja');
     expect(await outcomeOf(p, AMBIGUOUS, 'ja')).toMatch(/already in your language/i);
+  });
+
+  it('translates a Chinese greeting for a Japanese reader in a Japanese stream', async () => {
+    const p = new TranslationPipeline({ ...defaultSettings(), enabled: true, targetLang: 'ja', pauseWhenHidden: false, ignoreEnglish: true, minTextLength: 2 });
+    await warm(p, (i) => `${JP}${i}`, 'ja');
+    // As Google answers: asked as Japanese, it hands the line back as Japanese.
+    sendMock.mockImplementation(async (m: { payload: { text: string; sourceLangHint?: string } }) => ({
+      type: 'translate.result',
+      payload: { ok: true, result: { provider: 'google', ...(m.payload.sourceLangHint === 'ja' ? { translatedText: m.payload.text, detectedLang: 'ja' } : { translatedText: 'おめでとう', detectedLang: 'zh-CN' }) } },
+    }));
+    await p.onDomMessage(liveMsg('恭喜'));
+    await flush();
+    expect(p.recentDecisions()[0]?.outcome).toBe('translated');
   });
 
   it('sends a Han-only line the lists name Traditional to the service in a Japanese stream, for a Traditional reader', async () => {
@@ -949,6 +985,15 @@ describe('TranslationPipeline: the stream as the source language of a Han-only l
     for (let i = 0; i < 40; i++) await p.onDomMessage(dom(ZH_LINE(i), i));
     sendMock.mockClear();
     await p.onDomMessage(dom(AMBIGUOUS, 100));
+    expect(lastHint()).toBe('zh');
+  });
+
+  // Asked as Japanese, 加油 came back as "Added oil", and for a Japanese reader as itself: it was left as already read.
+  it.each(['加油', '恭喜', '你好', '主播加油!'])('sends Chinese as the source of %s, which no Japanese writes, in a Japanese channel', async (line) => {
+    const p = make();
+    for (let i = 0; i < 40; i++) await p.onDomMessage(dom(JA_LINE(i), i));
+    sendMock.mockClear();
+    await p.onDomMessage(dom(line, 100));
     expect(lastHint()).toBe('zh');
   });
 

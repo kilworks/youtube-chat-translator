@@ -75,6 +75,12 @@ export class TokenBucket {
     return false;
   }
 
+  /** Under a quarter left: what is asked now should be grouped as much as it can be. */
+  isLow(): boolean {
+    this.refill();
+    return this.tokens < this.capacity / 4;
+  }
+
   private refill(): void {
     const now = Date.now();
     const elapsedMin = (now - this.lastRefillMs) / 60_000;

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ChannelPause } from '~/shared/channelLang';
 import { defaultSettings, type Settings } from '~/shared/settings';
 import type { mountFloatingBar } from './injector';
 import { pickInjectionTarget } from './selectors';
@@ -12,7 +13,7 @@ import { youtubeChat, messageRow } from './youtubeFixtures';
 const recues: string[] = [];
 /** The live each line was read under, with the copy of the script that read it. */
 const salles: string[] = [];
-const ecrits: Partial<Settings>[] = [];
+const ecrits: (Partial<Settings> & { pause?: ChannelPause })[] = [];
 let nom = '';
 /** Holds the settings back, as a service worker that is waking up does. */
 let avantReglages = Promise.resolve();
@@ -24,8 +25,8 @@ const reglages = (): Settings => ({ ...defaultSettings(), enabled: true, pausedC
 
 vi.mock('~/shared/settingsClient', () => ({
   fetchSettings: () => avantReglages.then(reglages),
-  patchSettings: (p: Partial<Settings>) => {
-    ecrits.push(p);
+  patchSettings: (p: Partial<Settings>, pause?: ChannelPause) => {
+    ecrits.push(pause ? { ...p, pause } : p);
     return Promise.resolve(defaultSettings());
   },
   watchSettings: (cb: (s: Settings) => void) => {
@@ -235,7 +236,7 @@ describe('a chat opened on a page that never names its live, once the address na
   it('keeps a pause to itself', async () => {
     await ouvrir();
     barre.onToggle(false);
-    expect(ecrits).toEqual([{ pausedChannels: ['live'] }]);
+    expect(ecrits).toEqual([{ pause: { slug: 'live', on: true } }]);
     enPause = ['live'];
     annoncer(reglages());
     await cliquerAilleurs();

@@ -21,7 +21,7 @@
  * before it was read, or before the page was opened, has nothing to show.
  */
 import { setChatWords } from './bidi';
-import { msg } from './msg';
+import { chatLang, msg } from './msg';
 
 export const KEPT_CLASS = 'kt-kept';
 const KEPT_ATTR = 'data-kt-kept';
@@ -207,10 +207,10 @@ export function firstKept(target: Element): Element | null {
 }
 
 /** A translation that came back after its line was deleted. `text` is what was sent: the row may be on another line by now. */
-export function translateKept(row: Element, text: string, translation: string): void {
+export function translateKept(row: Element, text: string, translation: string, lang: string): void {
   const el = drawn.get(row);
   if (!el || translation === text || el.querySelector('.kt-kept-tr')) return;
-  if (el.querySelector('.kt-kept-text')?.textContent === text) el.appendChild(part('kt-kept-tr', translation, true));
+  if (el.querySelector('.kt-kept-text')?.textContent === text) el.appendChild(part('kt-kept-tr', translation, lang));
 }
 
 /** Every kept block under `root`. */
@@ -244,8 +244,10 @@ function hidden(row: Element): boolean {
   return (row as HTMLElement).style?.display === 'none';
 }
 
-function translationIn(row: Element): string {
-  return row.querySelector(TRANSLATION_WORDS)?.textContent?.trim() ?? '';
+/** The translation drawn on a line, and the language it says it is in. */
+function translationIn(row: Element): { words: string; lang: string } {
+  const el = row.querySelector(TRANSLATION_WORDS);
+  return { words: el?.textContent?.trim() ?? '', lang: el?.getAttribute('lang') ?? '' };
 }
 
 function has(target: Element, kind: Kind): boolean {
@@ -257,10 +259,11 @@ function clear(target: Element, kind: Kind): void {
   for (const child of Array.from(target.children)) if (child.getAttribute(KEPT_ATTR) === kind) child.remove();
 }
 
-function part(className: string, text: string, words = false): HTMLElement {
+/** `wordsIn` is for chat words: their language, or '' when nothing says it. */
+function part(className: string, text: string, wordsIn?: string): HTMLElement {
   const el = document.createElement('span');
   el.className = className;
-  if (words) setChatWords(el, text);
+  if (wordsIn !== undefined) setChatWords(el, text, wordsIn);
   else el.textContent = text;
   return el;
 }
@@ -271,10 +274,11 @@ function block(row: Element, line: Line, kind: Kind): HTMLElement {
   el.className = KEPT_CLASS;
   el.setAttribute(KEPT_ATTR, kind);
   if (line.user) el.setAttribute(USER_ATTR, line.user);
-  el.appendChild(part('kt-kept-mark', deletedLabel()));
+  const mark = el.appendChild(part('kt-kept-mark', deletedLabel()));
+  mark.lang = chatLang();
   if (kind === 'gone' && line.user) el.appendChild(part('kt-kept-user', line.user));
-  el.appendChild(part('kt-kept-text', line.text, true));
-  if (translation && translation !== line.text) el.appendChild(part('kt-kept-tr', translation, true));
+  el.appendChild(part('kt-kept-text', line.text, ''));
+  if (translation.words && translation.words !== line.text) el.appendChild(part('kt-kept-tr', translation.words, translation.lang));
   // Drawn again, or elsewhere, while a filter hides it: filterKept only sees the blocks already there.
   const before = drawn.get(row);
   if (before && hidden(before) && before.querySelector('.kt-kept-text')?.textContent === line.text) el.style.display = 'none';

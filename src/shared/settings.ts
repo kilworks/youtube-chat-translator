@@ -1,13 +1,18 @@
 import { z } from 'zod';
-import { FAVORITE_LANGS_MAX, GA_MEASUREMENT_ID, MIN_TEXT_LENGTH, PAUSED_CHANNELS_MAX, STORAGE_KEY_DEEPL_KEY, STORAGE_KEY_MYMEMORY_EMAIL, STORAGE_KEY_SETTINGS } from './constants';
-import { AUTO, isSupportedLang } from './languages';
+import { FAVORITE_LANGS_MAX, GA_MEASUREMENT_ID, MIN_TEXT_LENGTH, STORAGE_KEY_DEEPL_KEY, STORAGE_KEY_MYMEMORY_EMAIL, STORAGE_KEY_SETTINGS } from './constants';
+import { withPause, type ChannelPause } from './channelLang';
+import { AUTO, isSupportedLang, normalizeLang } from './languages';
 
 // A language setting is either 'auto' or a supported ISO code; anything else
 // (stale value from an older build, hand-edited storage) is coerced back to 'auto'.
+// Written another way ("pt-BR", "zh-CN", "es-419"), it is still that language.
 const langSetting = z
   .string()
   .default(AUTO)
-  .transform((v) => (v === AUTO || isSupportedLang(v) ? v : AUTO));
+  .transform((v) => {
+    const code = normalizeLang(v);
+    return isSupportedLang(code) ? code : AUTO;
+  });
 
 export const ProviderOrderSchema = z.array(
   z.enum(['google', 'deepl', 'mymemory', 'lingva']),
@@ -21,7 +26,8 @@ export const SettingsSchema = z.object({
   // Les chaines mises en pause depuis le bandeau, par slug. `enabled` reste
   // l'interrupteur general, celui du popup et des options ; celui du bandeau est
   // local, parce que c'est ce qu'un bouton pause sur un chat veut dire.
-  pausedChannels: z.array(z.string()).max(PAUSED_CHANNELS_MAX).default([]),
+  // No limit here: PAUSED_CHANNELS_MAX is for adding. Cutting a longer list would turn channels back on.
+  pausedChannels: z.array(z.string()).default([]),
   // 'manual': a channel opened in a tab stays untranslated until the reader switches it on from the bar.
   // The switched-on channels are kept per tab session (see startedChannels.ts), never in these settings.
   startMode: z.enum(['auto', 'manual']).default('auto'),
@@ -108,7 +114,7 @@ export const SettingsSchema = z.object({
   deeplSmartRouting: z.boolean().default(true),
   lingvaInstance: z.string().url().or(z.literal('')).default(''),
   // MyMemory: providing an email lifts the anonymous cap from 5k to 50k words/day.
-  myMemoryEmail: z.string().email().or(z.literal('')).default(''),
+  myMemoryEmail: z.string().trim().email().or(z.literal('')).default(''),
 
   // Filters
   // Shorter messages are left untranslated. Defaults to the floor that used to be
@@ -200,7 +206,7 @@ export const SettingsSchema = z.object({
   favoriteLangs: z
     .array(z.string())
     .default([])
-    .transform((v) => v.filter((c) => isSupportedLang(c)).slice(0, FAVORITE_LANGS_MAX)),
+    .transform((v) => [...new Set(v.map(normalizeLang))].filter((c) => isSupportedLang(c)).slice(0, FAVORITE_LANGS_MAX)),
   // The chip is anchored in the message box on purpose: changing the language
   // you write in must never mean travelling to the top of the chat.
   showComposerChip: z.boolean().default(true),
@@ -232,6 +238,60 @@ export function withoutKey(s: Settings): Settings {
   return { ...s, deeplApiKey: '', myMemoryEmail: '' };
 }
 
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** What this build can read of one stored setting, or nothing. */
+function readField(key: string, value: unknown): unknown {
+  if (!Object.hasOwn(SettingsSchema.shape, key)) return undefined;
+  const reads = (v: unknown): boolean => SettingsSchema.shape[key as keyof Settings].safeParse(v).success;
+  let kept = value;
+  if (!reads(value)) {
+    if (Array.isArray(value)) kept = value.filter((entry) => reads([entry]));
+    else if (isRecord(value)) kept = Object.fromEntries(Object.entries(value).filter(([k, v]) => reads({ [k]: v })));
+    // Only unknown engines: an empty chain would stop every translation, so the default stays.
+    if (key === 'providerOrder' && Array.isArray(kept) && kept.length === 0) return undefined;
+  }
+  return reads(kept) ? kept : undefined;
+}
+
+/**
+ * A stored record, without what this build cannot read: a newer version on another
+ * synced device writes values unknown here. Refusing the whole record showed the defaults,
+ * and the next save wrote them over everything, on every device. A list or a map loses
+ * the entries that cannot be read, never the others.
+ */
+function readStored(candidate: unknown): Settings | undefined {
+  const parsed = SettingsSchema.safeParse(candidate);
+  if (parsed.success) return parsed.data;
+  if (!isRecord(candidate)) return undefined;
+  const readable = Object.entries(candidate).flatMap(([key, value]: [string, unknown]) => {
+    const kept = readField(key, value);
+    return kept === undefined ? [] : [[key, kept] as const];
+  });
+  return SettingsSchema.parse(Object.fromEntries(readable));
+}
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * What a write puts in sync over `stored`: these settings, and as it was, whatever this build
+ * could not read there. Written as the default it was read as, a choice made on a newer version
+ * was lost on every device. Only a setting in `changed` is replaced.
+ */
+function forSync(s: Settings, stored: unknown, changed: readonly string[]): Record<string, unknown> {
+  const next = withoutKey(s);
+  const read: Record<string, unknown> | undefined = readStored(stored);
+  if (!read || !isRecord(stored)) return next;
+  const local: string[] = LOCAL_ONLY.map(([field]) => field);
+  const unread = Object.entries(stored).filter(
+    ([key, value]) => !changed.includes(key) && !local.includes(key) && !same(value, read[key]),
+  );
+  return { ...next, ...Object.fromEntries(unread) };
+}
+
+/** The mark is the one field a load sets itself: a damaged one is replaced, or the move would run on every load. */
+const LOAD_SETS = ['engineModeMoved'] as const;
+
 const ENGINE_MOVED_KEY = 'kt.engineMoved.v1';
 const LINGVA_CLEANED_KEY = 'kt.lingvaCleaned.v1';
 
@@ -241,19 +301,24 @@ export async function loadSettings(): Promise<Settings> {
     ...LOCAL_ONLY.map(([, key]) => chrome.storage.local.get(key)),
   ]);
   const candidate = synced[STORAGE_KEY_SETTINGS];
-  const parsed = candidate ? SettingsSchema.safeParse(candidate) : undefined;
-  let base = parsed?.success ? parsed.data : defaultSettings();
+  const stored = candidate ? readStored(candidate) : undefined;
+  let base = stored ?? defaultSettings();
 
   // Migration from a build that synced the key or the email. Land them locally BEFORE
   // any write below clears them from sync (each one writes withoutKey): if the local
   // write fails, sync still holds the only copy and the next load retries; if the
   // clear fails, they are briefly in both places and the next load finishes the job.
   // Neither order of failure loses them.
-  const held = LOCAL_ONLY.map(([, key], i) => (local[i]?.[key] as string | undefined) ?? '');
-  let strays = false;
+  // Anything else there than what the field accepts would make every later save fail.
+  const held = LOCAL_ONLY.map(([field, key], i) => {
+    const read = SettingsSchema.shape[field].safeParse(local[i]?.[key]);
+    return read.success ? read.data : '';
+  });
+  let moved = false;
   for (const [i, [field, key]] of LOCAL_ONLY.entries()) {
     if (!base[field]) continue;
-    strays = true;
+    // With spaces around it, it never stopped a load: it does not start now.
+    moved ||= isRecord(candidate) && candidate[field] === base[field];
     if (base[field] !== held[i]) await chrome.storage.local.set({ [key]: base[field] });
     held[i] = base[field];
   }
@@ -265,11 +330,11 @@ export async function loadSettings(): Promise<Settings> {
   // A device still on the previous version saves the blob through its older schema, which drops
   // the flag: this device would then move a deliberate local-first again. So it keeps its own
   // marker in storage.local, and runs once per install whatever sync says.
-  if (parsed?.success && (candidate as { engineModeMoved?: unknown }).engineModeMoved !== true) {
+  if (stored && (candidate as { engineModeMoved?: unknown }).engineModeMoved !== true) {
     const moved = (await chrome.storage.local.get(ENGINE_MOVED_KEY))[ENGINE_MOVED_KEY] === true;
     if (!moved && base.engineMode === 'local-first') base = { ...base, engineMode: 'cloud-first' };
     const saved = await chrome.storage.sync
-      .set({ [STORAGE_KEY_SETTINGS]: withoutKey(base) })
+      .set({ [STORAGE_KEY_SETTINGS]: forSync(base, candidate, LOAD_SETS) })
       .then(() => true, () => false);
     if (saved && !moved) await chrome.storage.local.set({ [ENGINE_MOVED_KEY]: true }).catch(() => undefined);
   }
@@ -277,9 +342,11 @@ export async function loadSettings(): Promise<Settings> {
   // Drop the retired default Lingva entry once from installs still holding the old
   // exact default chain without a custom Lingva server; anyone who adds Lingva back keeps it.
   if (
-    parsed?.success &&
+    stored &&
     !base.lingvaInstance &&
     base.providerOrder.length === 3 &&
+    // As stored: a longer chain with an engine unknown here is not the old default.
+    (candidate as { providerOrder?: unknown[] }).providerOrder?.length === 3 &&
     base.providerOrder[0] === 'google' &&
     base.providerOrder[1] === 'mymemory' &&
     base.providerOrder[2] === 'lingva'
@@ -288,7 +355,7 @@ export async function loadSettings(): Promise<Settings> {
     if (!cleaned) {
       base = { ...base, providerOrder: ['google', 'mymemory'] };
       const saved = await chrome.storage.sync
-        .set({ [STORAGE_KEY_SETTINGS]: withoutKey(base) })
+        .set({ [STORAGE_KEY_SETTINGS]: forSync(base, candidate, LOAD_SETS) })
         .then(() => true, () => false);
       if (saved) await chrome.storage.local.set({ [LINGVA_CLEANED_KEY]: true }).catch(() => undefined);
     }
@@ -299,12 +366,21 @@ export async function loadSettings(): Promise<Settings> {
   // page no longer lets the pair be made. No flag: the pair is never valid.
   if (base.engineMode === 'local-only' && !base.localEnabled) {
     base = { ...base, localEnabled: true };
-    await chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: withoutKey(base) }).catch(() => undefined);
+    await chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: forSync(base, candidate, LOAD_SETS) }).catch(() => undefined);
   }
 
   const full = { ...base };
   for (const [i, [field]] of LOCAL_ONLY.entries()) full[field] = held[i] ?? '';
-  if (strays) await chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: withoutKey(base) });
+  // As stored, not as read: one this build cannot read is still a key or an address that would stay in sync.
+  if (isRecord(candidate) && LOCAL_ONLY.some(([field]) => (candidate[field] ?? '') !== '')) {
+    // Read again: only these fields are taken off, so a change saved since this load began stays.
+    const now: unknown = (await chrome.storage.sync.get(STORAGE_KEY_SETTINGS))[STORAGE_KEY_SETTINGS];
+    const off = LOCAL_ONLY.filter(([field]) => isRecord(now) && same(now[field], candidate[field])).map(([field]) => [field, '']);
+    if (off.length > 0) {
+      const cleared = chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: { ...(now as object), ...Object.fromEntries(off) } });
+      await (moved ? cleared : cleared.catch(() => undefined));
+    }
+  }
   return full;
 }
 
@@ -319,17 +395,20 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
   return mine;
 }
 
-export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
-  return inTurn(() => writePatch(patch));
+/** `pause` is applied to the list as it is at its turn: two tabs sending whole lists undid each other. */
+export function saveSettings(patch: Partial<Settings>, pause?: ChannelPause): Promise<Settings> {
+  return inTurn(() => writePatch(patch, pause));
 }
 
-async function writePatch(patch: Partial<Settings>): Promise<Settings> {
+async function writePatch(asked: Partial<Settings>, pause?: ChannelPause): Promise<Settings> {
   const current = await loadSettings();
+  const patch = pause ? { ...asked, pausedChannels: withPause(current.pausedChannels, pause) } : asked;
+  const stored = (await chrome.storage.sync.get(STORAGE_KEY_SETTINGS))[STORAGE_KEY_SETTINGS];
   const next = SettingsSchema.parse({ ...current, ...patch });
   for (const [field, key] of LOCAL_ONLY) {
     if (patch[field] !== undefined) await chrome.storage.local.set({ [key]: next[field] });
   }
-  await chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: withoutKey(next) });
+  await chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: forSync(next, stored, Object.keys(patch)) });
   return next;
 }
 
@@ -375,15 +454,29 @@ export async function exportSettings(): Promise<string> {
 }
 
 /**
+ * The settings a file holds in a form this build cannot read. Not an accent: the Kick and Twitch extensions do
+ * not offer the same ones, and a colour missing here gives the site's own.
+ */
+function unreadable(raw: unknown): (keyof Settings)[] {
+  if (!isRecord(raw)) return [];
+  return (Object.keys(SettingsSchema.shape) as (keyof Settings)[]).filter(
+    (k) => Object.hasOwn(raw, k) && readField(k, raw[k]) === undefined && !(k === 'accent' && typeof raw[k] === 'string'),
+  );
+}
+
+/**
  * Parse + validate a settings backup. Throws when the payload is unusable.
  * Missing fields fall back to defaults and unknown ones are dropped, so a file
  * exported by an older or newer build still imports cleanly.
  */
 export function parseSettingsJson(json: string): Settings {
   const raw: unknown = JSON.parse(json);
-  const parsed = SettingsSchema.safeParse(raw);
-  if (!parsed.success) throw new Error('Invalid settings JSON');
-  return parsed.data;
+  const known = isRecord(raw) ? Object.keys(raw).filter((k) => Object.hasOwn(SettingsSchema.shape, k)) : [];
+  // Read as the storage is: one value unknown here must not cost the others. Nothing readable is no settings file.
+  const file = known.length === 0 || unreadable(raw).length < known.length ? readStored(raw) : undefined;
+  if (!file) throw new Error('Invalid settings JSON');
+  // The old default engine, written down by every save, picked or not: moved here as loadSettings moves it.
+  return file.engineMode === 'local-first' && !known.includes('engineModeMoved') ? { ...file, engineMode: 'cloud-first' } : file;
 }
 
 /**
@@ -398,8 +491,14 @@ export function parseSettingsJson(json: string): Settings {
 export async function importSettings(json: string): Promise<Settings> {
   const file = parseSettingsJson(json);
   const current = await loadSettings();
-  const next = { ...file, ...Object.fromEntries(DEVICE_KEYS.map((k) => [k, current[k]])) } as Settings;
-  await chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: withoutKey(next) });
+  // Unknown here, a value is no reason to change this device's own: "on-device only" must not turn into the default engine.
+  const next = {
+    ...file,
+    ...Object.fromEntries([...unreadable(JSON.parse(json)), ...DEVICE_KEYS].map((k) => [k, current[k]])),
+  } as Settings;
+  const stored = (await chrome.storage.sync.get(STORAGE_KEY_SETTINGS))[STORAGE_KEY_SETTINGS];
+  const changed = (Object.keys(next) as (keyof Settings)[]).filter((k) => !same(next[k], current[k]));
+  await chrome.storage.sync.set({ [STORAGE_KEY_SETTINGS]: forSync(next, stored, changed) });
   return next;
 }
 

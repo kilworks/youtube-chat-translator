@@ -73,8 +73,8 @@ describe('le chemin sur, sur du chat', () => {
   // soit. C'etait une prediction, pas une mesure, et elle s'est trompee.
   it('se tait sur moins d une ligne de chat sur dix avec st3all-lin', () => {
     // 232 / 158 / 0 (41 % muet) avant st3all-lin (2026-12-12)
-    expect(plain(CHAT_SURE.total)).toEqual({ right: 352, silent: 36, wrong: 2 });
-    expect(muet(CHAT_SURE.total)).toBe(9);
+    expect(plain(CHAT_SURE.total)).toEqual({ right: 350, silent: 38, wrong: 2 });
+    expect(muet(CHAT_SURE.total)).toBe(10);
   });
 
   // Ce que coute le clavier, et c'est la fragilite de toute l'approche par
@@ -89,8 +89,8 @@ describe('le chemin sur, sur du chat', () => {
   // direction a retenir pour les langues que le clavier deshabille.
   it('garde 84 % de rappel quand les diacritiques tombent', () => {
     // 151 / 239 / 0 (61 % muet) avant st3all-lin (2026-12-12)
-    expect(plain(NU_SURE.total)).toEqual({ right: 329, silent: 57, wrong: 4 });
-    expect(muet(NU_SURE.total)).toBe(15);
+    expect(plain(NU_SURE.total)).toEqual({ right: 325, silent: 61, wrong: 4 });
+    expect(muet(NU_SURE.total)).toBe(16);
   });
 });
 
@@ -115,7 +115,7 @@ describe('le chemin brut, sur du chat', () => {
   // le lexique manquera un mot.
   it('tombe de 67 erreurs a 2 sur du chat avec st3all-lin', () => {
     // 273 / 50 / 67 avant st3all-lin (2026-12-12)
-    expect(plain(CHAT_BRUT.total)).toEqual({ right: 353, silent: 35, wrong: 2 });
+    expect(plain(CHAT_BRUT.total)).toEqual({ right: 351, silent: 37, wrong: 2 });
     const tatoeba = runMatrix(detectLanguage, memesLangues());
     const partChat = CHAT_BRUT.total.wrong / 390;
     const partTatoeba = tatoeba.total.wrong / (26 * 120);
@@ -124,7 +124,7 @@ describe('le chemin brut, sur du chat', () => {
 
   it('tombe de 91 erreurs a 4 sans diacritiques', () => {
     // 211 / 88 / 91 avant st3all-lin (2026-12-12)
-    expect(plain(NU_BRUT.total)).toEqual({ right: 330, silent: 56, wrong: 4 });
+    expect(plain(NU_BRUT.total)).toEqual({ right: 326, silent: 60, wrong: 4 });
   });
 
   // Sept langues ne marquent pas un seul point sur le chemin BRUT, franc compris,
@@ -161,8 +161,8 @@ describe('le contraste avec Tatoeba, sur les memes langues', () => {
   it('montre que le registre ne separe presque plus Tatoeba et chat avec st3all-lin', () => {
     const t = runMatrix(confidentLanguage, memesLangues());
     // 39 % / 41 % / 1 erreur avant st3all-lin (2026-12-12)
-    expect(muet(t.total)).toBe(7);
-    expect(muet(CHAT_SURE.total)).toBe(9);
-    expect(t.total.wrong).toBe(29);
+    expect(muet(t.total)).toBe(8);
+    expect(muet(CHAT_SURE.total)).toBe(10);
+    expect(t.total.wrong).toBe(25);
   });
 });

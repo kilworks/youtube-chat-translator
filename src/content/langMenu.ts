@@ -17,6 +17,7 @@
  */
 import { LANGUAGES, getLang, localLangName, uiLocale } from '~/shared/languages';
 import { flagEl } from '~/shared/flags';
+import { withoutAccents } from '~/shared/normalize';
 
 /**
  * Columns in the panel's language grid.
@@ -56,6 +57,60 @@ export function colsFor(capW: number): number {
   return Math.max(1, Math.min(PANEL_COLS, n));
 }
 import { msg } from './msg';
+
+/**
+ * The grid's lines, as indices of the visible options, the way CSS lays them out.
+ *
+ * `full` takes a line of its own (the auto entry), `break` ends the current
+ * line without being an option (the rule after the favourites, so the full
+ * list starts at column 0 again). Index arithmetic missed both: with one
+ * favourite, Down from it landed on the third language instead of the first.
+ */
+export function gridLines(cells: readonly ('tile' | 'full' | 'break')[], cols: number): number[][] {
+  const lines: number[][] = [];
+  let line: number[] = [];
+  let n = 0;
+  const flush = (): void => {
+    if (line.length) lines.push(line);
+    line = [];
+  };
+  for (const c of cells) {
+    if (c === 'break') {
+      flush();
+    } else if (c === 'full') {
+      flush();
+      lines.push([n++]);
+    } else {
+      line.push(n++);
+      if (line.length === cols) flush();
+    }
+  }
+  flush();
+  return lines;
+}
+
+/**
+ * Where an arrow key goes from option `from`. Up and Down keep the column the
+ * user last chose with Left/Right (`col`), so passing through the one-entry
+ * auto line or a short last line does not drift them sideways. Everything wraps.
+ */
+export function gridMove(
+  lines: readonly number[][],
+  from: number,
+  key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight',
+  col: number,
+): { to: number; col: number } {
+  const total = lines.reduce((s, l) => s + l.length, 0);
+  if (total === 0) return { to: -1, col };
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    const to = (from + (key === 'ArrowRight' ? 1 : -1) + total) % total;
+    const line = lines.find((l) => l.includes(to))!;
+    return { to, col: line.indexOf(to) };
+  }
+  const li = lines.findIndex((l) => l.includes(from));
+  const next = lines[(li + (key === 'ArrowDown' ? 1 : -1) + lines.length) % lines.length]!;
+  return { to: next[Math.min(col, next.length - 1)]!, col };
+}
 
 export interface LangMenuState {
   /** The code currently in effect, shown as the selected option. */
@@ -105,9 +160,9 @@ function icon(name: keyof typeof ICONS, cls: string): SVGSVGElement {
  * interface finds the row named ドイツ語.
  */
 export function matchesQuery(name: string, code: string, query: string, native = ''): boolean {
-  const q = fold(query.trim());
+  const q = withoutAccents(query.trim());
   if (!q) return true;
-  return fold(name).includes(q) || fold(code).includes(q) || fold(native).includes(q);
+  return withoutAccents(name).includes(q) || withoutAccents(code).includes(q) || withoutAccents(native).includes(q);
 }
 
 /**
@@ -134,14 +189,7 @@ export function isolated(text: string): HTMLElement {
  * no row repeats itself.
  */
 export function endonymFor(name: string, native: string | undefined): string | undefined {
-  return native && fold(native) !== fold(name) ? native : undefined;
-}
-
-function fold(s: string): string {
-  return s
-    .toLocaleLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+  return native && withoutAccents(native) !== withoutAccents(name) ? native : undefined;
 }
 
 /**
@@ -431,11 +479,16 @@ export function fillLangMenu(
 
   const visible = (): HTMLElement[] => rows.filter((r) => !r.el.hidden).map((r) => r.el);
 
+  // Column picked last, kept across Up and Down, through the one-entry auto line too.
+  let wantCol = 0;
+  let movedTo: HTMLElement | undefined;
+
   const move = (from: HTMLElement | null, step: number): void => {
     const v = visible();
     if (!v.length) return;
     const i = from ? v.indexOf(from) : -1;
     const next = v[Math.max(0, Math.min(v.length - 1, i + step))];
+    movedTo = undefined; // a sideways move starts from the column it lands in
     next?.focus();
   };
 
@@ -452,29 +505,43 @@ export function fillLangMenu(
     }
   });
 
+  /** Up or Down among the rows, line by line as the grid draws them: auto has a line to itself. */
+  const vertical = (here: HTMLElement, step: 1 | -1): void => {
+    const tiles = visible().filter((el) => el.classList.contains('kt-lang-row'));
+    // Le compte se lit sur le dataset que la grille lit aussi : il suit la largeur du panneau, et
+    // le relire sur la grille rendue serait faux sous jsdom, qui ne resout pas repeat().
+    const lines = gridLines(
+      tiles.map((el) => (el.dataset.code === 'auto' ? 'full' : 'tile')),
+      Number(list.dataset.cols) || PANEL_COLS,
+    );
+    const i = tiles.indexOf(here);
+    const li = lines.findIndex((l) => l.includes(i));
+    if (here !== movedTo) wantCol = lines[li]!.indexOf(i);
+    const next = lines[li + step];
+    if (next) {
+      movedTo = tiles[next[Math.min(wantCol, next.length - 1)]!];
+      movedTo?.focus();
+    } else if (step < 0) {
+      (visible().find((el) => el.classList.contains('kt-lang-fav')) ?? search).focus();
+    }
+  };
+
   box.addEventListener('keydown', (e) => {
     const here = document.activeElement as HTMLElement | null;
     const onRow = here?.classList.contains('kt-lang-row') || here?.classList.contains('kt-lang-fav');
     if (!onRow) return;
-    // The list runs in columns now, so Down and Up have to cross a whole grid
-    // row rather than land on the next tile along. The favourites strip is a
-    // single flex row, so a step of one is right there, and Left/Right step one
-    // everywhere. Le pas se lit sur le dataset que la grille lit aussi, et non
-    // plus sur PANEL_COLS : depuis que le compte s'adapte a la largeur, une
-    // constante ferait sauter deux rangees la ou l'ecran n'en montre qu'une.
-    // Le relire sur la grille rendue serait faux sous jsdom, qui ne resout pas
-    // repeat().
-    const pas = here!.classList.contains('kt-lang-row')
-      ? Number(list.dataset.cols) || PANEL_COLS
-      : 1;
+    // The favourites strip is a single flex row, so a step of one is right there, and Left/Right
+    // step one everywhere. The list runs in columns, so Down and Up cross a whole grid line.
+    const inGrid = here!.classList.contains('kt-lang-row');
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      move(here!, pas);
+      if (inGrid) vertical(here!, 1);
+      else move(here!, 1);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      const v = visible();
-      if (v.indexOf(here!) < pas) search.focus();
-      else move(here!, -pas);
+      if (inGrid) vertical(here!, -1);
+      else if (visible().indexOf(here!) < 1) search.focus();
+      else move(here!, -1);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       move(here!, 1);
@@ -483,9 +550,11 @@ export function fillLangMenu(
       move(here!, -1);
     } else if (e.key === 'Home') {
       e.preventDefault();
+      movedTo = undefined;
       visible()[0]?.focus();
     } else if (e.key === 'End') {
       e.preventDefault();
+      movedTo = undefined;
       const v = visible();
       v[v.length - 1]?.focus();
     } else if (e.key === 'Enter' && e.altKey) {

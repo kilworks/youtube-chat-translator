@@ -9,6 +9,8 @@ const ui = vi.hoisted(() => ({
   chip: '',
   inserted: [] as string[],
   onInsert: undefined as (() => void) | undefined,
+  /** The write into the editor, when it goes through the worker. */
+  write: undefined as Promise<void> | undefined,
   mounted: true,
   chipOn: false,
 }));
@@ -17,7 +19,10 @@ const net = vi.hoisted(() => ({ asked: [] as string[], last: undefined as unknow
 // The panel and the network are faked; what is under test is when the
 // controller decides to insert, and what.
 vi.mock('./composeUi', () => ({
-  insertIntoComposer: (_el: HTMLElement, text: string) => void ui.inserted.push(text),
+  insertIntoComposer: (_el: HTMLElement, text: string) => {
+    ui.inserted.push(text);
+    return ui.write && { done: ui.write };
+  },
   isComposePreviewMounted: () => ui.mounted,
   isComposePreviewVisible: () => ui.state !== 'hidden',
   isSuggestionOpen: () => false,
@@ -82,6 +87,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   ui.state = 'hidden';
   ui.inserted = [];
+  ui.write = undefined;
   ui.mounted = true;
   net.asked = [];
   net.hold = undefined;
@@ -962,5 +968,64 @@ describe('the language button in the box', () => {
     expect(ui.chipOn).toBe(true);
     controller!.updateSettings({ ...base, showComposerChip: false });
     expect(ui.chipOn).toBe(false);
+  });
+});
+
+describe('one word already in the language of the chat', () => {
+  const typed = async (text: string, composeTargetLang: string): Promise<string[]> => {
+    controller!.updateSettings({ ...defaultSettings(), composeEnabled: true, composeTargetLang, showComposerChip: false });
+    const before = net.asked.length;
+    typeInto(composer(), text);
+    await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    return net.asked.slice(before);
+  };
+  it.each([['dommage', 'fr'], ['Dobranoc!', 'pl']])('asks nothing for "%s"', async (word, lang) => expect(await typed(word, lang)).toEqual([]));
+  it('still asks for it in another language', async () => expect(await typed('dommage', 'pl')).toEqual(['dommage']));
+});
+
+// The box holds what was typed until the worker has written it: 120 to 440 ms when it was asleep.
+describe('a key that sends, pressed while the translation is still being written', () => {
+  const press = (init: KeyboardEventInit): boolean => {
+    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init });
+    composer().dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+
+  it('is held back, then the site’s again once the words are there', async () => {
+    let done = (): void => undefined;
+    ui.write = new Promise<void>((ok) => (done = ok));
+    await previewFor(composer(), 'hola amigo como estas');
+    pressTab(composer());
+    expect([press({}), press({ ctrlKey: true }), press({ metaKey: true })]).toEqual([true, true, true]);
+    expect(press({ shiftKey: true })).toBe(false);
+    done();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(press({})).toBe(false);
+  });
+
+  it('is still held 2 s in while a slow write is on its way', async () => {
+    let answer = (): void => undefined;
+    ui.write = new Promise<void>((ok) => (answer = ok));
+    await previewFor(composer(), 'hola amigo como estas');
+    pressTab(composer());
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(press({})).toBe(true);
+    answer();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(press({})).toBe(false);
+  });
+
+  it('is given back after a moment when the write is never answered', async () => {
+    ui.write = new Promise<void>(() => undefined);
+    await previewFor(composer(), 'hola amigo como estas');
+    pressTab(composer());
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(press({})).toBe(false);
+  });
+
+  it('passes as before when the write was immediate', async () => {
+    await previewFor(composer(), 'hola amigo como estas');
+    pressTab(composer());
+    expect(press({})).toBe(false);
   });
 });

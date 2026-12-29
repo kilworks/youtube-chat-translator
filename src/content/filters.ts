@@ -1,8 +1,9 @@
 import { readsAsRomaji } from '~/shared/romaji';
 import { COMMAND } from './botCommand';
+import { saysChineseWords } from './chineseWords';
 import { COMMON_BOTS } from '~/shared/bots';
-import { isSupportedLang } from '~/shared/languages';
-import { asRead, foldCase, nameFromAddress, splitWords } from '~/shared/normalize';
+import { isSupportedLang, normalizeLang } from '~/shared/languages';
+import { asRead, foldCase, nameFromAddress, splitWords, withoutAccents } from '~/shared/normalize';
 import { NON_LATIN_TARGETS } from '~/shared/languages';
 import type { Settings } from '~/shared/settings';
 import { familyOf, type Family } from './streamPrior';
@@ -114,8 +115,9 @@ for (let c = 0xc0; c < 0x1f00; c++) {
   // Latin letters only: the two Latin blocks, then the additional one.
   if (c === 0x250) c = 0x1e00;
   const ch = String.fromCodePoint(c);
-  const base = ch.normalize('NFD')[0] ?? '';
-  if (/[a-z]/.test(base)) ACCENTED.set(base, (ACCENTED.get(base) ?? base) + ch);
+  const base = ch === foldCase(ch) ? (withoutAccents(ch)[0] ?? '') : '';
+  // Not ı: an i typed for it makes another Turkish word, often an insult.
+  if (/[a-z]/.test(base) && ch !== 'ı') ACCENTED.set(base, (ACCENTED.get(base) ?? base) + ch);
 }
 
 /** Bold or wide letters as the plain ones, and an accent typed as a character of its own with its letter. Signs stay: "™" is not "TM", and so do Korean letters typed one by one, which it would join: "ㅋㅠ" is not "큐". */
@@ -259,7 +261,7 @@ export function shouldDropBySourceLang(detected: string | undefined, settings: S
   if (settings.sourceLangAllowlist.length === 0 || !detected || detected === 'auto') return undefined;
   // By base language: the detector says "pt" and "zh" for lines of every variant.
   const said = baseLang(detected);
-  return settings.sourceLangAllowlist.some((code) => baseLang(code) === said) ? undefined : 'lang_not_allowed';
+  return settings.sourceLangAllowlist.some((code) => baseLang(normalizeLang(code)) === said) ? undefined : 'lang_not_allowed';
 }
 
 /**
@@ -268,11 +270,11 @@ export function shouldDropBySourceLang(detected: string | undefined, settings: S
  */
 export function isReadLang(lang: string | undefined, settings: Settings): boolean {
   if (!lang) return false;
-  const key = (code: string): string => (baseLang(code) === 'pt' ? 'pt' : code.toLowerCase());
+  const key = (code: string): string => (baseLang(code) === 'pt' ? 'pt' : normalizeLang(code));
   return settings.readLangs.some((code) => key(code) === key(lang));
 }
 
-const baseLang = (code: string): string => code.toLowerCase().split('-')[0] ?? code.toLowerCase();
+const baseLang = (code: string): string => code.toLowerCase().split(/[-_]/)[0]!;
 
 /**
  * A letter English does not write: an accented Latin letter or any other
@@ -296,14 +298,27 @@ export function isSameLanguageAsTarget(detected: string | undefined, target: str
   return baseLang(detected) === baseLang(target);
 }
 
+const HAN_LETTER = /[\p{Script=Han}\p{Script=Bopomofo}]/u;
+const WRITES_HAN = new Set(['zh', 'yue', 'ja']);
+const HAN_LETTERS = new RegExp(HAN_LETTER.source, 'gu');
+const OTHER_WORDS = /(?:(?![\p{Script=Han}\p{Script=Bopomofo}\p{Script=Hiragana}\p{Script=Katakana}ー])\p{L})+/gu;
+
+/** Written in Han: more of its characters than words in another script, so a quoted 哈哈 in a French line does not count. */
+const writtenInHan = (text: string): boolean => (text.match(HAN_LETTERS)?.length ?? 0) > (text.match(OTHER_WORDS)?.length ?? 0);
+
 /**
- * An English verdict that the line contradicts is not evidence. The engine answers
- * `en` for much short traditional Chinese, and a line with a letter English does not
- * write cannot be English. Returning undefined lets the caller fall back to `auto`,
- * which only lifts a deletion and never adds one.
+ * A verdict that the line contradicts is not evidence. Asked for much short traditional
+ * Chinese, the engine names the first language of the browser instead: `en`, or `fr` on a
+ * French one, where the line was then dropped as already readable (live, 2026-12-28). A line
+ * with a letter English does not write cannot be English, and one written in Han cannot be in
+ * a language that does not write Han (Korean does, beside Hangul). Returning undefined lets
+ * the caller fall back to `auto`, which only lifts a deletion and never adds one.
  */
 export function trustedVerdict(verdict: string | undefined, text: string): string | undefined {
-  if (verdict && baseLang(verdict) === 'en' && hasNonEnglishLetter(text)) return undefined;
+  if (!verdict) return verdict;
+  const said = baseLang(verdict);
+  if (said === 'en' && hasNonEnglishLetter(text)) return undefined;
+  if (writtenInHan(text) && !WRITES_HAN.has(said) && !(said === 'ko' && /\p{Script=Hangul}/u.test(text))) return undefined;
   return verdict;
 }
 
@@ -329,7 +344,7 @@ const CYRILLIC = new Set(['ru', 'uk', 'bg']);
 /** Case, accents, spacing and stretched letters aside, the reader would read the same line twice. */
 export function readsTheSame(translated: string, original: string): boolean {
   const bare = (s: string) =>
-    s.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]|[^\p{L}\p{M}\p{N}]/gu, '').replace(/(\p{L})\1{2,}/gu, '$1');
+    withoutAccents(s).replace(/[^\p{L}\p{M}\p{N}]/gu, '').replace(/(\p{L})\1{2,}/gu, '$1');
   return /^[\s.…]*$/u.test(translated) || translated.trim() === original.trim() || (bare(translated) !== '' && bare(translated) === bare(original));
 }
 
@@ -354,7 +369,7 @@ const EMOJI_OR_SYMBOL =
  * (wwww, kkkk, jajaja, 草草草, lololol), single repeated character, digits/punct only.
  * Cheap to skip and avoids garbage translations like "WWWW" -> "wwww".
  */
-import { isAmount, isLaughter } from '~/shared/laughter';
+import { isAmount, isLaughter, withoutFaces } from '~/shared/laughter';
 
 /**
  * Une promenade sur une rangee du clavier, pas un mot.
@@ -405,6 +420,12 @@ export function isKeyboardSmash(text: string): boolean {
   // Le rire est teste avant celui-ci dans `isNoise`, donc `jajaja` et `wkwkwk`
   // n'arrivent jamais ici.
   const distinctes = new Set(lettres).size;
+  // The middle row alone, Turkish "dksjdksjd": no word has six of its letters and no vowel, and with an a it takes two j and eight letters ("dajjal").
+  if (/^[asdfghjkl]+$/.test(lettres)) {
+    const count = (c: string): number => lettres.split(c).length - 1;
+    if (distinctes >= 3 && count('a') === 0) return true;
+    if (lettres.length >= 8 && distinctes >= 4 && count('j') >= 2 && count('a') / lettres.length <= 0.4) return true;
+  }
   const groupeRepete = /^(.{2,4})\1{2,}$/.test(lettres);
   if (distinctes < 6 && !groupeRepete) return false;
 
@@ -466,8 +487,14 @@ export function chatLength(text: string): number {
   return text.length + (text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}가-힣]/gu)?.length ?? 0);
 }
 
+/** Korean tears, and faces drawn with three letters: ㅇㅅㅇ, ㅠㅁㅠ. */
+const JAMO_FACE = /^(?:[ㅠㅜ]+|([ㅇㅎㅍㅠㅜㅡ])[ㅅㅁㅂㅗㅡ]\1)$/;
+
+/** A number with its sign or its unit, read the same in every language: x2, 1.5x, 200k, 1080p60, +100, $20. */
+const AMOUNT = /^[+~≈x×$€£]?\s?\d[\d\s.,]*(?:[kx×%$€£+]|p\d*)?[\s!?.]*$/iu;
+
 export function isNoise(text: string): boolean {
-  const t = text.trim();
+  const t = withoutFaces(text).trim();
   if (!t) return true;
 
   // strip emoji/symbols/punct/space: if nothing meaningful remains, it's noise
@@ -484,7 +511,10 @@ export function isNoise(text: string): boolean {
   // sources, plutot qu'une alternation grossie a la main ici. Elle sert deux
   // fois : reconnaitre un message qui n'est que du rire, et dire de quelle
   // langue une forme releve quand elle en marque une.
-  if (isLaughter(lower)) return true;
+  if (isLaughter(lower, lower !== t.toLowerCase()) || JAMO_FACE.test(lower)) return true;
+  // Two kinds side by side, "mdr xd": the test above reads the line without its spaces.
+  // A hyphen or a smile inside a laugh does not cut it: "хе-хе", "ахаха)0".
+  if (t.replace(/(?<=\S)[-)]+(?=\S)/g, '').replace(EMOJI_OR_SYMBOL, ' ').trim().split(/\s+/).every((w) => isLaughter(w))) return true;
   // Sur le texte ORIGINAL, pas sur `lower` : le filtrage ci-dessus retire les
   // espaces, et le martelement se reconnait a ce qu'il est d'un seul mot. Passe
   // la version sans espaces, "hahaha ha que risa" devient un mot de quinze
@@ -492,6 +522,7 @@ export function isNoise(text: string): boolean {
   if (isKeyboardSmash(t)) return true;
   // digits / punctuation only, scores and ratings included (3:1, 8/10)
   if (/^[\d\s.,:/!?'"()-]+$/u.test(t)) return true;
+  if (AMOUNT.test(t)) return true;
   // the o7 salute and match formats (1v5, 2v2), alone or repeated
   if (/^(?:o7|\d+v\d+)(?:\s+(?:o7|\d+v\d+))*$/iu.test(t)) return true;
 
@@ -636,18 +667,21 @@ function collapseRepeat(t: string): string {
   return m[1]!.toLowerCase().startsWith(m[2]!.toLowerCase()) ? m[1]!.trim() : t;
 }
 
+/** Laughs that are names too: League of Legends, the BoardGameGeek site, a brand of drinks. At the edge of a sentence they stay. */
+const LAUGH_AND_NAME = /^(?:лол|бгг|вахаха|哇哈哈)$/i;
+
 /**
  * Laughter, keyboard smash or emoji at either end of a line with real words in
  * it. Punctuation stays (`????` and `))` carry meaning), so do digits (`10 ضغط`),
  * and so does a line that is nothing but noise: isNoise owns that one.
  */
-function trimEdgeNoise(t: string): string {
+function trimEdgeNoise(t: string, keepJaja: boolean): string {
   const toks = t.split(/\s+/);
   const noise = (w: string): boolean => {
     const core = w.replace(/^\p{P}+|\p{P}+$/gu, '');
     // No isKeyboardSmash here: it calls "equipo" a smash (every letter on the
     // top row), and at the edge of a sentence that deletes a real word.
-    return core.length >= 2 && ((isLaughter(core) && !isAmount(core, t)) || EMOJI_ONLY.test(core));
+    return core.length >= 2 && ((isLaughter(core) && !isAmount(core, t) && !(keepJaja && /^jaja$/i.test(core)) && !LAUGH_AND_NAME.test(core)) || EMOJI_ONLY.test(core));
   };
   let a = 0;
   let b = toks.length - 1;
@@ -689,6 +723,8 @@ function dedupeWords(t: string): string {
 
 const BYPASS_SUFFIX = new RegExp(String.raw`^(.*\p{L}.*?(?:${EMO}))\s+(\p{L}+)$`, 'u');
 const HAS_EMOJI = /\p{Extended_Pictographic}/u;
+/** A word where one sign is a syllable or an idea: 네 (yes), 神, はいはい. Not one kana, nor the same sign three times. */
+const SYLLABLE_WORD = /^(?!(.)\1{2,}$)(?:[\p{Script=Han}\uAC00-\uD7A3]+|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]{2,})$/u;
 
 /**
  * "fala pro salve kosky krlh 👺 qqqq", then "👺 q", "👺 qaqa", "👺 aaaa": the
@@ -698,7 +734,7 @@ const HAS_EMOJI = /\p{Extended_Pictographic}/u;
  *
  * Only the last word after the last emoji, and only junk: at most two different
  * letters, one letter or three and more. Two-letter words ("no", "si", "ok")
- * and real words ("te amo ❤️ mucho") stay.
+ * and real words ("te amo ❤️ mucho") stay, and so does a word of one or two syllables ("진짜? 😂 네").
  */
 function trimBypassSuffix(t: string): string {
   // The pattern backtracks quadratically on a long line without an emoji, and
@@ -707,19 +743,22 @@ function trimBypassSuffix(t: string): string {
   const m = t.match(BYPASS_SUFFIX);
   if (!m) return t;
   const junk = m[2]!;
-  const ok = new Set(junk.toLowerCase()).size <= 2 && (junk.length === 1 || junk.length >= 3);
+  const ok = new Set(junk.toLowerCase()).size <= 2 && (junk.length === 1 || junk.length >= 3) && !SYLLABLE_WORD.test(junk);
   return ok ? m[1]!.trim() : t;
 }
 
-/** The part of a chat line sent to the engine. Bare commands are the caller's to skip. */
-export function trimForEngine(text: string): string {
+/** Where "jaja" is a word: Polish "ale jaja" (how funny), German and Dutch "jaja" (yeah yeah). A laugh in Spanish. */
+export const JAJA_IS_A_WORD = new Set(['pl', 'de', 'nl']);
+
+/** The part of a chat line sent to the engine. Bare commands are the caller's to skip. The language is read without its "jaja". */
+export function trimForEngine(text: string, keepJaja = false): string {
   // A line that is all noise is isNoise's to skip whole; trimming it first could
   // leave a fragment that no longer looks like noise.
   if (isNoise(text)) return text.trim();
-  let t = text.trim().replace(COMMAND, '').trim();
+  let t = withoutFaces(text.trim().replace(COMMAND, '').trim());
   t = t.replace(EMOJI_RUN, '$1');
   t = dedupeWords(collapseRepeat(trimBypassSuffix(t)));
-  return trimEdgeNoise(t);
+  return trimEdgeNoise(t, keepJaja);
 }
 
 /** Chinese characters and nothing a detector can go by: the stream alone suggests a language (sourceHintForStream). */
@@ -782,6 +821,8 @@ export function sourceHintForStream(
 ): string | undefined {
   if (cantonese && hint === 'zh-tw' && HAN_ONLY.test(text)) return 'yue';
   if (hint !== undefined) return hint;
-  return prior !== undefined && HAN_ONLY.test(text) ? prior : undefined;
+  if (prior === undefined || !HAN_ONLY.test(text)) return undefined;
+  // A Chinese visitor of a Japanese stream: asked as Japanese, 加油 was "Added oil", or handed back as typed.
+  return prior === 'ja' && saysChineseWords(text) ? 'zh' : prior;
 }
 

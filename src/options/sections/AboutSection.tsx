@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ProviderStatus, UsageStats } from '~/shared/types';
+import { localNumber } from '~/shared/i18n';
 import { useT } from '~/shared/i18nContext';
 import { LANGUAGES } from '~/shared/languages';
 import type { Settings } from '~/shared/settings';
@@ -94,7 +95,7 @@ export function AboutSection({
           />
           <Fait
             terme={t('Messages translated')}
-            valeur={stats ? stats.totalRequests.toLocaleString() : '-'}
+            valeur={stats ? localNumber(stats.totalRequests, settings?.uiLang) : '-'}
           />
         </dl>
       </section>

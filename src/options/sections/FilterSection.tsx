@@ -5,9 +5,10 @@ import { sortedLanguages } from '~/shared/languages';
 import { resolveUiLocale } from '~/shared/i18n';
 import { useT } from '~/shared/i18nContext';
 import { Check } from '../components/Check';
+import { useOnLeave } from '../useOnLeave';
 import { flagClass } from '~/shared/flags';
 import { handleFromEntry, liveFromEntry } from '~/content/platform/youtube';
-import { splitWords } from '~/shared/normalize';
+import { splitWords, withoutAccents } from '~/shared/normalize';
 import { ignoredGlossaryLines } from '~/shared/glossary';
 import { numberField } from '../numberField';
 
@@ -24,7 +25,7 @@ const entries = (v: string): string[] => v.split(/[\s,]+/);
 /** Handles (users, bots): "@" pasted from chat is dropped, a pasted address leaves its handle; case folded. */
 export function toNames(v: string): string[] {
   return entries(v)
-    .map((s) => handleFromEntry(s).toLowerCase())
+    .map((s) => handleFromEntry(s.replace(/^@+(?=@)/, '')).toLowerCase())
     .filter(Boolean);
 }
 
@@ -91,8 +92,8 @@ export function FilterSection({ settings, onPatch, stats }: Props) {
             onCommit={(v) => onPatch({ extraBots: v })}
           />
         )}
-        <div class="grid grid-cols-[1fr_140px] gap-3 items-start">
-          <div>
+        <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,140px)] gap-3 items-start">
+          <div class="wrap-anywhere">
             <div class="text-sm">{t('Minimum message length')}</div>
             <div class="text-xs text-kick-muted">
               {t(
@@ -264,10 +265,9 @@ function LangPicker({
   const named = (name: string): string | undefined => list && `${name}, ${list}`;
   const [langQuery, setLangQuery] = useState('');
   const shown = useMemo(() => {
-    const fold = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const q = fold(langQuery.trim());
+    const q = withoutAccents(langQuery.trim());
     if (!q) return langs;
-    return langs.filter((l) => fold(l.name).includes(q) || fold(l.code).includes(q));
+    return langs.filter((l) => withoutAccents(l.name).includes(q) || withoutAccents(l.code).includes(q));
   }, [langs, langQuery]);
   return (
     <>
@@ -285,9 +285,10 @@ function LangPicker({
       />
       {/* A set, not a list of settings: toggle chips read as "include this
           one", where a row of OFF switches read as "not translated". */}
-      <div class="grid grid-cols-3 gap-2">
+      {/* Three columns cut every name to a letter or two at 400% zoom. */}
+      <div class="grid grid-cols-3 gap-2 max-[479px]:grid-cols-2 max-[359px]:grid-cols-1">
         {shown.length === 0 && (
-          <p role="status" class="col-span-3 py-2 text-xs text-kick-muted">
+          <p role="status" class="col-span-full py-2 text-xs text-kick-muted">
             {t('No language matches')}
           </p>
         )}
@@ -317,7 +318,7 @@ function LangPicker({
               ) : (
                 <span class="shrink-0 font-mono text-xs tracking-wider">{l.code.toUpperCase()}</span>
               )}
-              <span class="truncate">{l.name}</span>
+              <span class="truncate wrap-break-word whitespace-normal">{l.name}</span>
               {/* What this language actually amounted to in the chat. */}
               {(seen[l.code] ?? 0) > 0 && (
                 // A bare number after the name read as part of it ("Japanese 12"): sighted readers
@@ -380,16 +381,39 @@ function ListField({
   const saved = value.join('\n');
   const [draft, setDraft] = useState(saved);
   const focused = useRef(false);
+  /** Typed here and not saved yet. */
+  const edited = useRef(false);
+  /** That text went out to be saved, and nothing was typed since. */
+  const sent = useRef(false);
+  /** Every list sent for that text: an earlier one answered late is not a change from elsewhere. */
+  const ours = useRef<string[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // A change from elsewhere (another tab, a reset) shows up, but never under
-  // the cursor of someone typing.
+  // the cursor of someone typing. Our own save coming back leaves the text as typed. Once sent,
+  // a text still unsaved was refused: it gives way too, or leaving the field would undo the change.
   useEffect(() => {
-    if (!focused.current) setDraft(saved);
+    if (focused.current && parse(draft).join('\n') === saved) edited.current = false;
+    else if (!focused.current || !edited.current || (sent.current && !ours.current.includes(saved))) {
+      setDraft(saved);
+      edited.current = false;
+    }
+    if (!edited.current) ours.current = [];
   }, [saved]);
+  // Only what was typed here: a text left behind by a change from elsewhere would undo that change.
   const commit = (text: string): void => {
+    if (!edited.current) return;
     const next = parse(text);
-    if (next.join('\n') !== saved) onCommit(next);
+    if (next.join('\n') !== saved) {
+      sent.current = true;
+      ours.current.push(next.join('\n'));
+      onCommit(next);
+    } else edited.current = false;
   };
+  // The page closed inside the pause below: its timer never runs, so what it held goes out now.
+  useOnLeave(() => {
+    clearTimeout(timer.current);
+    if (!sent.current) commit(draft);
+  });
   // No count on an empty list (4 of 6 in a default install), and none on the
   // glossary, whose label is hidden: the count sat alone on its own row there.
   const entries = parse(draft).length;
@@ -416,6 +440,8 @@ function ListField({
       <textarea
         id={id}
         class="kt-textarea"
+        // "!fish" read as "fish!" in a right-to-left interface. Empty, the placeholder keeps the page's side.
+        dir={draft ? 'auto' : undefined}
         aria-describedby={describedIds || undefined}
         value={draft}
         placeholder={placeholder}
@@ -425,13 +451,17 @@ function ListField({
         onInput={(e) => {
           const text = (e.target as HTMLTextAreaElement).value;
           setDraft(text);
+          edited.current = true;
+          sent.current = false;
           clearTimeout(timer.current);
           timer.current = setTimeout(() => commit(text), 600);
         }}
         onBlur={(e) => {
           focused.current = false;
           clearTimeout(timer.current);
-          commit((e.target as HTMLTextAreaElement).value);
+          const text = (e.target as HTMLTextAreaElement).value;
+          if (text !== draft) edited.current = true;
+          commit(text);
         }}
       />
       {help && (

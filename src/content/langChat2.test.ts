@@ -115,7 +115,7 @@ describe('le detecteur sur du chat qu il n a jamais vu', () => {
     const court = (t: string): boolean => t.length <= 20;
     const long = (t: string): boolean => t.length > 20;
     // 59 / 54 / 60 / 55 avant st3all-lin (2026-12-12)
-    expect(rappel(runMatrix(confidentLanguage, bande(LANG_CHAT, court)).total)).toBe(89);
+    expect(rappel(runMatrix(confidentLanguage, bande(LANG_CHAT, court)).total)).toBe(88);
     expect(rappel(runMatrix(confidentLanguage, bande(LANG_CHAT2, court)).total)).toBe(96);
     expect(rappel(runMatrix(confidentLanguage, bande(LANG_CHAT, long)).total)).toBe(99);
     expect(rappel(runMatrix(confidentLanguage, bande(LANG_CHAT2, long)).total)).toBe(93);

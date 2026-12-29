@@ -1,4 +1,5 @@
 import { defaultSettings, loadSettings, resetSettings, restrictStorageAccess, saveSettings, watchSettings, withoutKey, type Settings } from '~/shared/settings';
+import type { ChannelPause } from '~/shared/channelLang';
 import { onMessage, type RuntimeMessage, type RuntimeResponse } from '~/shared/messages';
 import { rootLogger } from '~/shared/logger';
 import { createMetrics } from '~/shared/metrics';
@@ -78,6 +79,8 @@ function applySettings(next: Settings, announce = true): void {
     deeplKeySettled = setTimeout(() => resetProviderHealth('deepl'), DEEPL_KEY_SETTLE_MS);
   }
   if (settings.lingvaInstance !== next.lingvaInstance) resetProviderHealth('lingva');
+  // An address raises the daily allowance: the cap met without it is not the new one.
+  if (settings.myMemoryEmail !== next.myMemoryEmail) resetProviderHealth('mymemory');
   settings = next;
   void syncUsageAlarm().catch(() => undefined);
   cache.setConfig(next.cacheMaxEntries, next.cacheTtlHours * 3_600_000);
@@ -179,15 +182,20 @@ async function handleTranslate(req: TranslationRequest): Promise<TranslationOutc
     }
   }
 
+  // Skip-silent: if every cloud provider is cooling down, fail fast (no queue buildup).
+  // Before the budgets: a line no service is asked for costs nothing.
+  if (!anyProviderReady(settings)) {
+    return { ok: false, error: { code: 'saturated', message: 'No provider available' } };
+  }
+
+  // The channel's own budget counts requests, as its label says: a line that leaves with a
+  // group already filling is free. Counted per line, a busy chat lost one line in five.
   // The global bucket takes every line that gets this far, a missing channel included: the
   // per-channel bucket is the fair share, this one is the ceiling a hostile page cannot rotate
   // around. Second, so the lines one loud channel is refused do not use up the other tabs' share.
-  // The channel's own budget counts requests, as its label says: a line that leaves with a
-  // group already filling is free. Counted per line, a busy chat lost one line in five.
-  if (
-    (req.channel && !coalescer.joins(key, req.targetLang, req.sourceLangHint) && !bucketFor(req.channel).tryTake()) ||
-    !globalBucket.tryTake()
-  ) {
+  const { channel } = req;
+  const joins = coalescer.joins(key, req.targetLang, req.sourceLangHint);
+  if ((channel && !joins && !bucketFor(channel).tryTake()) || !globalBucket.tryTake()) {
     // Compte le refus : sans lui, le reglage qui plafonne ce seau ne peut pas
     // dire s'il a deja servi a quelque chose, et le lecteur regle un nombre a
     // l'aveugle.
@@ -195,12 +203,7 @@ async function handleTranslate(req: TranslationRequest): Promise<TranslationOutc
     return { ok: false, error: { code: 'channel_budget', message: 'Channel budget exhausted' } };
   }
 
-  // Skip-silent: if every cloud provider is cooling down, fail fast (no queue buildup).
-  if (!anyProviderReady(settings)) {
-    return { ok: false, error: { code: 'saturated', message: 'No provider available' } };
-  }
-
-  return coalescer.submit(req, key);
+  return coalescer.submit(req, key, channel !== undefined && !joins && bucketFor(channel).isLow());
 }
 
 interface DeeplUsage {
@@ -243,8 +246,20 @@ let settingsLoaded: () => void = () => undefined;
 /** Settled once the settings are read: enough for the messages that touch nothing else. */
 const settingsReady = new Promise<void>((resolve) => (settingsLoaded = resolve));
 
+/** Tried again: after one failed read, the factory settings stayed for the worker's life, cloud engines included. */
+async function readSettings(): Promise<Settings> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await loadSettings();
+    } catch (err: unknown) {
+      if (attempt >= 3) throw err;
+      await new Promise((r) => setTimeout(r, 200 * attempt));
+    }
+  }
+}
+
 async function init(): Promise<void> {
-  settings = await loadSettings();
+  settings = await readSettings();
   applySettings(settings, false);
   settingsLoaded();
   await stats.load();
@@ -327,7 +342,6 @@ const PAGE_MESSAGES = new Set<RuntimeMessage['type']>([
 const PAGE_SETTINGS = new Set<string>([
   'targetLang',
   'enabled',
-  'pausedChannels',
   'channelLangs',
   'favoriteLangs',
   'composeTargetLang',
@@ -343,6 +357,8 @@ const pageMayWrite = (patch: Partial<Settings>): boolean =>
       k !== 'deeplApiKey' &&
       (__KT_DEV__ || PAGE_SETTINGS.has(k) || (ASKED_ONCE.has(k) && !settings.usageStatsAsked)),
   );
+const isPause = (p: Partial<ChannelPause> | null): boolean =>
+  typeof p?.slug === 'string' && p.slug.length > 0 && p.slug.length <= 100 && typeof p.on === 'boolean';
 const NOT_ALLOWED: RuntimeResponse = { type: 'error', payload: { message: 'not allowed' } };
 
 onMessage(async (msg, sender): Promise<RuntimeResponse | void> => {
@@ -364,10 +380,10 @@ onMessage(async (msg, sender): Promise<RuntimeResponse | void> => {
       const started = Date.now();
       const outcome = __KT_METRICS__ ? await metrics.measure('leg.sw.total', run) : await run();
       // Opt-in usage statistics (no-ops without consent). Budget refusals and a
-      // disabled extension are choices, not failures, so they are not counted.
+      // disabled extension are choices, not failures, and no service is asked while all rest: not counted.
       if (outcome.ok) {
         void recordTranslation(outcome.result.provider, outcome.result.cached, Date.now() - started);
-      } else if (!['disabled', 'channel_budget'].includes(outcome.error.code)) {
+      } else if (!['disabled', 'channel_budget', 'saturated'].includes(outcome.error.code)) {
         void recordProviderError();
       }
       return { type: 'translate.result', payload: outcome };
@@ -393,7 +409,8 @@ onMessage(async (msg, sender): Promise<RuntimeResponse | void> => {
       return { type: 'settings', payload: fromPage ? forPage(settings) : settings };
     case 'settings.set': {
       if (fromPage && !pageMayWrite(msg.payload)) return NOT_ALLOWED;
-      const next = await saveSettings(msg.payload);
+      if (msg.pause !== undefined && !isPause(msg.pause)) return NOT_ALLOWED;
+      const next = await saveSettings(msg.payload, msg.pause);
       applySettings(next);
       return { type: 'settings', payload: fromPage ? forPage(next) : next };
     }

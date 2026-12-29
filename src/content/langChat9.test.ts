@@ -35,7 +35,7 @@ describe('le corpus 9, aveugle', () => {
     // avant le rire : 157 / 262 / 6
     // 157 / 263 / 5 avant fight/night, -iyor turc, hitto, -уть et коли ukrainiens (2026-11-04)
     // 159 / 266 / 0 avant la revue linguiste (2026-11-04)
-    expect(plain(runMatrix(confidentLanguage, LANG_CHAT9).total)).toEqual({ right: 386, silent: 38, wrong: 1 });
+    expect(plain(runMatrix(confidentLanguage, LANG_CHAT9).total)).toEqual({ right: 385, silent: 39, wrong: 1 });
     // avant les regles des corpus 7 et 8 : 0 / 48 / 2
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT9_ROMAN).total)).toEqual({ right: 1, silent: 47, wrong: 2 });
     // avant le rire : 10 / 11 / 4
@@ -47,7 +47,7 @@ describe('le corpus 9, aveugle', () => {
     // 271 / 82 / 72 avant fight/night, -iyor turc, hitto, -уть et коли ukrainiens (2026-11-04)
     // 274 / 84 / 67 avant la revue linguiste (2026-11-04)
     // 271 / 87 / 67 avant les penchants du chemin brut (2026-11-04)
-    expect(plain(runMatrix(detectLanguage, LANG_CHAT9).total)).toEqual({ right: 389, silent: 35, wrong: 1 });
+    expect(plain(runMatrix(detectLanguage, LANG_CHAT9).total)).toEqual({ right: 388, silent: 36, wrong: 1 });
     expect(plain(runMatrix(detectLanguage, LANG_CHAT9_ROMAN).total)).toEqual({ right: 3, silent: 45, wrong: 2 });
     // 17 / 5 / 3 before the laugh stopped naming the line (2026-12-24)
     expect(plain(runMatrix(detectLanguage, LANG_CHAT9_LAUGH).total)).toEqual({ right: 20, silent: 5, wrong: 0 });

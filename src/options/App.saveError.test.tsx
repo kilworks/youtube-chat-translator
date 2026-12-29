@@ -9,12 +9,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * every later change failed the same way, whatever the setting.
  */
 let refusal = 'QUOTA_BYTES_PER_ITEM quota exceeded';
+let silent = false;
 vi.mock('~/shared/messages', () => ({
   send: vi.fn(async (m: { type: string }) =>
     m.type === 'settings.get'
       ? { type: 'settings', payload: defaultSettings() }
       : m.type === 'settings.set'
-        ? { type: 'error', payload: { message: refusal } }
+        ? silent ? Promise.reject(new Error('no worker')) : { type: 'error', payload: { message: refusal } }
         : { type: 'none' },
   ),
 }));
@@ -56,5 +57,26 @@ describe('a save the browser refuses', () => {
     const live = await refused();
     expect(live).toContain('Not saved.');
     expect(live).not.toContain('too long');
+  });
+
+  it.each([false, true])('leaves every switch on what is true, refusal after refusal (worker silent: %s)', async (mute) => {
+    silent = mute;
+    vi.stubGlobal('chrome', { runtime: { getManifest: () => ({ version: '0.0.0' }) } });
+    history.replaceState(null, '', '/#display');
+    const root = document.createElement('div');
+    document.body.append(root);
+    render(<App />, root);
+    const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); };
+    await settle();
+    const box = root.querySelector<HTMLInputElement>('#panel-display input[role=switch]')!;
+    const before = box.checked;
+    for (let i = 0; i < 3; i++) {
+      box.click();
+      await settle();
+      expect(box.checked).toBe(before);
+      expect(root.textContent).toContain('Not saved');
+    }
+    render(null, root);
+    silent = false;
   });
 });

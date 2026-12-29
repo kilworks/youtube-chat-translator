@@ -731,7 +731,8 @@ html[data-kt-scheme='light'] .kt-translation-replace {
 .kt-float-count {
   font-size: var(--kt-fs-sm);
   font-variant-numeric: tabular-nums;
-  color: rgb(var(--kt-green-ink-rgb) / 0.8);
+  /* At 0.8 the count read at 3.54 to 4.12:1, under the 4.5 text holds. */
+  color: var(--kt-green-ink);
   font-weight: 600;
 }
 
@@ -807,6 +808,14 @@ html[data-kt-scheme='light'] .kt-translation-replace {
 .kt-compose-target:not(:has(> .kt-flag)) {
   padding: 2px 6px;
   background: rgb(var(--kt-green-rgb) / 0.13);
+}
+
+/* A Korean word is cut between two syllables like Chinese unless told otherwise: "안녕하세" and "요" on two
+   lines. Spaces are where Korean breaks; a word longer than the line still does. Ours only: the site's
+   root may say Korean too. */
+[lang='ko']:not(:root) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* The translation, the hero. Shows in full (grows the chip upward); scrolls only

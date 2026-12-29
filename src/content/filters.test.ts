@@ -11,6 +11,7 @@ import {
   isNoise,
   isReadLang,
   isSameLanguageAsTarget,
+  readsTheSame,
   shouldDropBySourceLang,
   shouldDropByUserOrChannel,
   skipOnHintForStream,
@@ -325,8 +326,28 @@ describe('trustedVerdict', () => {
     expect(trustedVerdict('en', 'this is a test')).toBe('en');
     expect(trustedVerdict('en', 'gg wp 123')).toBe('en');
   });
+  // Asked for traditional Chinese, the engine names the browser's first language instead (live, 2026-12-28).
+  it('drops a verdict in a language that does not write Han for a line written in it', () => {
+    expect(trustedVerdict('fr', '這個問題很難')).toBeUndefined();
+    expect(trustedVerdict('de-DE', '殺人未遂')).toBeUndefined();
+    expect(trustedVerdict('es', 'ㄅㄧㄚˋ')).toBeUndefined();
+    expect(trustedVerdict('ko', '這個問題很難')).toBeUndefined();
+  });
+  it('keeps the verdict of a line that only quotes a character or two', () => {
+    expect(trustedVerdict('fr', "c'est trop bien 哈哈")).toBe('fr');
+    expect(trustedVerdict('es', 'jaja que bueno 草')).toBe('es');
+  });
+  it('still doubts a Chinese line with a Latin word in it', () => {
+    expect(trustedVerdict('fr', '再開echo')).toBeUndefined();
+    expect(trustedVerdict('fr', '鍋子拿了MVP')).toBeUndefined();
+  });
+  it('keeps a Korean verdict on Hanja written inside Korean', () => {
+    expect(trustedVerdict('ko', '오늘 大박')).toBe('ko');
+  });
   it('keeps every other verdict as it is', () => {
     expect(trustedVerdict('ja', '感謝')).toBe('ja');
+    expect(trustedVerdict('yue', '感謝')).toBe('yue');
+    expect(trustedVerdict('fr', 'bonjour')).toBe('fr');
     expect(trustedVerdict('zh-TW', 'hello')).toBe('zh-TW');
     expect(trustedVerdict(undefined, '感謝')).toBeUndefined();
   });
@@ -392,6 +413,17 @@ describe('Cantonese stream', () => {
   it('does not skip a Han-only line the engine calls Chinese', () => {
     expect(skipOnVerdictForStream('zh', 'zh-tw', true, han, undefined, 'zh', false)).toBe(true);
     expect(skipOnVerdictForStream('zh', 'zh-tw', true, han, undefined, 'zh', true)).toBe(false);
+  });
+});
+
+// Google translates "1.5x" as "1,5x" and names it Maori: a line and a badge that say nothing.
+describe('isNoise, an amount', () => {
+  it.each(['x2', '2x', '1.5x', '200k', '100k!!', '4K', '1080p', '1080p60', '100%', '+100', '$20', '10€', '~50', '1 000 €'])('leaves %s as typed', (line) => {
+    expect(isNoise(line)).toBe(true);
+  });
+
+  it.each(['3rd', '2 min', '10 euros', '4 life', 'gr8', '200k views', '5 de', '100円', '10만', 'l8r'])('still translates %s', (line) => {
+    expect(isNoise(line)).toBe(false);
   });
 });
 
@@ -695,3 +727,32 @@ describe('hasBlockedKeyword, the same letters written otherwise', () => {
     expect(hides('ca\u00ADsino\u200B', 'best casino')).toBe(true);
   });
 });
+
+describe('letters whose mark is not an accent for Unicode', () => {
+  it.each([['latwo', 'łatwo'], ['zolw', 'żółw'], ['KIZ', 'kız'], ['isik', 'ışık'], ['nasilsin', 'nasılsın'], ['smor', 'smør']])(
+    'reads "%s" and "%s" as the same line',
+    (typed, back) => expect(readsTheSame(back, typed)).toBe(true),
+  );
+  it.each([['kız', 'kaz'], ['łatwo', 'ładno'], ['соль', 'соло']])('tells "%s" from "%s"', (a, b) => expect(readsTheSame(a, b)).toBe(false));
+
+  it.each([['lodz', 'jadę do łodz'], ['wloski', 'Włoski stream']])('finds the blocked word "%s" in "%s"', (word, line) =>
+    expect(hasBlockedKeyword(line, { ...defaultSettings(), blockedKeywords: [word] })).toBe(true),
+  );
+  it('leaves a short word to its exact letters', () =>
+    expect(hasBlockedKeyword('kız geldi', { ...defaultSettings(), blockedKeywords: ['kiz'] })).toBe(false));
+});
+
+// Two letters in Turkish, and two words: "sıktı" is "annoyed", with an i it is an insult.
+describe('a blocked word and the Turkish ı', () => {
+  const blocks = (word: string, line: string): boolean => hasBlockedKeyword(line, { ...defaultSettings(), blockedKeywords: [word] });
+  it.each([['sikti', 'canımı sıktı'], ['siktir', 'sıktır onu'], ['sikici', 'çok sıkıcı'], ['sıktı', 'sikti'], ['sıktı', 'SİKTİ']])('"%s" leaves "%s"', (word, line) => expect(blocks(word, line)).toBe(false));
+  it.each([['sikti', 'SİKTİ'], ['Sİktİ', 'sikti'], ['sıktı', 'CANIMI SIKTI'], ['sıktı', 'Canımı Sıktı'], ['sikti', 'SIKTI']])('"%s" still hides "%s"', (word, line) => expect(blocks(word, line)).toBe(true));
+});
+
+it.each([['es-419', 'es'], ['zh-CN', 'zh'], ['zh-Hant', 'zh-tw'], ['en-GB', 'en'], ['pt_BR', 'pt']])('counts a line in %s as already read when the list says it another way', (listed, said) =>
+  expect(isReadLang(said, { ...defaultSettings(), readLangs: [listed] })).toBe(true),
+);
+
+it.each([['iw', 'he'], ['nb', 'no'], ['pt_BR', 'pt'], ['zh-CN', 'zh']])('lets a line through when the only languages to translate name it "%s" (%s)', (listed, said) =>
+  expect(shouldDropBySourceLang(said, { ...defaultSettings(), sourceLangAllowlist: [listed] })).toBeUndefined(),
+);

@@ -28,7 +28,7 @@ function empty(): UsageStats {
  */
 export function archiveDay(prev: UsageStats, keep: number = HISTORY_DAYS): DayStat[] {
   const prior = (prev.history ?? []).filter((d) => d.day !== prev.todayKey);
-  if (prev.totalRequests <= 0) return prior.slice(-keep);
+  if (prev.totalRequests <= 0 || !prev.todayKey) return prior.slice(-keep);
   const entry: DayStat = {
     day: prev.todayKey,
     requests: prev.totalRequests,
@@ -50,6 +50,39 @@ function bump(map: Record<string, number>, key: string): void {
 
 /** How long counted requests wait before they are written to storage. */
 export const STATS_FLUSH_MS = 15_000;
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const count = (v: unknown): number => (isCount(v) ? v : 0);
+/** As todayKey() writes it. */
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
+const record = (v: unknown): Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+const counts = (v: unknown): Record<string, number> =>
+  Object.fromEntries(Object.entries(record(v)).filter((e): e is [string, number] => isCount(e[1])));
+
+/**
+ * The stored counters, whatever is there: a part that is missing or damaged counts from zero.
+ * Taken as it was, one bad part made every translation of the day fail on the line that counts it.
+ */
+function readable(stored: unknown): UsageStats {
+  const v = record(stored);
+  const days = Array.isArray(v.history) ? (v.history as unknown[]).map(record) : [];
+  return {
+    ...empty(),
+    totalRequests: count(v.totalRequests),
+    totalCacheHits: count(v.totalCacheHits),
+    totalErrors: count(v.totalErrors),
+    byProvider: counts(v.byProvider),
+    byLang: counts(v.byLang),
+    byChannel: counts(v.byChannel),
+    charsSent: count(v.charsSent),
+    ...(typeof v.throttled === 'number' ? { throttled: count(v.throttled) } : {}),
+    // Without its day, a count is of no day: not today's, and not one for the history.
+    todayKey: isDay(v.todayKey) ? v.todayKey : '',
+    history: days
+      .filter((d) => isDay(d.day))
+      .map((d) => ({ day: d.day as string, requests: count(d.requests), cacheHits: count(d.cacheHits) })),
+  };
+}
 
 export class StatsTracker {
   private state: UsageStats = empty();
@@ -58,13 +91,15 @@ export class StatsTracker {
 
   async load(): Promise<UsageStats> {
     const stored = await chrome.storage.local.get(STORAGE_KEY_STATS);
-    const v = stored[STORAGE_KEY_STATS] as UsageStats | undefined;
+    const found: unknown = stored[STORAGE_KEY_STATS];
+    const v = found ? readable(found) : undefined;
     if (v && v.todayKey === todayKey()) {
-      this.state = { ...v, history: v.history ?? [] };
+      this.state = v;
     } else {
       // Day changed while the worker was down: keep the outgoing day before resetting.
       this.state = { ...empty(), history: v ? archiveDay(v) : [] };
-      await this.persist();
+      // Refused on a full disk: the counters stay in memory, and the worker goes on starting.
+      await this.persist().catch(() => this.scheduleFlush());
     }
     return this.state;
   }
@@ -121,7 +156,7 @@ export class StatsTracker {
     // instead of 1.5 s is a tenth of that, and the last open tab flushes (see flush).
     this.flushHandle = setTimeout(() => {
       this.flushHandle = undefined;
-      if (this.dirty) void this.persist();
+      if (this.dirty) void this.persist().catch(() => undefined);
     }, STATS_FLUSH_MS);
   }
 
@@ -129,11 +164,17 @@ export class StatsTracker {
   async flush(): Promise<void> {
     clearTimeout(this.flushHandle);
     this.flushHandle = undefined;
-    if (this.dirty) await this.persist();
+    if (this.dirty) await this.persist().catch(() => undefined);
   }
 
   private async persist(): Promise<void> {
     this.dirty = false;
-    await chrome.storage.local.set({ [STORAGE_KEY_STATS]: this.state });
+    try {
+      await chrome.storage.local.set({ [STORAGE_KEY_STATS]: this.state });
+    } catch (err: unknown) {
+      // Still to be written: the next count tries again.
+      this.dirty = true;
+      throw err;
+    }
   }
 }

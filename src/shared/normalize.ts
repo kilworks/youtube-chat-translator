@@ -23,15 +23,26 @@ export function foldCase(text: string): string {
   return text.toLowerCase().split(COMBINING_DOT_ABOVE).join('');
 }
 
+const MARKED: Record<string, string> = { ł: 'l', ı: 'i', đ: 'd', ø: 'o' };
+/**
+ * Small letters without their marks, as people type them in a hurry. Polish ł and Turkish ı are letters
+ * of their own for Unicode, which has no accent to take off them, and are left unmarked like the others.
+ */
+export const withoutAccents = (text: string): string =>
+  foldCase(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[łıđø]/g, (c) => MARKED[c]!);
+
 /**
  * Characters that draw nothing. Chat add-ons end a message with one so that the same words can be
  * sent twice, and spammers cut a word with one. Not the joiners of an emoji or a Persian word.
  */
 const UNSEEN = /\u034F|[\u00AD\u200B\u2060\uFEFF\u{E0000}]/gu;
 
-/** A message as it reads on screen: without the characters nobody sees, and one space between words. */
+/**
+ * A message as it reads on screen: without the characters nobody sees, and one space between words. The two
+ * Hangul fillers draw a space, and two of them named a French line Korean.
+ */
 export function asRead(text: string): string {
-  return text.replace(UNSEEN, '').replace(/\s+/g, ' ').trim();
+  return text.replace(UNSEEN, '').replace(/[\s\u3164\uFFA0]+/g, ' ').trim();
 }
 
 /** A comma of any script. */
@@ -138,15 +149,19 @@ export function lowerShoutedEnds(text: string): string {
   return text.replace(SHOUTED_END_RE, (word) => word.toLowerCase());
 }
 
+/** A letter of a script without capitals. The ordinal signs of "1ª vez" are none. */
+const CASELESS_LETTER = /(?![ªº])\p{Lo}/u;
+
 /**
  * A line of several words typed all in capitals, in lower case for the engine, which
  * reads capitals as titles and acronyms ("ALL U" came back as "TOUS VOUS"). Blind
  * judged on 170 real chat lines in six languages: better 104 times, worse 32. One
  * word alone stays as typed (22 against 13, a toss-up). `lang` settles the Turkish i.
- * In any other line, only the words shouted at their end are lowered.
+ * In any other line, only the words shouted at their end are lowered. So too beside Hangul, kana, Arabic or
+ * any script without capitals: "US 서버" is the US server, and "us 서버" came back as "notre serveur".
  */
 export function lowerShouted(text: string, lang?: string): string {
-  if (text !== text.toUpperCase() || (text.match(/\p{L}+/gu)?.length ?? 0) < 2) return lowerShoutedEnds(text);
+  if (text !== text.toUpperCase() || CASELESS_LETTER.test(text) || (text.match(/\p{L}+/gu)?.length ?? 0) < 2) return lowerShoutedEnds(text);
   return lang === 'tr' || lang === 'az' ? text.toLocaleLowerCase(lang) : foldCase(text);
 }
 

@@ -25,7 +25,7 @@ const src = readFileSync('src/options/App.tsx', 'utf8');
 // them. The chat pickers already set lang on theirs.
 describe('interface language picker', () => {
   it('marks each endonym with its language, the button and the list alike', () => {
-    expect(src).toContain("<span lang={value === 'auto' ? undefined : value}>{label(value)}</span>");
+    expect(src).toMatch(/<span[^>]* lang=\{value === 'auto' \? undefined : value\}>\s*\{label\(value\)\}/);
     expect(src).toContain("<span dir=\"auto\" lang={l === 'auto' ? undefined : l}>{label(l)}</span>");
   });
 });

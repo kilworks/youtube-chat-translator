@@ -43,13 +43,13 @@ describe('le corpus 7, aveugle', () => {
     // 163 / 261 / 1 avant fight/night, -iyor turc, hitto, -уть et коли ukrainiens (2026-11-04)
     // 163 / 262 / 0 avant la revue linguiste (2026-11-04)
     // 361 / 54 / 10 before the laugh stopped naming the line (2026-12-24)
-    expect(plain(runMatrix(confidentLanguage, LANG_CHAT7).total)).toEqual({ right: 362, silent: 53, wrong: 10 });
+    expect(plain(runMatrix(confidentLanguage, LANG_CHAT7).total)).toEqual({ right: 357, silent: 61, wrong: 7 });
     // 0 / 48 / 2 avant les mots partages retires (vse, iz, mia, давай) et le lexique ajoute (2026-11-04)
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT7_ROMAN).total)).toEqual({ right: 4, silent: 43, wrong: 3 });
     // avant le rire : 9 / 11 / 5
     // 9 / 15 / 1 avant les mots partages retires (vse, iz, mia, давай) et le lexique ajoute (2026-11-04)
     // 18 / 7 / 0 before the laugh stopped naming the line (2026-12-24)
-    expect(plain(runMatrix(confidentLanguage, LANG_CHAT7_LAUGH).total)).toEqual({ right: 22, silent: 3, wrong: 0 });
+    expect(plain(runMatrix(confidentLanguage, LANG_CHAT7_LAUGH).total)).toEqual({ right: 21, silent: 4, wrong: 0 });
   });
 
   it('mesure le chemin brut en totaux', () => {
@@ -57,13 +57,13 @@ describe('le corpus 7, aveugle', () => {
     // 263 / 88 / 74 avant les mots partages retires (vse, iz, mia, давай) et le lexique ajoute (2026-11-04)
     // 262 / 91 / 72 avant la revue linguiste (2026-11-04)
     // 260 / 92 / 73 avant les penchants du chemin brut (2026-11-04)
-    expect(plain(runMatrix(detectLanguage, LANG_CHAT7).total)).toEqual({ right: 366, silent: 49, wrong: 10 });
+    expect(plain(runMatrix(detectLanguage, LANG_CHAT7).total)).toEqual({ right: 361, silent: 57, wrong: 7 });
     // 2 / 30 / 18 avant les mots partages retires (vse, iz, mia, давай) et le lexique ajoute (2026-11-04)
     expect(plain(runMatrix(detectLanguage, LANG_CHAT7_ROMAN).total)).toEqual({ right: 6, silent: 41, wrong: 3 });
     // avant le rire : 13 / 4 / 8
     // 13 / 6 / 6 avant les mots partages retires (vse, iz, mia, давай) et le lexique ajoute (2026-11-04)
     // 18 / 5 / 2 before the laugh stopped naming the line (2026-12-24)
-    expect(plain(runMatrix(detectLanguage, LANG_CHAT7_LAUGH).total)).toEqual({ right: 22, silent: 3, wrong: 0 });
+    expect(plain(runMatrix(detectLanguage, LANG_CHAT7_LAUGH).total)).toEqual({ right: 21, silent: 4, wrong: 0 });
   });
 
   it('n est lu par aucun autre fichier', () => {

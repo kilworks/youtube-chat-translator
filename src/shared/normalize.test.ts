@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cacheKey, lowerShouted, normalizeForKey, nameFromAddress } from './normalize';
+import { cacheKey, lowerShouted, lowerShoutedEnds, normalizeForKey, nameFromAddress, splitWords } from './normalize';
 
 describe('lowerShouted', () => {
   it('lowers a line of several words typed all in capitals, and nothing else', () => {
@@ -12,6 +12,15 @@ describe('lowerShouted', () => {
     expect(lowerShouted('letsGOOOO')).toBe('letsgoooo');
     expect(lowerShouted('noOOOO way he missed')).toBe('nooooo way he missed');
     for (const t of ['iPhone or macOS', 'letsGO', 'see x.com/abGGGG @joeOOOO', 'monkaSSS', 'AAAH no']) expect(lowerShouted(t)).toBe(t);
+  });
+
+  // Hangul, kana, Han, Arabic and Thai have no capitals: beside them, capitals are a name. Lowered, "US" and
+  // "WHO" were read as "us" and "who".
+  it('keeps an acronym beside words of a script without capitals', () => {
+    for (const t of ['US \uc11c\ubc84', 'LG \uc774\uacbc\ub2e4 KBO', 'WHO \u304c\u8a00\u3063\u305f', 'AI \u7684\u58f0\u97f3', 'US \u0633\u064a\u0631\u0641\u0631', 'IT \u0e07\u0e32\u0e19']) expect(lowerShouted(t)).toBe(t);
+    expect(lowerShouted('letsGOOOO \uac00\uc790')).toBe('letsgoooo \uac00\uc790');
+    // The ordinal signs are letters without case, in lines typed in capitals.
+    expect(lowerShouted('LA 1\u00aa VEZ')).toBe('la 1\u00aa vez');
   });
 
   it('keeps the Turkish letters when the line is known to be Turkish', () => {
@@ -114,4 +123,25 @@ describe('nameFromAddress', () => {
     '%s is nobody',
     (entry) => expect(nameFromAddress(entry)).toBe(''),
   );
+});
+
+describe('splitWords, a comma between two digits', () => {
+  // It cuts only when both sides are words: "bet365,1xbet" is two, a number after a name is one.
+  it('keeps one word when a side has no letter', () => {
+    expect(splitWords('win10,50')).toEqual(['win10,50']);
+    expect(splitWords('50,2win')).toEqual(['50,2win']);
+  });
+});
+
+describe('the edges of the blocked words and the shouted ends', () => {
+  it('cuts at a comma that starts the line or follows a letter and precedes a digit', () => {
+    expect(splitWords(',fish')).toEqual(['fish']);
+    expect(splitWords('casino,5star')).toEqual(['casino', '5star']);
+    expect(splitWords('bet365,1xbet')).toEqual(['bet365', '1xbet']);
+  });
+
+  it('leaves emote names held in capitals, and lowers slang that is a word', () => {
+    for (const t of ['monkaSSS', 'hahaHAAA', 'gigaCHADDD', 'kekwWWW', 'sadKEKWWW']) expect(lowerShoutedEnds(t), t).toBe(t);
+    expect(lowerShoutedEnds('nopePPP')).toBe('nopeppp');
+  });
 });

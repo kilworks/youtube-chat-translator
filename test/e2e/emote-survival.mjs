@@ -111,7 +111,6 @@ for (const hideOriginal of [false, true]) {
   );
   for (const r of rows) report.push({ ...r, keepOriginal: !hideOriginal });
 }
-await page.screenshot({ path: path.join(HERE, 'emote-survival.png') });
 await browser.close();
 
 for (const r of report) {

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { Decision } from '~/shared/messages';
+import { resolveUiLocale } from '~/shared/i18n';
 import { useT } from '~/shared/i18nContext';
 
 /**
@@ -22,7 +23,7 @@ function resumer(rows: Decision[]): [string, number][] {
   return [...par.entries()].sort((a, b) => b[1] - a[1]);
 }
 
-export function DebugSection() {
+export function DebugSection({ uiLang }: { uiLang?: string }) {
   const t = useT();
   const [rows, setRows] = useState<Decision[] | null>(null);
   const [note, setNote] = useState('');
@@ -116,14 +117,14 @@ export function DebugSection() {
               {rows.map((d, i) => (
                 <tr key={i} class="border-t border-kick-border align-top">
                   <td class="py-1 pe-3 whitespace-nowrap text-kick-muted">
-                    {new Date(d.at).toLocaleTimeString()}
+                    {new Date(d.at).toLocaleTimeString(resolveUiLocale(uiLang), { numberingSystem: 'latn' })}
                   </td>
                   {/* One line, cut with an ellipsis at the column edge rather
                       than broken through the middle of a word. The whole
                       message is on the hover, same as the reason on a chat
                       line. max-w-0 with w-full is what lets a table cell
                       ellipsis at all. */}
-                  <td class="py-1 pe-3 max-w-0 w-full truncate" title={d.text}>
+                  <td class="py-1 pe-3 max-w-0 w-full truncate" dir="auto" title={d.text}>
                     {d.text}
                   </td>
                   <td

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { confidentLanguage, detectLanguage, ensureLid, setSyncLidPredictor } from './langDetect';
+import { confidentLanguage, detectLanguage, ensureLid, guessedLoneWord, setSyncLidPredictor } from './langDetect';
 
 describe('detectLanguage', () => {
   it('returns en for short chat tokens like lol/gg', () => {
@@ -640,10 +640,62 @@ describe('les fausses sures du vrai chat', () => {
   });
 });
 
+// Read on real chat and on lines labelled by hand: on one plain word the classifier is right 6 times in 10.
+describe('a lone word in plain Latin letters', () => {
+  // Portuguese "bro" sent as Lithuanian for "my", English "main" as Hindi for "I".
+  it.each(['mano', 'main', 'hola', 'vamos', 'tuh', 'tuh ?', 'sob', 'krl', 'bravo', 'chale', 'yuh', 'Si', 'VAMOS', '@someone mano', 'mano 😂', 'dale!!!', 'non non', 'Vamos vamos'])(
+    'names no language on the classifier alone for %s',
+    (word) => {
+      expect(confidentLanguage(word)).toBeUndefined();
+      expect([undefined, 'en']).toContain(detectLanguage(word));
+    },
+  );
+
+  it.each([['gracias', 'es'], ['obrigado', 'pt'], ['merci', 'fr'], ['dzieki', 'pl'], ['tesekkurler', 'tr'], ['Nasilsin?', 'tr'], ['j’arrive', 'fr'], ['привет', 'ru'], ['bom dia', 'pt'], ['que haces', 'es']])(
+    'still names %s',
+    (line, lang) => expect(confidentLanguage(line)).toBe(lang),
+  );
+});
+
 // Last in the file: it replaces the model the setup installed.
 it('hands the classifier the words without the laugh', async () => {
   const predictor = vi.fn(() => ({ lang: 'tr', p: 1 }));
   setSyncLidPredictor(predictor);
   await ensureLid('Abi ne bu KKKKK');
   expect(predictor).toHaveBeenCalledWith('abi ne bu');
+});
+
+// As in the extension, where the content script has no model and asks the worker once for the whole line.
+it.each(['Vamos!!', '(vamos)', 'vamos vamos', 'VAMOS \u{1F525}'])('guesses the lone word of "%s" from the one answer the worker gave', async (line) => {
+  setSyncLidPredictor(undefined);
+  const asked = vi.fn((m: { text?: string }, reply?: (r: unknown) => void) => {
+    const answer = { type: 'lid.result', payload: m.text === 'vamos' ? { lang: 'pt', p: 0.99 } : { lang: 'pt', p: 0.4 } };
+    reply?.(answer);
+    return Promise.resolve(answer);
+  });
+  vi.stubGlobal('chrome', { runtime: { sendMessage: asked } });
+  await ensureLid(line);
+  expect(asked).toHaveBeenCalledTimes(1);
+  expect(guessedLoneWord(line)).toBe('pt');
+  vi.unstubAllGlobals();
+});
+
+it('stops waiting for a late answer, and uses it the next time the line is said', async () => {
+  vi.useFakeTimers();
+  setSyncLidPredictor(undefined);
+  let reply!: (r: unknown) => void;
+  vi.stubGlobal('chrome', { runtime: { sendMessage: (_m: unknown, cb: (r: unknown) => void) => { reply = cb; } } });
+  try {
+    const line = 'das spiel macht heute spass';
+    const first = ensureLid(line);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await first).toBeUndefined();
+    reply({ type: 'lid.result', payload: { lang: 'de', p: 0.99 } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await ensureLid(line)).toMatchObject({ lang: 'de' });
+    expect(confidentLanguage(line)).toBe('de');
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });

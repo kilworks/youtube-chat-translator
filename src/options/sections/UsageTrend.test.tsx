@@ -158,3 +158,15 @@ describe('the languages seen in chat', () => {
     render(null, root);
   });
 });
+
+describe('the figures and days', () => {
+  it('are written the way the interface language writes them', () => {
+    const root = document.createElement('div');
+    const history = [{ day: '2026-12-11', requests: 10, cacheHits: 5 }];
+    render(<UsageTrend stats={makeStats({ totalRequests: 48213, byLang: { ja: 1234567 }, history })} uiLang="tr" />, root);
+    expect(root.textContent).toContain('48.213');
+    expect(root.textContent).toContain('1.234.567');
+    expect(root.textContent).toContain('11/12');
+    render(null, root);
+  });
+});

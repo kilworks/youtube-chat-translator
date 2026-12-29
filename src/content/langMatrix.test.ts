@@ -40,12 +40,13 @@ describe('baseline, 2026-09-21, Tatoeba corpus', () => {
     // 3709 / 1328 / 3 avant la revue linguiste (2026-11-04)
     // 3715 / 1322 / 3 avant st3all-lin (0.9 / 0.9, 2026-12-12) : +1040 justes,
     // 21 des 31 erreurs sont ms->id (malais/indonesien), 0 bg->ru, 0 uk->ru.
-    expect(plain(CONFIDENT.total)).toEqual({ right: 4755, silent: 254, wrong: 31 });
+    // 4755 / 254 / 31 avant le mot seul rendu muet (2026-12-28) : quatre fausses de moins, neuf justes.
+    expect(plain(CONFIDENT.total)).toEqual({ right: 4746, silent: 267, wrong: 27 });
   });
 
   it('confidentLanguage on short lines, the regime a chat lives in', () => {
     // 1075 / 602 / 3 avant st3all-lin (2026-12-12)
-    expect(plain(CONFIDENT.shortOnly)).toEqual({ right: 1522, silent: 138, wrong: 20 });
+    expect(plain(CONFIDENT.shortOnly)).toEqual({ right: 1513, silent: 151, wrong: 16 });
   });
 
   // The expensive one. This is the answer that deletes a message in silence when
@@ -54,12 +55,12 @@ describe('baseline, 2026-09-21, Tatoeba corpus', () => {
   // engine is the default.
   it('detectLanguage error rate dropped 92% with st3all-lin', () => {
     // 4147 / 396 / 497 avant st3all-lin (2026-12-12)
-    expect(plain(DETECT.total)).toEqual({ right: 4777, silent: 224, wrong: 39 });
+    expect(plain(DETECT.total)).toEqual({ right: 4768, silent: 237, wrong: 35 });
   });
 
   it('detectLanguage on short lines dropped 89% of errors with st3all-lin', () => {
     // 1210 / 238 / 232 avant st3all-lin (2026-12-12)
-    expect(plain(DETECT.shortOnly)).toEqual({ right: 1531, silent: 123, wrong: 26 });
+    expect(plain(DETECT.shortOnly)).toEqual({ right: 1522, silent: 136, wrong: 22 });
   });
 });
 
@@ -377,12 +378,10 @@ describe('the Cyrillic fallback, fixed 2026-09-21', () => {
     // With st3all-lin 0.9 / 0.9 (4755 right, +1040): 21 ms->id and 10 single-line pairs.
     const rows = [...CONFIDENT.confusions.entries()].map(([p, n]) => `${p}=${n}`).sort();
     expect(rows).toEqual([
-      'en->es=1',
       'es->fr=1',
       'ms->ar=1',
-      'ms->id=21',
+      'ms->id=19',
       'no->da=1',
-      'sk->it=1',
       'sl->cs=1',
       'sl->sk=1',
       'sv->da=1',

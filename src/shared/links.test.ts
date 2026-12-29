@@ -22,6 +22,20 @@ describe('LINK_RE', () => {
     }
   });
 
+  // The free Google endpoint answered "go see my portfolio.⟦2⟧ page" with "portafolio.⟦2⟧" (2026-12-28):
+  // only the end was taken for a link, and the reader was shown another address.
+  it('takes an address with a subdomain whole', () => {
+    for (const [line, link] of [
+      ['go see my portfolio.github.io page', 'portfolio.github.io'],
+      ['new game on studio.itch.io today', 'studio.itch.io'],
+      ['sign up on promo.example.link now', 'promo.example.link'],
+      ['the song is on artist.example.ly tonight', 'artist.example.ly'],
+      ['sign up on promo.example.bet now', 'promo.example.bet'],
+    ] as const) {
+      expect(found(line), line).toEqual([link]);
+    }
+  });
+
   // The path ran to the next space, so a sentence with no spaces went with the link and was never translated.
   it('ends a link where a script written without spaces begins', () => {
     for (const [line, link] of [
@@ -389,5 +403,30 @@ describe('a site name typed as an @name', () => {
   it('is not found in an address, nor in a name before a sentence', () => {
     expect(maskLinks('mail jean@stream.tv').links[0]?.link).toBe('jean@stream.tv');
     expect(maskLinks('thanks @bob.it was great').links).toEqual([]);
+  });
+});
+
+describe('placeLinks, when the glossary leaves no word', () => {
+  // Shown with the link alone, the line would replace the message with the address the reader already sees.
+  it('shows nothing beside a link', () => {
+    expect(placeLinks('spam ⟦2⟧', 'spam x.com/a', ['x.com/a'], (t) => t.replace('spam', ''))).toEqual({ text: '', words: '' });
+  });
+});
+
+describe('the edges of putting a link back', () => {
+  it('shows nothing when the glossary leaves no word on a line without a link', () => {
+    expect(placeLinks('drop', 'drop', [], () => '', ['@a'])).toEqual({ text: '', words: '' });
+  });
+
+  it('puts a space back before a link glued behind one letter', () => {
+    expect(placeLinks('a⟦2⟧', 'a x.com/y', ['x.com/y'], (t) => t).text).toBe('a x.com/y');
+  });
+
+  it('takes the pieces of a dropped placeholder out when the line has one link and no name', () => {
+    expect(unmaskLinks('salut ⟦ voila', [{ mark: 1, link: 'x.com/a' }])).toBe('salut voila x.com/a');
+  });
+
+  it('leaves a link before the end of a sentence to the engine', () => {
+    expect(answerAround('gg x.com/a!', () => 'bien joué')).toBeUndefined();
   });
 });

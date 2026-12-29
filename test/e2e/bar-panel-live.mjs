@@ -175,7 +175,6 @@ const afterFilter = await page.evaluate(
   () => [...document.querySelectorAll('.kt-lang-row')].filter((r) => r.offsetParent !== null).length,
 );
 
-await page.screenshot({ path: path.join(HERE, 'bar-panel-live.png'), clip: { x: 0, y: 0, width: 380, height: 420 } });
 
 // Picking closes the panel and reports the code.
 await page.locator('.kt-lang-input').fill('');

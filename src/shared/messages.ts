@@ -5,6 +5,7 @@ import type {
   TranslationRequest,
   UsageStats,
 } from './types';
+import type { ChannelPause } from './channelLang';
 import type { Settings } from './settings';
 import type { UpdateStatus } from './version';
 import type { UsageCounts, UsageEnv } from './usage';
@@ -21,7 +22,7 @@ export interface Decision {
 export type RuntimeMessage =
   | { type: 'translate'; payload: TranslationRequest }
   | { type: 'settings.get' }
-  | { type: 'settings.set'; payload: Partial<Settings> }
+  | { type: 'settings.set'; payload: Partial<Settings>; pause?: ChannelPause }
   | { type: 'settings.reset' }
   | { type: 'stats.get' }
   | { type: 'stats.reset' }

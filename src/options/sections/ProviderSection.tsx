@@ -3,9 +3,10 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import type { CloudProviderId, Settings } from '~/shared/settings';
 import { send } from '~/shared/messages';
 import type { ProviderStatus } from '~/shared/types';
-import type { TFunc } from '~/shared/i18n';
+import { localNumber, type TFunc } from '~/shared/i18n';
 import { I18nProvider, useT } from '~/shared/i18nContext';
 import { Check } from '../components/Check';
+import { useOnLeave } from '../useOnLeave';
 import { EngineCard } from './EngineCard';
 
 const PROVIDER_LABELS: Record<CloudProviderId, string> = {
@@ -25,10 +26,21 @@ function statusText(t: (k: string) => string, s: ProviderStatus, hasKey: boolean
   return t('Paused');
 }
 
+/** A whole https address: "https://lin" is one still being typed, not a server. */
+function isHttps(address: string): boolean {
+  if (!address.startsWith('https://')) return false;
+  try {
+    return /\d$|[.:][^.]{2,}$|^localhost$/.test(new URL(address).hostname);
+  } catch {
+    return false;
+  }
+}
+
 interface Props {
   settings: Settings;
   providers: ProviderStatus[];
-  onPatch: (p: Partial<Settings>) => void;
+  /** The promise it may give settles once the worker has answered. */
+  onPatch: (p: Partial<Settings>) => unknown;
 }
 
 /**
@@ -38,7 +50,7 @@ interface Props {
  * pas une valeur locale, et le rafraichir en continu depenserait du quota pour
  * mesurer du quota.
  */
-function DeeplQuota({ apiKey, plan }: { apiKey: string; plan: Settings['deeplPlan'] }) {
+function DeeplQuota({ apiKey, plan, uiLang }: { apiKey: string; plan: Settings['deeplPlan']; uiLang: string }) {
   const t = useT();
   const configured = apiKey !== '';
   const [usage, setUsage] = useState<{ count: number; limit: number } | undefined>(undefined);
@@ -73,7 +85,7 @@ function DeeplQuota({ apiKey, plan }: { apiKey: string; plan: Settings['deeplPla
       <div class="mb-1 flex items-baseline justify-between text-[12px]">
         <span class="text-kick-muted">{t('characters used')}</span>
         <span class="tabular-nums text-kick-text">
-          {usage.count.toLocaleString()} / {usage.limit.toLocaleString()} ({pct}%)
+          {localNumber(usage.count, uiLang)} / {localNumber(usage.limit, uiLang)} ({pct}%)
         </span>
       </div>
       {/* La barre double le chiffre, elle ne le remplace pas : une jauge seule
@@ -123,9 +135,26 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
   const [myMemoryEmail, setMyMemoryEmail] = useState(settings.myMemoryEmail);
   useEffect(() => setMyMemoryEmail(settings.myMemoryEmail), [settings.myMemoryEmail]);
   const [emailErr, setEmailErr] = useState(false);
+  // Saved at every letter, shown from here: an answer to an earlier letter wrote over the later ones.
+  const [key, setKey] = useState(settings.deeplApiKey);
+  const unanswered = useRef(0);
+  const [answers, setAnswers] = useState(0);
+  // Once every letter is answered, the saved key shows: a refused save or a change from elsewhere too.
+  useEffect(() => {
+    if (unanswered.current === 0 && key.trim() !== settings.deeplApiKey) setKey(settings.deeplApiKey);
+  }, [settings.deeplApiKey, answers]);
+  async function saveKey(typed: string): Promise<void> {
+    setKey(typed);
+    unanswered.current++;
+    await onPatch({ deeplApiKey: typed.trim() });
+    unanswered.current--;
+    setAnswers((n) => n + 1);
+  }
   // The field is not controlled (it saves on change), so a reset or an import reaches it here, and
   // only while it is not being typed in: re-creating it on commit threw focus away on Enter.
   const lingvaRef = useRef<HTMLInputElement>(null);
+  /** Typed since the field last saved: an address already saved is not put back over a change from elsewhere. */
+  const lingvaTyped = useRef(false);
   useEffect(() => {
     const el = lingvaRef.current;
     if (el && el.value !== settings.lingvaInstance && document.activeElement !== el) el.value = settings.lingvaInstance;
@@ -150,6 +179,13 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
     setEmailErr(!valid);
     if (valid && trimmed !== settings.myMemoryEmail) onPatch({ myMemoryEmail: trimmed });
   }
+  // Closed with one of these fields still focused: saved like a field left, but only what can be used.
+  // Nobody is there any more to read the warning about the rest.
+  useOnLeave(() => {
+    commitMyMemoryEmail(myMemoryEmail);
+    const address = lingvaRef.current?.value.trim() ?? '';
+    if (lingvaTyped.current && address !== settings.lingvaInstance && (address === '' || isHttps(address))) onPatch({ lingvaInstance: address });
+  });
   // The row moves in the DOM and the browser may drop focus: put it back on the
   // button that was pressed, which is aria-disabled (still focusable) at an end.
   useEffect(() => {
@@ -222,9 +258,10 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
           {settings.providerOrder.map((id, i) => {
             const status = providers.find((p) => p.id === id);
             return (
-              <li key={id} class="flex items-center gap-2 kt-setting">
+              <li key={id} class="flex flex-wrap items-center gap-2 kt-setting">
                 <span class="font-mono text-xs text-kick-muted w-5">{i + 1}.</span>
-                <span class="min-w-0 flex-1 truncate text-sm" title={t(PROVIDER_LABELS[id])}>
+                {/* 160px at least: at 400% zoom the buttons squeezed the name to one letter, and the status cut a Tamil word. */}
+                <span class="min-w-40 flex-1 truncate text-sm max-[699px]:wrap-break-word max-[699px]:whitespace-normal" title={t(PROVIDER_LABELS[id])}>
                   {t(PROVIDER_LABELS[id])}
                 </span>
                 {status && (
@@ -286,7 +323,7 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
       <section class="kt-card space-y-3">
         <h2 class="kt-section">DeepL</h2>
         {/* Quota lives next to the key and plan so the reader sees remaining allowance where they configure it. */}
-        <DeeplQuota apiKey={settings.deeplApiKey} plan={settings.deeplPlan} />
+        <DeeplQuota apiKey={settings.deeplApiKey} plan={settings.deeplPlan} uiLang={settings.uiLang} />
         <div class="kt-row">
           <label class="kt-label" for={keyId}>{t('API key')}</label>
           <div class="flex items-center gap-2">
@@ -298,10 +335,11 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
               {...(showKey ? { type: 'text' as const } : { type: 'password' as const })}
               // A password manager offered to save the DeepL key as a login.
               autoComplete="off"
+              dir="ltr"
               aria-describedby={keyHint}
-              value={settings.deeplApiKey}
+              value={key}
             placeholder="••••••••-••••-••••-••••-••••••••••••:fx"
-              onInput={(e) => onPatch({ deeplApiKey: (e.target as HTMLInputElement).value.trim() })}
+              onInput={(e) => void saveKey((e.target as HTMLInputElement).value)}
             />
             {/* Text, not an eye glyph: the kit's icons.js has no eye or eye-off.
                 The label says what a press does, so no aria-pressed on top: a
@@ -371,6 +409,7 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
             id={emailId}
             class="kt-input font-mono"
             type="email"
+            dir="ltr"
             autocomplete="email"
             value={myMemoryEmail}
             placeholder="name@example.com"
@@ -406,12 +445,15 @@ export function ProviderSection({ settings, providers, onPatch }: Props) {
             class="kt-input font-mono"
             type="url"
             autoComplete="off"
+            dir="ltr"
             aria-describedby={`${lingvaId}-hint ${lingvaId}-note`}
             defaultValue={settings.lingvaInstance}
             placeholder="https://lingva.example.com"
-            onChange={(e) =>
-              onPatch({ lingvaInstance: (e.target as HTMLInputElement).value.trim() })
-            }
+            onInput={() => (lingvaTyped.current = true)}
+            onChange={(e) => {
+              lingvaTyped.current = false;
+              onPatch({ lingvaInstance: (e.target as HTMLInputElement).value.trim() });
+            }}
           />
           <p id={`${lingvaId}-hint`} class="text-xs text-kick-muted">
             {t('No public server is built in. Enter your own https:// Lingva server to use it.')}

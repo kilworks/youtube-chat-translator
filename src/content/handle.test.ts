@@ -78,6 +78,13 @@ describe('chat words around a handle', () => {
     expect(names('@하늘별 שלום @name.')).toEqual(['@하늘별', '@name']);
   });
 
+  it('reads a right to left sentence so when it opens on a Latin word or an address', () => {
+    for (const text of ['Valorant لعبة رائعة', '@user-a1b2c3 Valorant لعبة رائعة', 'https://example.com/a شاهد هذا الآن']) {
+      expect(drawn(text).dir, text).toBe('rtl');
+      expect(drawn(text).textContent).toBe(text);
+    }
+  });
+
   it('leaves an address in one piece, in or after it an at sign', () => {
     for (const text of ['شاهد https://www.youtube.com/@some-name الآن', 'مرحبا @mysite.com/drop', 'someone@example.com שלום', '@ 5pm']) {
       expect(names(text)).toEqual([]);

@@ -14,6 +14,7 @@
  * The trade is a message round trip at startup, on an extension whose every
  * translation is already a message to that same worker.
  */
+import type { ChannelPause } from './channelLang';
 import type { Settings } from './settings';
 import { send } from './messages';
 
@@ -46,8 +47,8 @@ export async function fetchSettings(attempts = 3): Promise<Settings> {
 }
 
 /** Apply a change. The worker validates, persists and re-applies it. */
-export async function patchSettings(patch: Partial<Settings>): Promise<Settings> {
-  const res = await send({ type: 'settings.set', payload: patch });
+export async function patchSettings(patch: Partial<Settings>, pause?: ChannelPause): Promise<Settings> {
+  const res = await send({ type: 'settings.set', payload: patch, pause });
   if (res.type !== 'settings') throw new Error(`settings.set answered ${res.type}`);
   return res.payload;
 }

@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '~/shared/settings';
-import { translateGroup } from './index';
+import { getProviderStatus, resetProviderHealth, translateGroup } from './index';
 
 /**
  * The cascade around `isTransliteration`.
@@ -437,5 +437,134 @@ describe('translateGroup, links', () => {
 
     const batch = await translateGroup([one, two], s, 1);
     expect(batch.map((o) => o.ok && o.result.translatedText)).toEqual(['sígueme en x.com/someone', 've a www.example.com/path now']);
+  });
+});
+
+/** How long each kind of failure rests a provider, read from the status the popup shows. */
+describe('the rest after a failure', () => {
+  const originalFetch = globalThis.fetch;
+  beforeEach(() => vi.useFakeTimers({ now: 50_000_000 }));
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.useRealTimers();
+  });
+
+  async function rests(response: () => Response, times: number): Promise<number[]> {
+    vi.resetModules();
+    const { translateGroup: fresh, getProviderStatus } = await import('./index');
+    globalThis.fetch = vi.fn(async () => response()) as unknown as typeof fetch;
+    const s = { ...settings(['mymemory']), concurrency: 1 };
+    const out: number[] = [];
+    for (let i = 0; i < times; i++) {
+      await fresh([{ messageId: 'm', text: `linea ${i}`, targetLang: 'fr' }], s, 1);
+      out.push(getProviderStatus(s)[0]!.cooldownLeftSec!);
+      vi.advanceTimersByTime(11_000);
+    }
+    return out;
+  }
+
+  it('grows from 1.5 s to 10 s on a throttle', async () => {
+    expect(await rests(() => new Response('', { status: 429 }), 5)).toEqual([2, 3, 6, 10, 10]);
+  });
+
+  it('is five minutes on a spent quota', async () => {
+    const cap = 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY.';
+    const [first] = await rests(() => new Response(JSON.stringify({ responseStatus: 429, responseDetails: cap }), { status: 429 }), 1);
+    expect(first).toBe(300);
+  });
+});
+
+/** A group that hangs uses up most of the page's 20 s: one more engine is asked, not two. */
+describe('the chain under the page deadline', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.useRealTimers();
+  });
+
+  it('asks the next engine after a hung group, and none after that one hangs too', async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    const { translateGroup: fresh } = await import('./index');
+    const asked = new Set<string>();
+    globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
+      asked.add(new URL(url).host);
+      return new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+    }) as unknown as typeof fetch;
+    const s = { ...settings(['google', 'deepl', 'mymemory']), deeplApiKey: 'k:fx', concurrency: 4 };
+    const done = fresh([{ messageId: '1', text: 'uno', targetLang: 'fr' }, { messageId: '2', text: 'dos', targetLang: 'fr' }], s, 4);
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect((await done).map((o) => o.ok)).toEqual([false, false]);
+    expect([...asked]).toEqual(['translate.googleapis.com', 'api-free.deepl.com']);
+  });
+});
+
+/** One line of a group too long for MyMemory must not hide that the others failed. */
+describe('a group with a line the provider cannot take', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('still rests the provider and names the real failure, whichever answers last', async () => {
+    vi.resetModules();
+    const { translateGroup: fresh, getProviderStatus } = await import('./index');
+    globalThis.fetch = vi.fn(async (url: string) => {
+      if (!decodeURIComponent(url).includes('larga')) return new Response('', { status: 500 });
+      await new Promise((r) => setTimeout(r, 20));
+      return new Response(JSON.stringify({ responseStatus: '403', responseDetails: 'QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS' }));
+    }) as unknown as typeof fetch;
+    const s = { ...settings(['mymemory']), concurrency: 3 };
+    const lines = ['corta', 'otra', 'larga'].map((text, i) => ({ messageId: `${i}`, text, targetLang: 'fr' }));
+    const out = await fresh(lines, s, 3);
+    expect(out.map((o) => !o.ok && o.error.code)).toEqual(['http_500', 'http_500', 'http_500']);
+    expect(getProviderStatus(s)[0]!.available).toBe(false);
+  });
+});
+
+describe('translateGroup, a service out for the day', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    resetProviderHealth('google');
+    resetProviderHealth('mymemory');
+  });
+
+  // Seen live: with Google unreachable, each line of the group asked MyMemory once its rest was over, all answered 429.
+  it('stops asking it for the other lines of the group', async () => {
+    let asked = 0;
+    globalThis.fetch = vi.fn(async (url: string) => {
+      if (!url.includes('mymemory')) throw new TypeError('Failed to fetch');
+      asked++;
+      // The live service's words.
+      const body = { responseStatus: 429, responseDetails: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY. NEXT AVAILABLE IN 24 HOURS' };
+      return new Response(JSON.stringify(body), { status: 429, headers: { 'retry-after': '86400' } });
+    }) as unknown as typeof fetch;
+    const lines = Array.from({ length: 12 }, (_, i) => ({ messageId: String(i), text: `bonjour ${i}`, targetLang: 'de' }));
+
+    const out = await translateGroup(lines, settings(['google', 'mymemory']), 2);
+
+    expect(out.every((o) => !o.ok && o.error.code === 'daily_cap')).toBe(true);
+    expect(asked).toBeLessThanOrEqual(2);
+  });
+
+  it('rests it on the quota, whatever the calls already out answer', async () => {
+    let asked = 0;
+    globalThis.fetch = vi.fn(async (url: string) => {
+      if (!url.includes('mymemory')) throw new TypeError('Failed to fetch');
+      // The first is answered, the second is refused for the day, the third was already out and fails after it.
+      asked++;
+      if (asked === 1) return new Response(myMemoryBody('hallo'), { status: 200 });
+      if (asked === 2) return new Response(JSON.stringify({ responseDetails: 'YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY' }), { status: 429 });
+      await new Promise((r) => setTimeout(r, 20));
+      return new Response('', { status: 500 });
+    }) as unknown as typeof fetch;
+    const lines = Array.from({ length: 6 }, (_, i) => ({ messageId: String(i), text: `salut ${i}`, targetLang: 'de' }));
+
+    const out = await translateGroup(lines, settings(['google', 'mymemory']), 2);
+
+    expect(out.filter((o) => !o.ok).map((o) => !o.ok && o.error.code)).toEqual(Array(5).fill('daily_cap'));
+    const resting = getProviderStatus(settings(['mymemory']))[0]!;
+    expect(resting.cooldownLeftSec).toBeGreaterThan(200);
   });
 });

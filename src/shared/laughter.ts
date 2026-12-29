@@ -43,6 +43,8 @@ interface FormeDeRire {
   motif: RegExp;
   /** ISO-2 code when the form marks a language on its own, else undefined. */
   langue?: string;
+  /** Read in one word only: with its spaces taken out, Polish "ma jaja" is a "majaja". */
+  motSeul?: true;
 }
 
 const FORMES: FormeDeRire[] = [
@@ -95,8 +97,9 @@ const FORMES: FormeDeRire[] = [
     motif: /^(?:hue){2,}h?u?e?$/i,
     langue: 'pt',
   },
-  { motif: /^m+d+r+$/i, langue: 'fr' },
-  { motif: /^p+t+d+r+$/i, langue: 'fr' },
+  { motif: /^m+d+r+(?:d+r+)*$/i, langue: 'fr', motSeul: true },
+  { motif: /^x?p+t+d+r+$/i, langue: 'fr', motSeul: true },
+  { motif: /^(?=.*é)(?:h[eé]){2,}h?[eé]?$/i, langue: 'fr', motSeul: true },
   {
     motif: /^m+o?u+ha(?:ha)+h?a?$/i,
     langue: 'fr',
@@ -143,7 +146,7 @@ const FORMES: FormeDeRire[] = [
     motif: /^w{3,}$/i,
   },
   {
-    motif: /^ｗ{2,}$/,
+    motif: /^(?=.*ｗ)[wｗ]{2,}$/i,
     langue: 'ja',
   },
   {
@@ -153,7 +156,18 @@ const FORMES: FormeDeRire[] = [
 
   // ── Non-Latin scripts. The script check resolves the language already, so
   //    these earn their place by being recognised as laughter, not as marks.
-  { motif: /^[ха]*(?:ах|ха){2,}[ха]*$/i },
+  { motif: /^а*х+а+х+[ха]*0*$/i, motSeul: true },
+  { motif: /^(?=.{4})[ах]*пх(?:[ах]|пх)*п?$/i, motSeul: true },
+  { motif: /^(?:(?:му|[мву])(?=х)|муа|(?:ва|уа)(?=.{4}))?(?=[ха]*(?:хаха|ахах))[ха]{4,}(?:[ъз]+|(?<=.{7})[хавъз]+)?$/i, motSeul: true },
+  { motif: /^(?=(?:[авпы]*х){2})(?=(?:[хвпы]*а){2})(?=.*ы|(?:[авп]*х){3}.*$(?<=.{9}))[хавпы]{7,}$/i, motSeul: true },
+  { motif: /^бг{2,}$/i, motSeul: true },
+  { motif: /^(?=[хавпыз]*ъ)(?=(?:[авпыз]*[хъ]){2})(?=.{10}|(?:[хавпыз]*ъ){3}.*$(?<=.{9}))[хавпыъз]+$/i, motSeul: true },
+  { motif: /^[иэ]?(?:(?:хи-?){2,}|(?:хе-?){2,}|(?:гы-?){2,})х?$/i, motSeul: true },
+  { motif: /^(?:л+о+л+(?:о+л+)*|к+е+к+(?:е+к+)+)$/i, motSeul: true },
+  { motif: /^(?:(?:ها){2,}ي?|ه{3,}[اه]{0,4}ي?)$/, motSeul: true },
+  { motif: /^(?=.*(?:خخ|ههه))[هخ]{3,}$/, motSeul: true },
+  { motif: /^[噗哇]?(?:哈){2,}啊*$/, motSeul: true },
+  { motif: /^(?=[ха]*(?:ахах|ахха|хаах|хаха))[ха]+$/i },
   { motif: /^х{3,}$/i },
   { motif: /^г{3,}$/i },
   { motif: /^(?:хα|χα){2,}χ?α?$/i, langue: 'el' },
@@ -161,11 +175,11 @@ const FORMES: FormeDeRire[] = [
   { motif: /^ه{3,}$/ },
   { motif: /^خ{3,}$/ },
   { motif: /^ח{3,}$/ },
-  { motif: /^[ㅋㅎ]{2,}$/ },
-  { motif: /^(?:하|크|키|히|흐){2,}$/ },
+  { motif: /^ㅍ?[ㅋㅎㅠㅜ]*[ㅋㅎ][ㅋㅎㅠㅜ]*(?:(?:(?<=[ㅋㅎ])ㅌ|(?<=[ㅋㅎ]{2})[ㄱㄴㅁ])(?=[ㅋㅎ])[ㅋㅎㅠㅜ]+)*$/ },
+  { motif: /^[푸크으아]?(?:([하크키히흐헤호후낄껄킥큭캬])\1+(?!\1))+[ㅋㅎㅠㅜ]*$/ },
   { motif: /^(?:哈){2,}$/ },
   { motif: /^(?:呵){2,}$/ },
-  { motif: /^(?:[wｗ]*草+[wｗ]*|大草原)$/ },
+  { motif: /^(?:[wｗ]*草+|大草原)[wｗ]*$/ },
   { motif: /^(?:हा){2,}$/ },
   { motif: /^(?:হা\s?){2,}$/ },
 
@@ -194,30 +208,63 @@ const FORMES: FormeDeRire[] = [
   { motif: /^(?=(?:.*j){2})(?=(?:.*a){2})[jas]{6,}$/i },
   { motif: /^(?=(?:.*h){2})(?=(?:.*a){2})[has]{6,}$/i },
   { motif: /^k(?:sk){2,}s?$/i },
+  { motif: /^a?(?=(?:.*s){2})(?=(?:.*j){2})[sj]{4,}a?$/i, motSeul: true },
+  { motif: /^(?:[a-z]|mo?u|bu|bw|mw)?(?=[haj]*(?:haha|ahah))[haj]{5,}[b-df-hj-np-tv-xz]{0,3}$/i, motSeul: true },
+  // One letter more on j alone, two with an end: "ajaja" and "ajajan" are a driver in Finnish, "jajahan" a colony in Malay.
+  { motif: /^(?:(?:(?:[b-ik-z]|mo?u|bu|bw|mw)[haj]{5,}|[haj]{7,})(?<=(?:jaja|ajaj)[haj]*)[b-df-hj-np-tv-xz]{0,3}|(?=.*(?:jaja|ajaj))[haj]{6})$/i, motSeul: true },
+  { motif: /^(?:jo){3,}j?o?$/i, motSeul: true },
+  { motif: /^(?:xa){3,}x?d*$/i, motSeul: true },
+  { motif: /^x+d{3,}([a-z])\1*$/i, motSeul: true },
   { motif: /^k{3,}j+k*$/i },
   { motif: /^(?:hau|hua){2,}h?$/i },
   { motif: /^(?:kw){2,}k?$/i },
   { motif: /^(?:a?wok){2,}$/i },
   { motif: /^а?(?:за){2,}$/i },
   { motif: /^х+д+$/i },
-  { motif: /^ワロタ+$/ },
+  { motif: /^ワロタ+[wｗ]*$/ },
   { motif: /^笑死(?:了|我了)?$/ },
   { motif: /^xswl$/i },
   { motif: /^(?:อิ){2,}$/ },
 ];
 
+/** Letters that draw a face between brackets, and nothing longer than one of them at a time says a word there. */
+const FACE_LETTER = '[ωДдςσεзᴥᗜヽヾノﾉっつづヮェｪロﾛツー\uFF70益皿งಠಥ๑ʖoOТTm]';
+/** What makes the brackets a face: a sign no aside opens with. "(o, m)" and "(…)" hold none. */
+const FACE_SIGN = String.raw`(?!\p{Emoji_Presentation}|[()（）,.!?…/:;'"-])[\p{P}\p{S}゜ﾟˊˋ]`;
+const IN_FACE = String.raw`(?:(?!\p{Emoji_Presentation}|[()（）])[\p{P}\p{S}\p{M}゜ﾟﾞˊˋ ]|${FACE_LETTER}|(?<=[\p{S}\p{M}])[ㅂㅅㅁ](?=[\p{P}\p{S}]))`;
+/** A word or a name in the brackets, which never goes: (+ mom), (@Tom), (Tom & Tom), (ノー♪). */
+const WORD_IN_BRACKETS = String.raw`(?!(?:(?!⊂[ヽﾉノ])[^()（）]){0,14}?(?:[A-Za-zÀ-ɏ]{2}|[A-Za-zÀ-ɏ] +[^)）\s]|[@#&+] *\p{L}|[ノっつづロツー]{2}))`;
+/** One letter touching the brackets is an arm: not the end of the word before, nor the start of the next. */
+const FACE = new RegExp(
+  [
+    String.raw`(?:[ヽヾΣ٩ᕙ＼\\]|(?<!\p{Script=Latin})m|(?<![\p{L}\p{M}])[ノﾉづっつงoOლ])?[(（](?:${WORD_IN_BRACKETS}(?=[^()（）]{0,14}?${FACE_SIGN})${IN_FACE}{2,14}|T[oO]T|[ヽノ╯]?ಠ\S{1,3}ಠ)(?:[)）]|(?<=⊂[ヽﾉノ]))(?:[*~～☆♡♪]{0,3}(?:[ヽヾ／/]|(?:[ノﾉづっつوᕗงσლ]|[oOm](?=\s*(?:$|[^\p{L}\p{N}\s])))(?:(?![\p{L}\p{M}])|(?=\p{Script=Hangul})))[☆♡♪✧]?)?`,
+    String.raw`ʕ[^ʕʔ]{1,10}ʔ[っつﾉノ]?`,
+    String.raw`¯\\?_*[(（][ツシ][)）]_*/?¯`,
+  ].join('|'),
+  'gu',
+);
+
+/**
+ * The line without its faces: ヽ(´▽`)ノ, (｡･ω･｡)ﾉ, ʕ•ᴥ•ʔ. Their letters are drawings, whatever language they are from:
+ * "nice one ヽ(´▽`)ノ" was read as Japanese, and a face alone was sent to be translated. Words in brackets, (笑) or (今日), stay.
+ */
+export function withoutFaces(text: string): string {
+  const words = text.replace(FACE, ' ');
+  return words === text ? text : words.replace(/ {2,}/g, ' ').trim();
+}
+
 /** The laugh without the marks around it: "kkkkk!" is "kkkkk". */
-const bare = (text: string): string => text.trim().replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '');
+const bare = (text: string): string => text.normalize('NFC').trim().replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '');
 
 /** A laugh in digits is one beside Thai or Chinese only: "donated 555" and "gold 2333" are amounts. */
 export const isAmount = (token: string, line: string): boolean =>
   /^\d+$/.test(bare(token)) && !/[\p{Script=Thai}\p{Script=Han}]/u.test(line);
 
-/** Every message that is nothing but laughter, in any of the forms above. */
-export function isLaughter(text: string): boolean {
+/** Every message that is nothing but laughter, in any of the forms above. `joined`: the text is a line whose spaces were taken out. */
+export function isLaughter(text: string, joined = false): boolean {
   const t = bare(text);
   if (!t) return false;
-  return FORMES.some((f) => f.motif.test(t));
+  return FORMES.some((f) => !(joined && f.motSeul) && f.motif.test(t));
 }
 
 /**
@@ -288,16 +335,18 @@ export const LAUGHTER_NOTES: Readonly<Record<string, string>> = {
     'Thai: five is pronounced ha, so 555 reads hahaha. Also used in Lao',
   '^w{3,}$':
     'Japanese w for warai. Marks nothing: www is a hostname token too',
-  '^ｗ{2,}$':
-    'Japanese warai typed full-width, which no hostname ever is',
+  '^(?=.*ｗ)[wｗ]{2,}$':
+    'Japanese warai typed full-width, or both ways in one laugh, which no hostname ever is',
   '^2+3{3,}$':
     'Mandarin 2333. Three threes minimum: 233 on its own is the emoticon number, and a number',
   '^(?:x+d+|(?:xd){2,})$':
     'xd and xdxd. The repeated syllable was the form that used to slip through',
-  '^m+d+r+$':
-    'French mort de rire',
-  '^p+t+d+r+$':
-    'French pete de rire',
+  '^m+d+r+(?:d+r+)*$':
+    'French mort de rire, mdrdr included',
+  '^x?p+t+d+r+$':
+    'French pete de rire, and xptdr',
+  '^(?=.*é)(?:h[eé]){2,}h?[eé]?$':
+    'French hehe with its accent, the sly register',
   '^asg$':
     'Swedish, short for asgarv, uproarious laughter',
   '^wa?(?:kaka)+k?a?$':
@@ -306,7 +355,29 @@ export const LAUGHTER_NOTES: Readonly<Record<string, string>> = {
     'Indonesian xixixi',
   '^(?:ha3)+$':
     'Malay ha3, the 3 standing for a third ha',
-  '^[ха]*(?:ах|ха){2,}[ха]*$':
+  '^а*х+а+х+[ха]*0*$':
+    'Cyrillic khakh, a held vowel (хаааха) and the smile typed after it, )0',
+  '^(?=.{4})[ах]*пх(?:[ах]|пх)*п?$':
+    'Russian pkhakha, the laugh bursting out. From four letters: пх is pH and пхп is PHP',
+  '^(?:(?:му|[мву])(?=х)|муа|(?:ва|уа)(?=.{4}))?(?=[ха]*(?:хаха|ахах))[ха]{4,}(?:[ъз]+|(?<=.{7})[хавъз]+)?$':
+    'Russian vakhakha, mkhakha, and a long laugh with a slipped end. Never Bulgarian махах and махаха (took off), nor хахав (silly)',
+  '^(?=(?:[авпы]*х){2})(?=(?:[хвпы]*а){2})(?=.*ы|(?:[авп]*х){3}.*$(?<=.{9}))[хавпы]{7,}$':
+    'Russian laugh mashed across the neighbouring keys; a shape rule, no source lists it. With an ы, which Bulgarian does not write, or from nine letters: хапвах and хапваха are Bulgarian verbs',
+  '^(?=[хавпыз]*ъ)(?=(?:[авпыз]*[хъ]){2})(?=.{10}|(?:[хавпыз]*ъ){3}.*$(?<=.{9}))[хавпыъз]+$':
+    'Russian mash with the hard sign, typed beside х and з. Long only: пъхвах, впъхваха and запъваха are Bulgarian verbs. Live chat, 2026-12-28',
+  '^бг{2,}$':
+    'Russian bgg, a smirk',
+  '^[иэ]?(?:(?:хи-?){2,}|(?:хе-?){2,}|(?:гы-?){2,})х?$':
+    'Cyrillic hihi, hehe and gygy, with or without the hyphen',
+  '^(?:л+о+л+(?:о+л+)*|к+е+к+(?:е+к+)+)$':
+    'lol typed in Cyrillic, and kek repeated: once, кек is also a word in Bulgarian subtitles',
+  '^(?:(?:ها){2,}ي?|ه{3,}[اه]{0,4}ي?)$':
+    'Arabic and Persian haha, with the hay after it. Never the alef before it: اههه is a sigh',
+  '^(?=.*(?:خخ|ههه))[هخ]{3,}$':
+    'Persian and Arabic khkhkh mixed with h',
+  '^[噗哇]?(?:哈){2,}啊*$':
+    'Mandarin haha trailing into a, or starting with pu, the snort',
+  '^(?=[ха]*(?:ахах|ахха|хаах|хаха))[ха]+$':
     'Cyrillic hahaha and ahahaha',
   '^х{3,}$':
     'Cyrillic khkhkh: the letter repeated on its own, without the vowel',
@@ -322,15 +393,15 @@ export const LAUGHTER_NOTES: Readonly<Record<string, string>> = {
     'Arabic and Persian khkhkh',
   '^ח{3,}$':
     'Hebrew chchch',
-  '^[ㅋㅎ]{2,}$':
-    'Korean jamo kk and hh typed on their own',
-  '^(?:하|크|키|히|흐){2,}$':
-    'Korean hahaha, keukeuke, kiki, hihi, heuheu typed as full syllables; the script already names the language',
+  '^ㅍ?[ㅋㅎㅠㅜ]*[ㅋㅎ][ㅋㅎㅠㅜ]*(?:(?:(?<=[ㅋㅎ])ㅌ|(?<=[ㅋㅎ]{2})[ㄱㄴㅁ])(?=[ㅋㅎ])[ㅋㅎㅠㅜ]+)*$':
+    'Korean jamo kk and hh typed on their own, with tears (ㅋㅋㅠㅠ), the p of puhaha (ㅍㅎㅎ) or one neighbouring key inside (ㅋㅋㅌㅋㅋ). A key at the head stays a word: ㅇㅋㅋㅋ is "ok" and a laugh',
+  '^[푸크으아]?(?:([하크키히흐헤호후낄껄킥큭캬])\\1+(?!\\1))+[ㅋㅎㅠㅜ]*$':
+    'Korean hahaha, keukeuke, kiki, hihi, hehe, hoho, puhaha typed as full syllables, each one twice or more: 하키 is hockey, 후크 a hook',
   '^(?:哈){2,}$':
     'Mandarin haha',
   '^(?:呵){2,}$':
     'Mandarin hehe, the dry register',
-  '^(?:[wｗ]*草+[wｗ]*|大草原)$':
+  '^(?:[wｗ]*草+|大草原)[wｗ]*$':
     'Japanese grass, from www looking like blades of it; repeated and mixed with w in chat',
   '^(?:हा){2,}$':
     'Devanagari haha',
@@ -358,6 +429,18 @@ export const LAUGHTER_NOTES: Readonly<Record<string, string>> = {
     'hahaha typed across the h, a, s keys (HAHAHSHA); a shape rule, no source lists it',
   '^k(?:sk){2,}s?$':
     'ksksk, Brazilian and Turkish chat laughter; marks no language because both use it',
+  '^a?(?=(?:.*s){2})(?=(?:.*j){2})[sj]{4,}a?$':
+    'Turkish sjsj and the Spanish jsjs typed unevenly; both write it, so no mark. Seen on live chat (2026-12-28)',
+  '^(?:(?:(?:[b-ik-z]|mo?u|bu|bw|mw)[haj]{5,}|[haj]{7,})(?<=(?:jaja|ajaj)[haj]*)[b-df-hj-np-tv-xz]{0,3}|(?=.*(?:jaja|ajaj))[haj]{6})$':
+    'the same on j (wajaja, jajahahah), longer when no letter opens it: ajaja and ajajat are Finnish words, jajahan is Indonesian',
+  '^(?:[a-z]|mo?u|bu|bw|mw)?(?=[haj]*(?:haha|ahah))[haj]{5,}[b-df-hj-np-tv-xz]{0,3}$':
+    'bahahaha, muahaha, wajaja, hahahasdh: a long laugh with an opening or a slipped end. The end takes no vowel, "jajajano" says no. Live chat, 2026-12-28',
+  '^(?:jo){3,}j?o?$':
+    'Spanish jojojo, the same laugh. Three times: jojo is a name',
+  '^(?:xa){3,}x?d*$':
+    'xaxaxa, the Cyrillic laugh on Latin keys, and xaxaxad',
+  '^x+d{3,}([a-z])\\1*$':
+    'xddd ending on a held stray key: XDDDDSSS. Live chat, 2026-12-28',
   '^k{3,}j+k*$':
     'kkkj, Brazilian kkkk with the neighbouring j; chat usage, not in the three sources',
   '^(?:hau|hua){2,}h?$':
@@ -370,7 +453,7 @@ export const LAUGHTER_NOTES: Readonly<Record<string, string>> = {
     'Russian azaza, an internet laugh; the script already names the language',
   '^х+д+$':
     'Russian xD typed on the Cyrillic layout; the script already names the language',
-  '^ワロタ+$':
+  '^ワロタ+[wｗ]*$':
     'Japanese net slang warota, I laughed; kana already names the language',
   '^笑死(?:了|我了)?$':
     'Chinese xiaosi, dying of laughter; Han does not decide zh against ja, so no mark',

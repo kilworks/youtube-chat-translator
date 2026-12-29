@@ -2,33 +2,31 @@ import { EXT_PREFIX } from './constants';
 
 type Level = 'debug' | 'info' | 'warn' | 'error';
 
-interface LoggerOptions {
-  scope: string;
-  enabled?: boolean;
-}
-
 export class Logger {
-  private scope: string;
-  private enabled: boolean;
+  private constructor(
+    private readonly scope: string,
+    /** One switch for the root and all its children: the setting is read after they are made. */
+    private readonly gate: { enabled: boolean },
+  ) {}
 
-  constructor(opts: LoggerOptions) {
-    this.scope = opts.scope;
-    this.enabled = opts.enabled ?? true;
+  /** Quiet until the "Debug" setting says otherwise; warnings and errors always show. */
+  static root(scope: string): Logger {
+    return new Logger(scope, { enabled: false });
   }
 
   setEnabled(v: boolean): void {
-    this.enabled = v;
+    this.gate.enabled = v;
   }
 
   child(scope: string): Logger {
-    return new Logger({ scope: `${this.scope}/${scope}`, enabled: this.enabled });
+    return new Logger(`${this.scope}/${scope}`, this.gate);
   }
 
   debug(...args: unknown[]): void {
-    if (this.enabled) this.write('debug', args);
+    if (this.gate.enabled) this.write('debug', args);
   }
   info(...args: unknown[]): void {
-    if (this.enabled) this.write('info', args);
+    if (this.gate.enabled) this.write('info', args);
   }
   warn(...args: unknown[]): void {
     this.write('warn', args);
@@ -48,4 +46,4 @@ export class Logger {
   }
 }
 
-export const rootLogger = new Logger({ scope: 'core' });
+export const rootLogger = Logger.root('core');

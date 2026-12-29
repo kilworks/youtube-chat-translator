@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Settings } from '~/shared/settings';
-import { defaultSettings } from '~/shared/settings';
+import { defaultSettings, watchSettings } from '~/shared/settings';
 import { DEEPL_KEY_SETTLE_MS } from '~/shared/constants';
+import { fetchSettings } from '~/shared/settingsClient';
 import { send } from '~/shared/messages';
 import { I18nProvider, useLoadedLocale } from '~/shared/i18nContext';
 import { DiscordLink } from '~/shared/discord';
@@ -33,8 +34,12 @@ const TABS: { id: Tab; label: string }[] = [
 /** What decides which engines are in the chain and whether each one can answer. */
 const ENGINE_SETTINGS = ['providerOrder', 'deeplApiKey', 'lingvaInstance'] as const satisfies readonly (keyof Settings)[];
 
+const DEFAULTS = defaultSettings();
+
 export function App() {
-  const [settings, setSettings] = useState<Settings>(defaultSettings());
+  // Nothing until the worker answers: a list typed over the defaults was saved in place of the real one.
+  const [stored, setSettings] = useState<Settings>();
+  const settings = stored ?? DEFAULTS;
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [stats, setStats] = useState<UsageStats | undefined>(undefined);
   // `#filters` and the like open on that tab: the popup links straight to the
@@ -49,22 +54,23 @@ export function App() {
   });
   const [savedAt, setSavedAt] = useState<number | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
+  const [unread, setUnread] = useState(false);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   const locale = useLoadedLocale(resolveUiLocale(settings.uiLang));
   const t = useMemo(() => makeT(locale), [locale]);
+  const problem = saveError ?? (unread && !stored ? t('unavailable') : undefined);
 
   useEffect(() => {
-    void refresh()
-      .catch(() => undefined)
-      .then(() => {
-        const card = location.hash.includes('-') ? document.getElementById(location.hash.slice(1)) : null;
+    void refresh().then(() => {
+      if (!location.hash.includes('-')) return;
+      requestAnimationFrame(() => {
+        const card = document.getElementById(location.hash.slice(1));
         if (!card) return;
-        requestAnimationFrame(() => {
-          card.scrollIntoView({ block: 'start' });
-          card.focus({ preventScroll: true });
-        });
+        card.scrollIntoView({ block: 'start' });
+        card.focus({ preventScroll: true });
       });
+    });
   }, []);
 
   // The worker lets DeepL try a corrected key once the typing has stopped (background/index.ts). Read right
@@ -74,6 +80,19 @@ export function App() {
     return () => clearTimeout(timer);
   }, [settings.deeplApiKey, settings.deeplPlan]);
 
+  // Changed in another tab (a second options page, the popup, the bar, a shortcut): shown here,
+  // or the next edit of a list on this page writes over it.
+  const shown = useRef(settings);
+  shown.current = settings;
+  useEffect(() => {
+    if (!chrome.storage?.onChanged) return undefined;
+    return watchSettings((next) => {
+      const engines = ENGINE_SETTINGS.some((k) => JSON.stringify(next[k]) !== JSON.stringify(shown.current[k]));
+      setSettings(next);
+      if (engines) void loadProviders().catch(() => undefined);
+    });
+  }, []);
+
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = isRtlLocale(locale) ? 'rtl' : 'ltr';
@@ -81,8 +100,9 @@ export function App() {
 
   async function refresh() {
     // Together, not in series: three round trips to a worker that may have to wake up first.
-    await Promise.all([
-      send({ type: 'settings.get' }).then((res) => res.type === 'settings' && setSettings(res.payload)),
+    // Settled, not all: the settings are asked again when the first answers fail, and the panel waits for them.
+    await Promise.allSettled([
+      fetchSettings().then(setSettings, () => setUnread(true)),
       loadProviders(),
       send({ type: 'stats.get' }).then((res) => res.type === 'stats' && setStats(res.payload)),
     ]);
@@ -120,8 +140,8 @@ export function App() {
   }
 
   async function patch(patchValue: Partial<Settings>) {
-    const res = await send({ type: 'settings.set', payload: patchValue });
-    if (res.type === 'settings') {
+    const res = await send({ type: 'settings.set', payload: patchValue }).catch(() => undefined);
+    if (res?.type === 'settings') {
       setSaveError(undefined);
       setSettings(res.payload);
       // The states were read once, at opening: a key just typed left DeepL on "Paused", and an
@@ -129,14 +149,17 @@ export function App() {
       if (ENGINE_SETTINGS.some((k) => k in patchValue)) void loadProviders().catch(() => undefined);
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(undefined), 1500);
-    } else if (res.type === 'error') {
+    } else {
+      const why = res?.type === 'error' ? res.payload.message : '';
       // All settings are one chrome.storage.sync item, capped at 8192 bytes. The browser also
       // refuses too many writes a minute, with "quota" in its message too: no list is to blame then.
       setSaveError(
-        /quota/i.test(res.payload.message) && !/WRITE_OPERATIONS/.test(res.payload.message)
+        /quota/i.test(why) && !/WRITE_OPERATIONS/.test(why)
           ? t('Not saved: your lists are too long for browser sync. Shorten the blocked words, the glossary or the user lists.')
           : t('Not saved.'),
       );
+      // Drawn again even when the message is the same: the browser already flipped the control pressed.
+      setSettings((s) => s && { ...s });
     }
   }
 
@@ -160,8 +183,8 @@ export function App() {
         </header>
         {/* Always in the DOM, so a screen reader hears the message when it appears. */}
         {/* "saved" goes through the same region (hidden: the header already shows it). */}
-        <p role="status" class={saveError ? 'mb-4 text-xs text-red-400' : 'sr-only'}>
-          {saveError ?? (savedAt ? t('saved') : '')}
+        <p role="status" class={problem ? 'mb-4 text-xs text-red-400' : 'sr-only'}>
+          {problem ?? (savedAt ? t('saved') : '')}
         </p>
 
         {/* The APG tabs pattern, which this was missing entirely: without
@@ -214,21 +237,21 @@ export function App() {
           tabIndex={0}
           class="space-y-6 pb-12"
         >
-          {tab === 'providers' && (
+          {stored && tab === 'providers' && (
             <ProviderSection settings={settings} providers={providers} onPatch={patch} />
           )}
-          {tab === 'display' && <DisplaySection settings={settings} onPatch={patch} />}
-          {tab === 'filters' && (
+          {stored && tab === 'display' && <DisplaySection settings={settings} onPatch={patch} />}
+          {stored && tab === 'filters' && (
             <FilterSection settings={settings} onPatch={patch} stats={stats} />
           )}
-          {tab === 'advanced' && <AdvancedSection settings={settings} onPatch={patch} stats={stats} onStats={setStats} />}
+          {stored && tab === 'advanced' && <AdvancedSection settings={settings} onPatch={patch} stats={stats} onStats={setStats} />}
           {tab === 'activity' && (
             <>
               {stats && <UsageTrend stats={stats} uiLang={settings.uiLang} />}
-              <DebugSection />
+              <DebugSection uiLang={settings.uiLang} />
             </>
           )}
-          {tab === 'about' && (
+          {stored && tab === 'about' && (
             <AboutSection stats={stats} providers={providers} settings={settings} onPatch={patch} />
           )}
         </div>
@@ -319,12 +342,16 @@ function UiLangPicker({ value, onPick }: { value: Settings['uiLang']; onPick: (v
         class="flex items-center gap-1.5 rounded border border-kick-stroke bg-kick-surface px-1.5 py-1 text-xs text-kick-text"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Interface language"
+        // The name carries the word on the button (WCAG 2.5.3), or the choice was never said.
+        aria-label={`Interface language: ${label(value)}`}
         title="Interface language"
         onClick={() => setOpen(!open)}
       >
         {flag(value)}
-        <span lang={value === 'auto' ? undefined : value}>{label(value)}</span>
+        {/* Over inject.css too, which this page loads for its preview. */}
+        <span class="break-keep wrap-normal!" lang={value === 'auto' ? undefined : value}>
+          {label(value)}
+        </span>
       </button>
       {open && (
         <ul

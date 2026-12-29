@@ -52,8 +52,8 @@ describe('le corpus 4, aveugle', () => {
     // 212 / 213 / 0 avant st3all-lin (2026-12-12)
     // 380 / 42 / 3 before the laugh stopped naming the line (2026-12-24)
     expect(plain(runMatrix(confidentLanguage, LANG_CHAT4).total)).toEqual({
-      right: 382,
-      silent: 40,
+      right: 381,
+      silent: 41,
       wrong: 3,
     });
     // 0 / 50 / 0 avant st3all-lin
@@ -75,8 +75,8 @@ describe('le corpus 4, aveugle', () => {
   it('mesure le chemin brut en totaux', () => {
     // 294 / 59 / 72 avant st3all-lin (2026-12-12)
     expect(plain(runMatrix(detectLanguage, LANG_CHAT4).total)).toEqual({
-      right: 385,
-      silent: 37,
+      right: 384,
+      silent: 38,
       wrong: 3,
     });
     // 6 / 27 / 17 avant st3all-lin

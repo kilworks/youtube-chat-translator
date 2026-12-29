@@ -96,6 +96,18 @@ export function resolveUiLocale(setting: string | undefined): UiLocale {
   return isUiLocale(setting) ? setting : 'en';
 }
 
+/**
+ * A count and a day written the way the interface's language writes them. `toLocaleString()` alone follows the
+ * browser: "48,213" in a French page is 48 and a bit. Digits and calendar stay the page's own, as in its percentages.
+ */
+export function localNumber(n: number, uiLang: string | undefined): string {
+  return n.toLocaleString(resolveUiLocale(uiLang), { numberingSystem: 'latn' });
+}
+export function localDay(day: string, uiLang: string | undefined): string {
+  const how = { day: '2-digit', month: '2-digit', timeZone: 'UTC', calendar: 'gregory', numberingSystem: 'latn' } as const;
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(resolveUiLocale(uiLang), how);
+}
+
 export type TFunc = (key: string) => string;
 
 const loaded: Partial<Record<UiLocale, UiCatalog>> = {};

@@ -235,7 +235,7 @@ npm run icons            # the PNG icons, from the SVG
 
 Stack: Manifest V3, Vite 8, TypeScript 7, Preact 11, Tailwind 4, built on Node 26.
 
-Beyond the unit tests, 44 offline gates load the built extension into a real browser, drive it and assert what it does, with
+Beyond the unit tests, 45 offline gates load the built extension into a real browser, drive it and assert what it does, with
 a YouTube page and the translation engine both answered locally (`test/e2e/youtube-dom.mjs`, cut from the recon). They need
 Playwright, which is deliberately not a dependency: point `UX_KIT` at a folder whose `node_modules` holds it, or run
 `npm i -D playwright`.
@@ -251,9 +251,10 @@ pop-out chat: it adds made-up rows the extension reads like real ones.
 
 ### Files shared with the sister extensions
 
-The 346 files listed in [sister.txt](sister.txt) are the same byte for byte in Twitch Chat Translator: engines, cache,
+The 346 files listed in [sister.txt](sister.txt) are meant to be the same byte for byte in Twitch Chat Translator: engines, cache,
 language detection, settings, popup, options. Never edit one here: fix it there, then copy it. The check compares the two
-(also on every pull request, `.github/workflows/sister.yml`):
+(also on every pull request, `.github/workflows/sister.yml`). Fixes brought from Kick Chat Translator on 2026-12-29 came without its new features, so
+some listed files differ from Twitch's until both hold the same code, and the check is red until then:
 
 ```bash
 node scripts/sister.mjs check ../twitch-chat-translator

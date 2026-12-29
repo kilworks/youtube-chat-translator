@@ -154,3 +154,21 @@ describe('trimForEngine on a long line without an emoji', () => {
     expect(performance.now() - t0).toBeLessThan(500);
   });
 });
+
+// One syllable is a word in Korean, one character in Chinese and Japanese: "yes", "why", "god". Cut as the junk
+// people type after an emoji to resend a line, it changed the answer: "진짜? 😂 네" left as "진짜?".
+describe('a short word after an emoji, in a script of syllables', () => {
+  it.each([
+    '진짜? 😂 네', '이거 좋아요 ❤️ 굿', '방송 끝났어 😭 왜', '가지마 😭 아니아니', '재밌다 👍 네네',
+    '応援してます🎉 神', '勝った！🎉 はいはい', '違うよ 😂 いやいや', '今日もやる？😊 はい', '太好了 😂 对',
+  ])('%s leaves whole', (line) => expect(trimForEngine(line)).toBe(line));
+
+  it.each([
+    ['응원합니다 👺 ㅋ', '응원합니다 👺'],
+    ['응원합니다 👺 ㅁㄴㅁㄴ', '응원합니다 👺'],
+    ['응원합니다 👺 아아아아', '응원합니다 👺'],
+    ['応援してます 👺 あ', '応援してます 👺'],
+    ['応援してます 👺 ああああ', '応援してます 👺'],
+    ['応援してます 👺 q', '応援してます 👺'],
+  ])('%s still loses its junk', (line, sent) => expect(trimForEngine(line).replace(/\s*👺$/u, '')).toBe(sent.replace(/\s*👺$/u, '')));
+});

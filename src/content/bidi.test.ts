@@ -51,3 +51,63 @@ describe('chat words around a mention', () => {
     expect(el.textContent).toBe('مرحبا @mysite.com/drop و @name. شكرا');
   });
 });
+
+describe('a right to left sentence that opens on a Latin name', () => {
+  it.each([
+    'Valorant لعبة رائعة!',
+    'GG يا شباب',
+    'Counter Strike رائعة جدا اليوم',
+    'Kappa این خیلی خوب بود.',
+    'Fortnite משחק ממש טוב!',
+    '@viewer_23 GTA ممتعة',
+    '7 PUBG بهترین بازی است',
+    'Minecraft مُمْتِعَةٌ',
+  ])('reads right to left: "%s"', (text) => {
+    const el = drawn(text);
+    expect(el.dir).toBe('rtl');
+    expect(el.textContent).toBe(text);
+  });
+
+  it.each([
+    'the word سلام means peace',
+    'hello مرحبا my friends',
+    '@مرحبا hello there',
+    'مرحبا كيف حالك',
+    'Valorant is great',
+    'see https://example.com/a/b/c',
+    '',
+  ])('leaves the direction to the words: "%s"', (text) => {
+    expect(drawn(text).dir).toBe('auto');
+  });
+});
+
+describe('the direction, when a link or a mention is in the way', () => {
+  it('keeps the address of a site typed with its at sign in one piece', () => {
+    expect(names(drawn('see @stream.tv now'))).toEqual([]);
+  });
+
+  it('counts the words and not the link', () => {
+    for (const text of ['Valorant مرحبا https://x.com/aaa/bbb/ccc', 'V مرحبا كيف x.com/aaa']) expect(drawn(text).dir, text).toBe('rtl');
+  });
+
+  it('leaves a sentence mostly left to right as it is', () => {
+    expect(drawn('Valorant plays very good عربي لعبة').dir).toBe('auto');
+  });
+
+  it('says the language of the words, and takes it back without one', () => {
+    const el = document.createElement('span');
+    setChatWords(el, 'bonjour', 'fr');
+    expect(el.lang).toBe('fr');
+    setChatWords(el, 'bonjour');
+    expect(el.hasAttribute('lang')).toBe(false);
+  });
+});
+
+// The first letter of the address gave its direction to the whole Arabic sentence.
+describe('a right to left sentence behind an address', () => {
+  it.each(['https://example.com/a شاهد هذا الآن!', '@viewer_23 x.com/abc שלום לכולם', 'x.com/abc Valorant لعبة رائعة'])('reads right to left: "%s"', (text) => {
+    const el = drawn(text);
+    expect(el.dir).toBe('rtl');
+    expect(el.textContent).toBe(text);
+  });
+});

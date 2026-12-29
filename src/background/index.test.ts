@@ -40,11 +40,12 @@ vi.mock('./updateChecker', () => ({
 vi.mock('./lid', () => ({
   classifyLine: async (text: string) => (text === 'bonjour le monde' ? { lang: 'fr', p: 0.99 } : undefined),
 }));
+const counted = { providerErrors: 0 };
 vi.mock('./usage', () => ({
   installUsage: () => undefined,
   addUsage: async () => undefined,
   dropUsage: async () => undefined,
-  recordProviderError: async () => undefined,
+  recordProviderError: async () => void counted.providerErrors++,
   recordTranslation: async () => undefined,
   flushUsage: async () => undefined,
   syncUsageAlarm: async () => undefined,
@@ -134,6 +135,13 @@ async function loadWorker(
     });
   return { syncWrites, alarms, access, sent, queries, ask };
 }
+
+/** Google, one answer per line for a group and segments for a line alone. */
+const googleAnswers = (input: unknown, init?: { body?: unknown }): Promise<Response> => {
+  const asked = new URLSearchParams(init?.body as URLSearchParams | undefined).getAll('q');
+  const alone = new URL(String(input)).searchParams.get('q') ?? '';
+  return Promise.resolve(new Response(JSON.stringify(asked.length > 0 ? asked.map((q) => [`T:${q}`, 'es']) : [[[`T:${alone}`, alone]], null, 'es'])));
+};
 
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
@@ -275,6 +283,54 @@ describe('storage is closed to content scripts', () => {
     expect(await tr('calm', 'fr')).not.toContain('channel_budget');
   });
 
+  // A chat at the edge of its budget spent it a little faster than it came back, and once it was
+  // empty lost the lines that opened a group.
+  it('groups more once the budget runs low, instead of refusing lines', async () => {
+    const w = await loadWorker({ [STORAGE_KEY_SETTINGS]: { engineModeMoved: true, perChannelBudgetPerMin: 200 } }, {});
+    await settle();
+    vi.stubGlobal('fetch', googleAnswers);
+    vi.useFakeTimers();
+    try {
+      const refused: string[] = [];
+      // Eight lines a second: with groups of 180 ms, 240 requests a minute for a budget of 200.
+      for (let i = 0; i < 8 * 60 * 8; i++) {
+        void w
+          .ask({ type: 'translate', payload: { messageId: 'm', text: `steady line ${i}`, targetLang: 'fr', channel: 'steady', noCache: true } }, YOUTUBE_TAB)
+          .then((r) => JSON.stringify(r).includes('channel_budget') && refused.push(`line ${i}`));
+        await vi.advanceTimersByTimeAsync(125);
+      }
+      expect(refused).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Google resting refuses every line before asking anything, yet each one spent the budget: ten
+  // seconds of rest on a fast chat emptied it, and the lines after it were refused too.
+  it('spends no budget on lines no service is asked for', async () => {
+    const w = await loadWorker({ [STORAGE_KEY_SETTINGS]: { engineModeMoved: true, perChannelBudgetPerMin: 10, providerOrder: ['google'] } }, {});
+    await settle();
+    vi.useFakeTimers();
+    try {
+      const tr = async (text: string) => {
+        const r = w.ask({ type: 'translate', payload: { messageId: 'm', text, targetLang: 'fr', channel: 'resting', noCache: true } }, YOUTUBE_TAB);
+        await vi.advanceTimersByTimeAsync(400);
+        return JSON.stringify(await r);
+      };
+      vi.stubGlobal('fetch', () => Promise.resolve(new Response('no', { status: 429 })));
+      expect(await tr('refused by the service')).toContain('rate_limit');
+      const errors = counted.providerErrors;
+      const resting = await Promise.all(Array.from({ length: 50 }, (_, i) => tr(`while it rests ${i}`)));
+      expect(resting.every((o) => o.includes('saturated'))).toBe(true);
+      expect(counted.providerErrors, 'no service failed: none was asked').toBe(errors);
+      await vi.advanceTimersByTimeAsync(3_000);
+      vi.stubGlobal('fetch', googleAnswers);
+      for (let i = 0; i < 5; i++) expect(await tr(`after its rest ${i}`)).toContain('"ok":true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // R-08: optional fields of a translate request reached the providers unchecked.
   it('refuses a translate request whose optional fields are not what they should be', async () => {
     const { ask } = await loadWorker(stored, key);
@@ -403,10 +459,34 @@ describe('what a YouTube tab may ask the worker', () => {
   it('can still write what the chat bar and the composer write', async () => {
     const { ask } = await loadWorker(stored, key);
     await settle();
-    const res = await ask({ type: 'settings.set', payload: { targetLang: 'de', pausedChannels: ['x'] } }, YOUTUBE_TAB);
+    const res = await ask({ type: 'settings.set', payload: { targetLang: 'de' }, pause: { slug: 'x', on: true } }, YOUTUBE_TAB);
     expect(res.type).toBe('settings');
     expect((res as { payload: Settings }).payload.deeplApiKey).toBe('');
     expect((res as { payload: Settings }).payload.myMemoryEmail).toBe('');
+  });
+
+  it('keeps every channel paused or resumed at the same instant by several tabs', async () => {
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { ...stored[STORAGE_KEY_SETTINGS], pausedChannels: ['old', 'kept'] } }, key);
+    await settle();
+    const press = (slug: string, on: boolean) => ask({ type: 'settings.set', payload: {}, pause: { slug, on } }, YOUTUBE_TAB);
+    await Promise.all([press('aaa', true), press('bbb', true), press('old', false), press('aaa', true)]);
+    const res = (await ask({ type: 'settings.get' }, OPTIONS_PAGE)) as { payload: Settings };
+    expect([...res.payload.pausedChannels].sort()).toEqual(['aaa', 'bbb', 'kept']);
+  });
+
+  it('refuses the pause past the last place, and a pause that is not one', async () => {
+    const pausedChannels = Array.from({ length: 49 }, (_, i) => `c${i}`);
+    const { ask } = await loadWorker({ [STORAGE_KEY_SETTINGS]: { ...stored[STORAGE_KEY_SETTINGS], pausedChannels } }, key);
+    await settle();
+    const send = (pause: unknown) => ask({ type: 'settings.set', payload: {}, pause } as RuntimeMessage, YOUTUBE_TAB);
+    const types = (await Promise.all([send({ slug: 'aaa', on: true }), send({ slug: 'bbb', on: true })])).map((r) => r.type);
+    expect(types).toEqual(['settings', 'error']);
+    for (const bad of [null, 'aaa', {}, { slug: 5, on: true }, { slug: '', on: true }, { slug: 'x'.repeat(200), on: true }, { slug: 'c1', on: 'no' }]) {
+      expect((await send(bad)).type).toBe('error');
+    }
+    expect((await ask({ type: 'settings.set', payload: { pausedChannels: [] } }, YOUTUBE_TAB)).type).toBe('error');
+    const res = (await ask({ type: 'settings.get' }, OPTIONS_PAGE)) as { payload: Settings };
+    expect(res.payload.pausedChannels).toEqual(['aaa', ...pausedChannels]);
   });
 
   it('leaves the options page every right, the key included', async () => {
@@ -495,5 +575,24 @@ describe('the DeepL allowance', () => {
     expect(await ask({ type: 'deepl.usage' }, OPTIONS_PAGE)).toMatchObject({ payload: { count: 1 } });
     await ask({ type: 'settings.set', payload: { deeplApiKey: 'second:fx' } }, OPTIONS_PAGE);
     expect(await ask({ type: 'deepl.usage' }, OPTIONS_PAGE)).toMatchObject({ payload: { count: 2 } });
+  });
+});
+
+// An email raises the MyMemory daily allowance: the reader who just gave one is not made to wait out the old cap.
+describe('MyMemory email', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks MyMemory again as soon as the address changes', async () => {
+    const worker = await loadWorker({ [STORAGE_KEY_SETTINGS]: { providerOrder: ['mymemory'] } }, {});
+    const words = 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY.';
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ responseData: { translatedText: words }, responseStatus: 429, responseDetails: words }), { status: 429 }));
+    const rest = async (): Promise<number | undefined> => {
+      const r = await worker.ask({ type: 'providers.status' }, OPTIONS_PAGE);
+      return r.type === 'providers' ? r.payload[0]?.cooldownLeftSec : undefined;
+    };
+    await worker.ask({ type: 'translate', payload: { messageId: '1', text: 'hola a todos', targetLang: 'fr', noCache: true } }, YOUTUBE_TAB);
+    expect(await rest()).toBeGreaterThan(200);
+    await worker.ask({ type: 'settings.set', payload: { myMemoryEmail: 'reader@example.com' } }, OPTIONS_PAGE);
+    expect(await rest()).toBe(0);
   });
 });

@@ -94,6 +94,11 @@ const STATES = {
   // An update is offered: its link takes the place of the day's numbers (the
   // engines stay), and the stats question waits (both on top: 612 to 642px).
   update: { url: 'https://www.youtube.com/watch?v=kTestLive01', asked: false, paused: false, fresh: false, update: true, needs: [], bans: ['ask'] },
+  // A saved DeepL key: its quota adds a row under the engines (up to 624px).
+  deepl: { url: 'https://www.youtube.com/watch?v=kTestLive01', asked: true, paused: false, fresh: false, deepl: true, needs: ['quota'] },
+  // The same key and an update, on a page that is kept out or paused (up to 648px).
+  blockedupdate: { url: 'https://www.youtube.com/watch?v=kTestLive01', asked: true, paused: false, fresh: false, blocked: true, deepl: true, update: true, needs: ['filters'] },
+  pausedupdate: { url: 'https://www.youtube.com/watch?v=kTestLive01', asked: true, paused: true, fresh: false, deepl: true, update: true, needs: ['resume'] },
 };
 
 // Every key the schema defines, from the schema itself, as snapshot.mjs does:
@@ -117,8 +122,8 @@ function shim([locale, st, defaults]) {
     showSourceBadge: true, showProviderBadge: false, showFloatingBar: true,
     showComposerChip: true, composeEnabled: true, composeTargetLang: 'auto',
     composeInsertMode: 'insert', popupShowsStats: true, uiLang: locale,
-    providerOrder: ['google', 'mymemory', 'lingva'], favoriteLangs: [],
-    deeplApiKey: '', deeplPlan: 'free',
+    providerOrder: st.deepl ? ['google', 'deepl', 'mymemory', 'lingva'] : ['google', 'mymemory', 'lingva'], favoriteLangs: [],
+    deeplApiKey: st.deepl ? 'kt:fx' : '', deeplPlan: 'free',
     usageStats: false, usageStatsAsked: st.asked,
     sourceLangAllowlist: st.langBlocked ? ['ko'] : [],
     pausedChannels: st.paused ? ['kTestLive01'] : [],
@@ -135,12 +140,13 @@ function shim([locale, st, defaults]) {
       case 'settings.get': return { type: 'settings', payload: settings };
       case 'settings.set':
         if (m.payload && 'usageStatsAsked' in m.payload) seen.push('ask');
-        if (m.payload && 'pausedChannels' in m.payload) seen.push('resume');
+        if (m.pause) seen.push('resume');
         return { type: 'ok' };
       case 'providers.status': return { type: 'providers', payload: [
         { id: 'google', available: true }, { id: 'mymemory', available: true }, { id: 'lingva', available: false, lastError: 'cooldown' }] };
       case 'stats.get': return { type: 'stats', payload: stats };
-      case 'deepl.usage': return { type: 'deepl', payload: { configured: false, count: 0, limit: 0 } };
+      case 'deepl.usage': return { type: 'deepl.usage', payload: st.deepl
+        ? { configured: true, count: 487654, limit: 500000 } : { configured: false, count: 0, limit: 0 } };
       case 'update.status': return st.update
         ? { type: 'update.info', payload: { current: '3.6.0', latest: '3.6.1', updateAvailable: true, releaseUrl: 'https://example.com/r' } }
         : { type: 'ok' };
@@ -188,6 +194,8 @@ async function measure([name, st, locale]) {
     await page.goto(`http://localhost:${port}/src/popup/index.html`);
     await page.waitForTimeout(1300);
     const h = await page.evaluate(() => document.body.scrollHeight);
+    // The quota has no button to press: its bar on screen is the proof the state was measured.
+    if (await page.locator('.h-1\\.5').count()) await page.evaluate(() => globalThis.__ktSeen.push('quota'));
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
       await page.mouse.move(0, 1199);

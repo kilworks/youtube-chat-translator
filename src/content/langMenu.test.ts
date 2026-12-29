@@ -70,6 +70,12 @@ describe('the language panel shows and searches the own name', () => {
     expect(row(menu, 'ja').querySelector('.kt-lang-native')!.textContent).toBe('日本語');
   });
 
+  // For Unicode ł and ı are letters of their own, with no accent to take off.
+  it.each([['pl', 'wloski', 'it'], ['pl', 'WŁOSKI', 'it'], ['pl', 'lotewski', 'lv'], ['tr', 'fransizca', 'fr'], ['tr', 'FRANSIZCA', 'fr'], ['tr', 'italiano', 'it']])(
+    'finds a %s name typed without its marks: %s',
+    (ui, typed, code) => expect(filter(open(ui), typed)).toEqual([code]),
+  );
+
   it('filters on the own name, the localised name and the code', () => {
     const menu = open('ja');
     expect(filter(menu, 'Deutsch')).toEqual(['de']);

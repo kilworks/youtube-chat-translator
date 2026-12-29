@@ -17,6 +17,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- In the writing preview, words in Chinese, Japanese, Korean or another script written without spaces, glued behind a bare www address ("www.example.comで見て"), are translated. With a path, a query, a fragment or a sign-in, nothing of it is sent.
+- A line MyMemory reads as Traditional Chinese is badged as such, and no longer as Simplified Chinese.
+- The tooltip of a line left for being too short is written in the language of the chat, and no longer in English.
+- One stored setting this version cannot read, written by a newer version on another synced device or damaged, no longer resets all the others. It stays in sync as it was until you change that setting.
+- Damaged counters no longer stop translations: what cannot be read counts from zero.
+- The bar's power button works while translation is off everywhere, and says that it turns it on everywhere. What you paused stays paused. In manual start it also turns on what you had paused before.
+- When the browser refuses to save a change made on the bar, the bar shows what is really on, and no longer "Translating".
+- The options page shows what another tab or device changed while it is open, and leaving a list you did not edit no longer writes its old content back.
+- Two tabs that pause or resume at the same moment both keep their change. A list changed on another device is no longer overwritten when you come back to its field without typing. Pausing one more than 50 is refused with a message, where the oldest pause used to be lifted.
+- A switch in the options or the popup stays on what is really saved when the browser refuses the change several times in a row.
+- A MyMemory address typed with spaces around it is accepted, without the spaces.
+- The popup no longer scrolls when a DeepL key is saved, and a "Not saved." message gets two lines.
+- At 400% zoom the options page showed an engine's name as one letter, cut every language button to a letter or two, and scrolled sideways on the Activity and Advanced tabs.
+- In Arabic, Hebrew and Persian, the lists in the options no longer show "!fish" as "fish!", and our notices and questions are written right to left.
+- Arrow Down from "Auto" in the bar's language list goes to the first language, not the third, and Arrow Up from any language of the first row reaches "Auto".
+- The list of the button under the message box closes when the bar's list opens, instead of staying open across it.
+- A screen reader hears which interface language is chosen.
+- The counter on the bar is easier to read: it was under the 4.5 to 1 contrast text holds.
+- A name typed with two "@" in a list matches again, and "click again to confirm" no longer gives up early on a second use.
+- When Google answers a whole group of lines with nothing while it still translates them one by one, the lines are asked alone and Google is no longer set aside for every language.
+- A name in capitals beside Korean, Japanese, Chinese, Arabic or Thai words stays in capitals for the engine: "US 서버" is the US server again.
+- A one-syllable word after an emoji is translated with its line in Korean, Japanese and Chinese: "진짜? 😂 네" lost its "yes".
+- A foreign word quoted in a sentence no longer names the whole line: "how do you say 사랑해 in korean please" is English.
+- A Japanese or Korean face such as "(*^^*)" no longer changes the language of the line it is in, and a face alone or a laugh with tears ("ㅋㅋㅠㅠ") is not sent to be translated.
+- Korean typed in Latin letters is translated when it is a line of its own: "annyeonghaseyo", "gamsahamnida", "daebak". Google handed it back as typed.
+- A Japanese word typed in Latin letters on a line of its own ("yabai", "omedetou", "daijoubu") is translated: "yabai" came back as "thank you" and the others as typed.
+- A Japanese word glued to figures ("yabai123") is read as a name, not as a Japanese sentence.
+- Our Japanese and Korean text says its language to the browser: Japanese keeps the Japanese shape of its characters and a screen reader its voice, and a Korean word is no longer cut in the middle at the end of a line.
+- A browser set to Traditional Chinese with its script and region ("zh-Hant-TW") gets Traditional, not Simplified, and a language written another way in a settings file ("es-419", "pt-BR", "zh-CN") is kept instead of going back to automatic.
+- An Arabic, Persian or Hebrew translation that starts with a Latin name ("Valorant ...", "GG ...") was drawn left to right, its punctuation on the wrong side. It now reads right to left when its words do.
+- An everyday Russian word on its own, such as "да", "топ" or "ясно", was taken for Bulgarian or Ukrainian: a reader who only allows Russian lost the line.
+- The Chinese chat initials "yyds" and "yysy" were read as Finnish because of their double y: a Finnish reader did not get the line translated.
+- A Japanese, Korean or Chinese line that holds a name in Latin letters ending like a Portuguese word is read by its own script. It was sent as Portuguese and came back untranslated.
+- The options page writes its dates and counts the way the interface language does: 11 December was "12/11" in every language.
+- A single word is no longer given a wrong language: words shared by neighbouring languages ("vamos", "mano") could be named after a third one, then hidden or sent under the wrong name.
+- Switching translation off no longer leaves "Translation failed" on a line that arrived at that very moment.
+- The "Verbose console logs" box now decides whether debug messages are written to the console: they were written with it off as well.
+- When the first read of the settings failed, the background worker ran on the factory settings until the next change. It now reads them again.
+- More laughter is recognised and no longer sent to be translated: "sjsj", "dksjdksjd", "héhéhé", "xptdr", "muahaha", "jojojo". In Polish, "ale jaja" goes out whole instead of as "ale" ("but").
+- Letters such as the Polish "ł" and the Turkish "ı" may be left unmarked like any accent: "wloski" and "fransizca" find their language in the lists, and "lodz" blocks "łodz".
+- More laughter is left alone in Cyrillic ("пхахах", "хе-хе", "лол"), in Arabic and Persian ("ههههاي", "هخخخ") and in Chinese ("哈哈哈啊", "噗哈哈").
+- A line whose translation took a second or so could be asked twice on a chat that was scrolling to its newest message.
+- Turning "Pause when the tab is hidden" off while a tab was in the background did nothing for that tab until it was shown again.
+- A list typed just before the options page closes is saved.
+- A DeepL key typed fast keeps every character.
+- A settings file whose accent colour is not offered here is imported, with the default colour.
+- The options show only once the saved settings are read: a list typed before that replaced the real one. The MyMemory email and the Lingva address being typed when the page closes are saved.
+- An address with a subdomain ("portfolio.github.io") stays whole. Only its end was taken for a link, and the translation could show another address.
+- One dropped connection to Google no longer leaves a line without its translation: the request is made once more before Google is set aside.
+- MyMemory past its daily allowance is left alone for five minutes at a time. It was read as a passing throttle and asked again every few seconds. A new contact email is tried at once.
+- A line too long for MyMemory (500 bytes) no longer sets it aside for the lines that follow.
+- A line is translated even when the question about its language never gets an answer: it waited for it without end.
+- The popup no longer scrolls when an update is offered on a paused or blocked page, and long names wrap in the options at 200% zoom.
+- In Tamil, the button of the popup's first card no longer sticks out of it.
+- Traditional Chinese could be badged with your own language, and a line then left as already readable. A line written in Chinese characters is no longer taken for a language that does not use them.
+- MyMemory past its allowance for the day is no longer asked once for every line of a group: the first refusal answers for the others.
+- When every translation service was down, the lines refused meanwhile stayed without translation. Once a service answers, each one still on screen is asked again, one after the other.
+- An Arabic, Persian or Hebrew translation that starts with a link was drawn left to right. It now reads right to left.
+- After an update of the extension with the chat open, the bar could stay on screen with buttons that did nothing until the page was reloaded.
+- A settings file is no longer refused whole for one value this version cannot read: that setting stays as it was. An old one no longer brings back the old default engine.
+- On a full disk, the first start of the day stopped halfway, and old translations were no longer cleaned up.
 - A chat flooded with emoji costs less again: a message with no sign of an address is no longer searched for one.
 - An address with an apostrophe or a quote in it ("https://example.com/a'b?token=abc") stays whole, and so does one without https when more of it follows wide punctuation ("x.com/a，b?token=abc"). Their end was sent to the translation service. A sentence around a site is still translated. The address of a channel ("youtube.com/@name") follows the same rule.
 - In the writing preview, a name or an address right behind a laugh typed "www..." stays as typed ("www...@별빛"). It was sent to the translation service.
@@ -75,6 +136,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Two settings changed at the same moment are both kept. A display slider is saved when you let it go, and your glossary writes "$" signs exactly as you typed them.
 - The numbers in the options follow what you do: engine states, the DeepL characters of the current key, cleared cache and statistics, and a new day at midnight. The languages of the Activity tab have their names in your language.
 - Options say what three settings really do: what the compose preview is, which messages in your language are still skipped, and when DeepL is used. They no longer speak of a DeepL quota by the month: the free plan gives its characters once.
+- A Chinese visitor on a Japanese channel is translated as Chinese: "加油" came back in English as "Added oil" and "恭喜" as "Kyouki", and a Japanese reader got no translation of them at all. Now "come on" and "Congratulations".
+- A number with its unit, such as "x2", "1.5x", "200k" or "1080p", stays as typed. It got a translation that said the same ("1,5x") and the badge of a language nobody wrote.
+- Once a day, the clean-up of old translations held the chat's new lines for 1 to 3 seconds, longer on a large store. They no longer wait for it.
+- Enter pressed while the translation was still being written into the box sent the line untranslated. The key is now held until the write answers, three seconds at most.
+- With the default budget, a long fast chat spent its requests a little faster than it came back, then lost lines. Under a quarter of the budget, lines are grouped a little more instead.
+- While every translation service rested, each line it refused still used up the budget, and the lines after the rest were refused too.
+- The interface in 42 languages was read line by line and about a thousand texts were corrected. Four of them said the opposite of the English in Hungarian, Vietnamese, Tamil and Bulgarian, among them "chat text is never encrypted". The last texts added spoke to the reader formally in catalogues written informally, and options such as "On-device" were used as if they were the subject of a sentence.
 
 ### Added
 

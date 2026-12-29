@@ -12,7 +12,7 @@ import {
 } from './langMenu';
 import { CHAT_PANEL_SELECTOR, findChatPanel } from './selectors';
 import { firstKept } from './kept';
-import { msg } from './msg';
+import { chatDir, chatLang, msg } from './msg';
 import { EXT_NAME } from '~/shared/constants';
 import { channelBlockedBy } from './filters';
 import { currentChannel } from './platform';
@@ -57,7 +57,13 @@ export function showToast(message: string): void {
   const el = document.createElement('div');
   el.className = 'kt-toast';
   el.setAttribute('role', 'status');
-  el.textContent = message;
+  // The direction goes on the sentence, so "Ctrl+V" stays where it was written. On the notice it
+  // would flip its inset too, and send it across the page from the chat.
+  const text = document.createElement('div');
+  text.dir = chatDir();
+  text.lang = chatLang();
+  text.textContent = message;
+  el.appendChild(text);
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 3200);
 }
@@ -371,7 +377,8 @@ export function inject(
   const inline = style === 'inline';
   const el = document.createElement(inline || replace ? 'span' : 'div');
   el.className = replace ? TRANS_REPLACE_CLASS : inline ? TRANS_INLINE_CLASS : TRANS_CLASS;
-  el.appendChild(withBadges(result.translatedText, flag, provider, result.detectedLang));
+  const target = settings.targetLang === 'auto' ? resolveBrowserLang() : settings.targetLang;
+  el.appendChild(withBadges(result.translatedText, target, flag, provider, result.detectedLang));
   if (onRetry) el.appendChild(makeRetry(onRetry));
   if (original) {
     el.appendChild(
@@ -400,7 +407,7 @@ function badgeLangue(code: string): HTMLElement {
   return el;
 }
 
-function withBadges(text: string, flag: string, provider: string, detectedLang?: string): DocumentFragment {
+function withBadges(text: string, lang: string, flag: string, provider: string, detectedLang?: string): DocumentFragment {
   const frag = document.createDocumentFragment();
   if (flag) {
     const f = badgeLangue(flag);
@@ -412,7 +419,7 @@ function withBadges(text: string, flag: string, provider: string, detectedLang?:
     frag.appendChild(f);
   }
   const t = document.createElement('span');
-  setWordsWithHandles(t, text);
+  setWordsWithHandles(t, text, lang);
   frag.appendChild(t);
   if (provider) {
     const p = document.createElement('span');
@@ -544,6 +551,8 @@ function showUsageAsk(bar: HTMLElement): void {
   const ask = document.createElement('section');
   ask.id = USAGE_ASK_ID;
   ask.className = 'kt-ask';
+  ask.dir = chatDir();
+  ask.lang = chatLang();
   const title = document.createElement('strong');
   title.textContent = msg('usageAskTitle', 'Help improve $NAME$?', [EXT_NAME]);
   ask.setAttribute('aria-label', title.textContent);
@@ -588,6 +597,8 @@ function showHelpAsk(bar: HTMLElement): void {
   const ask = document.createElement('section');
   ask.id = HELP_ASK_ID;
   ask.className = 'kt-ask';
+  ask.dir = chatDir();
+  ask.lang = chatLang();
   const title = document.createElement('strong');
   title.textContent = msg('helpAskTitle', 'Seen a wrong translation?');
   ask.setAttribute('aria-label', title.textContent);
@@ -619,7 +630,7 @@ export type LocalChipState =
   | { kind: 'downloading'; pct: number }
   | { kind: 'ready' };
 
-export function mountFloatingBar(container: Element, settings: Settings, h: FloatingBarHandlers, waiting = false): void {
+export function mountFloatingBar(container: Element, settings: Settings, h: FloatingBarHandlers, waiting = false, offAll = false): void {
   const host = container.closest(CHAT_PANEL_SELECTOR) ?? container;
   if (host.querySelector(`#${FLOAT_ID}`)) return;
   // The panel and the outside-click listener of the bar this one replaces live
@@ -632,6 +643,7 @@ export function mountFloatingBar(container: Element, settings: Settings, h: Floa
   bar.id = FLOAT_ID;
   liveBar = bar;
   bar.className = 'kt-float';
+  bar.lang = chatLang();
 
   const dot = document.createElement('span');
   dot.className = 'kt-float-dot';
@@ -761,6 +773,7 @@ export function mountFloatingBar(container: Element, settings: Settings, h: Floa
   // and the chip's menu already use: hang it off the body, where `fixed` means
   // what the placement code assumes. It also survives Kick adding a transform
   // anywhere above the bar, which no amount of care inside the bar would.
+  langMenu.lang = chatLang();
   document.body.appendChild(langMenu);
 
   const count = document.createElement('span');
@@ -811,6 +824,7 @@ export function mountFloatingBar(container: Element, settings: Settings, h: Floa
   bar.appendChild(opts);
 
   bar.dataset.waiting = String(waiting);
+  bar.dataset.offAll = String(offAll);
   setBarEnabled(bar, label, settings.enabled, settings.targetLang, blockedHere(settings));
   usageAnswer = settings.usageStatsAsked ? undefined : h.onUsageAnswer;
   // Never on the page that asked about the stats: one question at a time.
@@ -906,11 +920,14 @@ function setBarEnabled(
   // control. The resolved code still reaches the tooltip, where it costs
   // nothing and answers "what does auto mean here".
   const shown = lang === 'auto' ? resolveBrowserLang() : lang;
+  const offAll = bar.dataset.offAll === 'true';
   label.textContent = enabled
     ? msg('barOn', 'Translating')
-    : bar.dataset.waiting === 'true'
-      ? msg('chipPaused', 'Translation paused') // manual start: the channel waits for the reader's click
-      : msg('barOff', 'Translation off');
+    : offAll
+      ? msg('barOffAll', 'Off everywhere')
+      : bar.dataset.waiting === 'true'
+        ? msg('chipPaused', 'Translation paused') // manual start: the channel waits for the reader's click
+        : msg('barOff', 'Translation off');
   // A channel list that keeps this channel out is said where the reader looks,
   // with the place to change it, instead of "Translating" over a plain chat.
   if (enabled && blocked) {
@@ -923,7 +940,11 @@ function setBarEnabled(
     ? lang === 'auto'
       ? msg('barOnTipAuto', 'Reading chat in $LANG$ (auto)', [shown.toUpperCase()])
       : msg('barOnTip', 'Reading chat in $LANG$', [shown.toUpperCase()])
-    : msg('chipPaused', 'Translation paused');
+    : offAll
+      ? msg('barOffAll', 'Off everywhere')
+      : msg('chipPaused', 'Translation paused');
+  // The title no longer names a provider: updateActiveProvider has to write it again.
+  delete bar.dataset.provider;
   // Scoped to the bar we were handed, never to the document: there are two chat
   // panels on the page and only one of them is the one on screen.
   const picker = bar.querySelector<HTMLSelectElement>('.kt-float-lang');
@@ -933,15 +954,21 @@ function setBarEnabled(
     power.textContent = enabled ? '⏸︎' : '▶︎';
     power.title = enabled
       ? msg('barPause', 'Pause on this channel')
-      : msg('barResume', 'Resume on this channel');
+      : offAll
+        ? msg('barResumeAll', 'Turn on for all channels (paused ones stay paused)')
+        : msg('barResume', 'Resume on this channel');
     power.setAttribute('aria-label', power.title);
   }
 }
 
-export function updateFloatingBar(settings: Settings, waiting = false): void {
+/** `offAll`: the general switch is off, so the button turns every channel on, not this one alone. */
+export function updateFloatingBar(settings: Settings, waiting = false, offAll = false): void {
   const bar = findBar();
   const label = bar?.querySelector<HTMLElement>('.kt-float-label');
-  if (bar) bar.dataset.waiting = String(waiting);
+  if (bar) {
+    bar.dataset.waiting = String(waiting);
+    bar.dataset.offAll = String(offAll);
+  }
   if (bar && label) setBarEnabled(bar, label, settings.enabled, settings.targetLang, blockedHere(settings));
   // The language button carries the code and its flag, so a change made
   // anywhere else (the options page, the chip) has to reach it too.

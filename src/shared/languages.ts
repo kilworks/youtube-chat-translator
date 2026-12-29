@@ -101,12 +101,14 @@ const REGION_VARIANTS: Record<string, string> = {
 };
 
 export function normalizeLang(raw: string): string {
-  const lower = raw.toLowerCase().trim().replace('_', '-');
-  if (BY_CODE.has(lower)) return lower; // exact match incl. 'pt-br' / 'zh-tw'
-  const variant = REGION_VARIANTS[lower];
-  if (variant) return variant;
-  const base = lower.split('-')[0] ?? lower; // strip region → base language
-  return BY_CODE.has(base) ? base : lower;
+  const lower = raw.toLowerCase().trim().replaceAll('_', '-');
+  // The whole tag, then without its last part: 'zh-hant-tw' is 'zh-hant' (Traditional), not 'zh'.
+  for (let tag = lower; tag; tag = tag.slice(0, Math.max(0, tag.lastIndexOf('-')))) {
+    if (BY_CODE.has(tag)) return tag;
+    const variant = REGION_VARIANTS[tag];
+    if (variant) return variant;
+  }
+  return lower;
 }
 
 /** Is this language code one we support translating to? */
@@ -258,6 +260,21 @@ export const NON_LATIN_TARGETS = new Set([
   'ja', 'zh', 'zh-tw', 'yue', 'ko', 'ar', 'ru', 'th', 'hi',
   'he', 'fa', 'el', 'uk', 'bg', 'bn', 'ta',
 ]);
+
+/**
+ * Everyday Russian chat words that the classifier names Bulgarian or Ukrainian at full confidence, and
+ * that a neighbour may write too: on their own they are no evidence of either.
+ */
+const SHARED_CYRILLIC = new Set('да не но ок топ го чо че ясно прив точно мид клатч слив катку'.split(' '));
+
+/** A line made of those words and nothing else: "да", "топ 😂", "ок ясно". */
+export function isSharedCyrillic(text: string): boolean {
+  const words = text.toLowerCase().replace(/[@＠]\S+|https?:\/\/\S+/g, ' ').match(/\p{L}+/gu);
+  return words !== null && words.every((w) => SHARED_CYRILLIC.has(w));
+}
+
+/** The languages of the product written in Cyrillic. */
+export const CYRILLIC_LANGS = new Set(['ru', 'uk', 'bg']);
 
 /**
  * Reading languages worth a second try on a short line the engine took for English, and so spelled

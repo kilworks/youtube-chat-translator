@@ -1,9 +1,11 @@
+import { withinDeadline } from './asking';
 import { hasJaOnlyForm } from './hanJaForms';
 import { isSupportedLang, normalizeLang } from '~/shared/languages';
-import { isAmount, isLaughter, laughterLanguage } from '~/shared/laughter';
+import { isAmount, isLaughter, laughterLanguage, withoutFaces } from '~/shared/laughter';
 import { isArabizi } from '~/shared/arabizi';
 import { romanisedLanguage } from '~/shared/romanised';
 import { send } from '~/shared/messages';
+import { isSharedCyrillic } from '~/shared/languages';
 import type { LidPrediction } from '~/shared/lid/model';
 
 const COMMON_SHORT_TOKENS = new Set([
@@ -109,7 +111,7 @@ const SHORT_WORD_LANG = new Map<string, string>([
   ['cazzo', 'it'], ['magari', 'it'], ['comunque', 'it'], ['anche', 'it'], ['adesso', 'it'],
   ['oggi', 'it'],
 
-  ['selam', 'tr'], ['merhaba', 'tr'], ['tamam', 'tr'], ['güzel', 'tr'], ['guzel', 'tr'],
+  ['selam', 'tr'], ['merhaba', 'tr'], ['tamam', 'tr'], ['tesekkurler', 'tr'], ['nasilsin', 'tr'], ['güzel', 'tr'], ['guzel', 'tr'],
   ['kanka', 'tr'], ['tesekkur', 'tr'], ['evet', 'tr'],   ['hayir', 'tr'], 
   // Mots de structure. Meme regle que ci-dessus : chacun est separe de son
   // jumeau dans l'autre langue par l'orthographe, pas par le contexte.
@@ -1824,8 +1826,11 @@ function malaisOuIndonesien(text: string): string | undefined {
  */
 const ANGLAIS_DE_CHAT = /(^|[^\p{L}])(wait|bait|lich|fight|night|goodnight)(?=[^\p{L}]|$)/giu;
 
+/** `yyds`, `yysy`: initials of a Chinese phrase, whose double y is not the Finnish one. */
+const INITIALES_PINYIN = /(?<!\p{Script=Latin})(yyds|yysy)(?!\p{Script=Latin})/giu;
+
 function detectByExclusiveLetter(raw: string): string | undefined {
-  const text = raw.replace(/(\p{L})\1{2,}/gu, '$1').replace(ANGLAIS_DE_CHAT, '$1 ');
+  const text = raw.replace(/(\p{L})\1{2,}/gu, '$1').replace(ANGLAIS_DE_CHAT, '$1 ').replace(INITIALES_PINYIN, ' ');
   let vote: string | undefined;
   for (const [lettres, lang] of LETTRES_EXCLUSIVES) {
     if (!lettres.test(text)) continue;
@@ -2449,8 +2454,44 @@ function isKanaMark(c: number): boolean {
   return c === 0x30fb || c === 0x30fc || c === 0x30a0 || (c >= 0x3099 && c <= 0x309c) || c === 0xff70;
 }
 
+/** Letters of another script than Latin, in one piece: 사랑해, アニメ. */
+const FOREIGN_RUN = /(?:(?!\p{Script=Latin})[\p{L}\p{M}])+/gu;
+/**
+ * What a sentence that quotes a word says around it: asks for it, reports it, or likes it. Latin words alone
+ * prove nothing: "grand theft auto лучше minecraft" and "gg well played 진짜 wp" are Russian and Korean, and
+ * named English they were no longer translated for a reader of English.
+ */
+const QUOTES_A_WORD = new RegExp(
+  String.raw`(?<!\p{L})(?:${[
+    "how (?:do|to|can|would)|what (?:does|is|do|did|means?)|why (?:is|are|do|does|did)|says?|said|saying|means?|meaning|the word|words? for|spell|pronounce|typing|translate|called|i (?:love|like|hate)",
+    "comment (?:on|dit|dire|[çc]a)|veut dire|signifie|dit(?:-on)?|disent|le mot|j['’]\\s?(?:aime|adore)",
+    'c[oó]mo se|qu[eé] significa|quiere decir|dicen?|dijo|la palabra|me (?:gusta|encanta)',
+    'como (?:fala|diz)|quer dizer|diz(?:em)?|falou|a palavra|eu (?:amo|gosto|adoro)',
+    'come si|(?:cosa|che) significa|vuol dire|la parola|mi piace',
+    'wie (?:sagt|schreibt|hei[sß]+t)|was (?:hei[sß]+t|bedeutet)|bedeutet|sagt|das wort|ich (?:liebe|mag)',
+  ].join('|')})(?!\p{L})`,
+  'iu',
+);
+
+/**
+ * The words around a foreign word that a sentence in Latin letters quotes: "how do you say 사랑해 in korean".
+ * The script of that word names the word, not the sentence. Only one quoted piece, set apart, with Latin words
+ * on both sides that say they quote it. In doubt the line keeps its script, and so its translation.
+ */
+function aroundQuotedWord(text: string): string | undefined {
+  const [run, second] = text.match(FOREIGN_RUN) ?? [];
+  if (!run || second) return undefined;
+  const [before = '', after = ''] = text.split(run);
+  if (/[\p{L}\p{N}]$/u.test(before) || /^[\p{L}\p{N}]/u.test(after) || !/\p{L}/u.test(before) || !/\p{L}/u.test(after)) return undefined;
+  const words = `${before} ${after}`.match(/\p{Script=Latin}+/gu) ?? [];
+  if (words.filter((w) => w.length > 1 && w === w.toLowerCase()).length < 3 || words.join('').length < 2 * run.length) return undefined;
+  if (!QUOTES_A_WORD.test(before) && !QUOTES_A_WORD.test(after)) return undefined;
+  return `${before} ${after}`.replace(/\s+/g, ' ').trim();
+}
+
 function detectByScript(input: string): string | undefined {
   const text = input.replace(MENTION_OR_URL, ' ');
+  if (aroundQuotedWord(text)) return undefined;
   let kanaMarks = 0;
   // Count non-ASCII, non-space chars by script range.
   let han = 0; // CJK ideographs — ambiguous between Chinese and Japanese
@@ -2595,6 +2636,18 @@ function estHinglish(text: string): boolean {
 /** Asked three times for one line (`ensureLid`, the raw answer, the sure one): the tables are walked once. */
 const detectByLookup = (trimmed: string): string | undefined => memo(TABLES_MEMO, trimmed, walkTables);
 
+/**
+ * At least three kana, Hangul syllables or Han characters (a laugh or a face has fewer), and one Latin word at most.
+ * A signature in brackets ("[by joaozinho_]", "(en > ja)") is not counted; a sentence there is.
+ */
+function latinNameInAsianLine(text: string): boolean {
+  const words = (piece: string): number => piece.match(/\p{Script=Latin}[\p{Script=Latin}\p{M}\p{N}_'’-]*/gu)?.length ?? 0;
+  if (words(text) === 0) return false;
+  const bare = text.replace(/[([（【［][^)\]）】］]*[)\]）】］]/gu, (piece) => (words(piece) <= 2 ? ' ' : piece));
+  const asian = bare.match(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}가-힣]/gu)?.length ?? 0;
+  return asian >= 3 && words(bare) <= 1;
+}
+
 function walkTables(trimmed: string): string | undefined {
   // ASCII short message: probably English chat-speak
   const lower = trimmed.toLowerCase();
@@ -2610,6 +2663,10 @@ function walkTables(trimmed: string): string | undefined {
   // par `-tou` et `zashto` `sl`. Le veto ne nomme rien : la ligne part sans
   // langue source, et `detectLanguage` donne toujours la sienne aux filtres.
   if (romanisedLanguage(trimmed) || estHinglish(trimmed)) return detectByScript(sansRire(trimmed));
+
+  // Un seul mot latin dans une ligne asiatique est le plus souvent un nom : "joaozinho" y nommait du portugais,
+  // et Google rendait la ligne telle quelle.
+  if (latinNameInAsianLine(trimmed)) return detectByScript(sansRire(trimmed));
 
   // Une lettre propre a une seule langue, a toute longueur, et AVANT le lexique.
   //
@@ -2683,6 +2740,8 @@ type SyncLidFn = (text: string) => LidPrediction | undefined;
 let syncLidPredictor: SyncLidFn | undefined;
 
 const LID_MEMO = new Map<string, LidPrediction | undefined>();
+/** The line is not sent before this answer: past it, it goes without. A cold worker reads its 3 MB model first. */
+const LID_ANSWER_DEADLINE_MS = 5_000;
 const INFLIGHT_LID = new Map<string, Promise<LidPrediction | undefined>>();
 
 /** Install an in-process predictor (used by Vitest setup and offline benches). */
@@ -2703,6 +2762,9 @@ export function setSyncLidPredictor(fn: SyncLidFn | undefined): void {
  *   simplified lines and single characters.
  */
 const NON_LETTER = /[^\p{L}]/gu;
+/** "да", "топ", "чо" came out Bulgarian at full confidence, and a Russian-only list deleted them. */
+const believed = (key: string, pred: LidPrediction | undefined): LidPrediction | undefined =>
+  pred && pred.lang !== 'ru' && isSharedCyrillic(key) ? undefined : pred;
 const KANA_LENGTH_MARKS = /[\u30fc\uff70]/g;
 const HAN_ONLY_LETTERS = /^\p{Script=Han}+$/u;
 
@@ -2758,19 +2820,40 @@ const detectByLaughter = (trimmed: string): string | undefined =>
 
 /**
  * What the classifier reads, and the key of its verdict: the words without that laughter ("le modo dort
- * jajajaja" was Spanish). Lowercased, as the model does itself, so a shouted line shares the verdict.
+ * jajajaja" was Spanish), and without a foreign word it quotes. Lowercased, as the model does itself, so a shouted line shares the verdict.
  */
-const lidText = (trimmed: string): string => (wordsOf(trimmed).join(' ') || trimmed).toLowerCase();
+const lidText = (trimmed: string): string => {
+  const words = wordsOf(trimmed).join(' ') || trimmed;
+  return (aroundQuotedWord(words) ?? words).toLowerCase();
+};
+
+/**
+ * One word in plain Latin letters, typed once or again, which neighbours share: the classifier is no evidence there. Of the
+ * lines labelled by hand it named 86 right and 91 wrong, "main" Hindi and "mano" Lithuanian among them,
+ * at every confidence, against 10 and 2 with an accent, 37 and 5 in another script, 274 and 26 on two
+ * words. Unnamed, the service detects it, and the channel's language is asked when its answer is doubtful.
+ */
+function lonePlainWord(trimmed: string): string | undefined {
+  const words = new Set(lidText(trimmed).normalize('NFC').replace(MENTION_OR_URL, ' ').match(/[\p{L}\p{N}]*\p{L}[\p{L}\p{N}]*/gu));
+  const [word] = words;
+  return words.size === 1 && /^[a-z0-9]+$/.test(word!) ? word : undefined;
+}
+
+/** What the classifier is asked: a lone word bare, as marks and repeats blur it ("Vamos!!" gets no answer, "vamos" does). */
+const lidKey = (trimmed: string): string => lonePlainWord(trimmed) ?? lidText(trimmed);
 
 function getCachedOrSyncLid(trimmed: string): LidPrediction | undefined {
-  const key = lidText(trimmed);
+  const key = lidKey(trimmed);
   if (LID_MEMO.has(key)) return LID_MEMO.get(key);
   if (!syncLidPredictor) return undefined;
-  const pred = syncLidPredictor(key);
+  const pred = believed(key, syncLidPredictor(key));
   if (LID_MEMO.size >= MEMO_MAX) LID_MEMO.delete(LID_MEMO.keys().next().value!);
   LID_MEMO.set(key, pred);
   return pred;
 }
+
+/** What names a language: the line without its faces, or the line itself when it is only that. */
+const wordsToName = (text: string): string => withoutFaces(text).trim() || text.trim();
 
 /**
  * Ensure the service-worker LID prediction is cached for `text` when fast lookup
@@ -2778,12 +2861,12 @@ function getCachedOrSyncLid(trimmed: string): LidPrediction | undefined {
  * pre-model rules, or guarded scripts (Mongolian Cyrillic, Han-only, < 2 letters).
  */
 export async function ensureLid(text: string): Promise<LidPrediction | undefined> {
-  const trimmed = text.trim();
+  const trimmed = wordsToName(text);
   if (!trimmed) return undefined;
   if (detectByLookup(trimmed) || estHinglish(trimmed) || detectPreModel(trimmed) || shouldSkipLid(trimmed)) {
     return undefined;
   }
-  const key = lidText(trimmed);
+  const key = lidKey(trimmed);
   if (LID_MEMO.has(key)) return LID_MEMO.get(key);
   if (syncLidPredictor) return getCachedOrSyncLid(trimmed);
   if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return undefined;
@@ -2793,18 +2876,20 @@ export async function ensureLid(text: string): Promise<LidPrediction | undefined
     .then((res) => (res.type === 'lid.result' ? res.payload : undefined))
     .catch(() => undefined)
     .then((pred) => {
-      INFLIGHT_LID.delete(key);
       if (LID_MEMO.size >= MEMO_MAX) LID_MEMO.delete(LID_MEMO.keys().next().value!);
-      LID_MEMO.set(key, pred);
+      LID_MEMO.set(key, believed(key, pred));
       // Drop any pre-warm memo so confidentLanguage/detectLanguage pick up the verdict.
       LOOKUP_MEMO.delete(trimmed);
       DETECT_MEMO.delete(trimmed);
       LOOKUP_MEMO.delete(trimmed.toLowerCase());
       DETECT_MEMO.delete(trimmed.toLowerCase());
+      BROWSER_MEMO.delete(trimmed);
       return pred;
     });
-  INFLIGHT_LID.set(key, p);
-  return p;
+  // An answer past the deadline still fills the memos above, for the next time the line is said.
+  const bounded = withinDeadline(p, LID_ANSWER_DEADLINE_MS).finally(() => INFLIGHT_LID.delete(key));
+  INFLIGHT_LID.set(key, bounded);
+  return bounded;
 }
 
 function detectConfident(trimmed: string): string | undefined {
@@ -2812,15 +2897,23 @@ function detectConfident(trimmed: string): string | undefined {
   if (lookedUp) return lookedUp;
   if (estHinglish(trimmed) || detectPreModel(trimmed) || shouldSkipLid(trimmed)) return undefined;
   const lid = getCachedOrSyncLid(trimmed);
-  if (lid && lid.p >= LID_SL_THRESHOLD) {
+  if (lid && lid.p >= LID_SL_THRESHOLD && !lonePlainWord(trimmed)) {
     const norm = normalizeLang(lid.lang);
     return isSupportedLang(norm) ? norm : undefined;
   }
   return undefined;
 }
 
-export function confidentLanguage(text: string): string | undefined {
+/** What the classifier alone says of a lone plain word: too weak to name the line, enough to agree with its channel. */
+export function guessedLoneWord(text: string): string | undefined {
   const trimmed = text.trim();
+  if (!trimmed || detectConfident(trimmed) || !lonePlainWord(trimmed) || detectPreModel(trimmed) || shouldSkipLid(trimmed)) return undefined;
+  const lid = getCachedOrSyncLid(trimmed);
+  return lid && lid.p >= LID_SL_THRESHOLD ? normalizeLang(lid.lang) : undefined;
+}
+
+export function confidentLanguage(text: string): string | undefined {
+  const trimmed = wordsToName(text);
   return trimmed.length === 0 ? undefined : memo(LOOKUP_MEMO, trimmed, detectConfident);
 }
 
@@ -2875,7 +2968,7 @@ function detectByPenchant(text: string): string | undefined {
 }
 
 export function detectLanguage(text: string): string | undefined {
-  const trimmed = text.trim();
+  const trimmed = wordsToName(text);
   return trimmed.length === 0 ? undefined : memo(DETECT_MEMO, trimmed, detectUncached);
 }
 
@@ -2894,7 +2987,7 @@ export function detectLanguage(text: string): string | undefined {
  * would take go from 6 of 620 to 1 and to 11.
  */
 export async function detectLanguageWithBrowser(text: string): Promise<string | undefined> {
-  const trimmed = text.trim();
+  const trimmed = wordsToName(text);
   if (!trimmed) return undefined;
   await ensureLid(trimmed);
   const guess = detectLanguage(trimmed);
@@ -2935,7 +3028,8 @@ function detectUncached(trimmed: string): string | undefined {
   const lid = getCachedOrSyncLid(trimmed);
   if (lid && lid.p >= LID_DET_THRESHOLD) {
     const norm = normalizeLang(lid.lang);
-    return isSupportedLang(norm) ? norm : undefined;
+    // English is kept as a guess: the model on the device is only offered English ones.
+    return isSupportedLang(norm) && (norm === 'en' || !lonePlainWord(trimmed)) ? norm : undefined;
   }
   return detectByLaughter(trimmed);
 }
