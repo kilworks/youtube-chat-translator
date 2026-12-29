@@ -125,6 +125,11 @@ const WHOLE_LINE = new Set([
   ...['urusai', 'yamete', 'daijoubu', 'yokatta', 'omedetou', 'gomennasai', 'sumimasen', 'konbanwa', 'ikuzo'],
 ]);
 
+/** Figures Japanese chat reads as words: applause (888), thank you (39, san kyu) and yoroshiku (4649). And the 3 of a heart or a cat's mouth. */
+const SPOKEN_FIGURES = /(?<!\p{N})(?:8{3,}|(?:39)+|4649|[<:]3)(?!\p{N})/gu;
+/** Letters against any other figure, an underscore, @ or #: a name. */
+const NAME_LIKE = /[\p{N}_@#]\p{L}|\p{L}[\p{N}_]/u;
+
 /** Words that settle nothing, but may stand beside a single sure one: "one more desu" is not Japanese. */
 const COMMON_WORDS = new Set(
   (
@@ -153,7 +158,7 @@ export function readsAsRomaji(text: string): boolean {
   const known = (w: string): boolean => sure.has(w) || SHARED_WORDS.has(w) || PARTICLES.has(w) || COMMON_WORDS.has(w);
   const enough =
     words.length === 1
-      ? GREETINGS.includes(words[0]!) || (typed.length === 1 && WHOLE_LINE.has(words[0]!))
+      ? !NAME_LIKE.test(text.normalize('NFKC').replace(SPOKEN_FIGURES, ' ')) && (GREETINGS.includes(words[0]!) || (typed.length === 1 && WHOLE_LINE.has(words[0]!)))
       : words[0] !== 'no' &&
         ((sure.size === 1 && words.every(known)) ||
           ((sure.size >= 2 || new Set(words.filter((w) => SHARED_WORDS.has(w))).size >= 2) && words.filter(known).length * 3 >= words.length * 2));

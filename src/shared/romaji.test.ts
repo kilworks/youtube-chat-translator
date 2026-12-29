@@ -65,4 +65,16 @@ describe('readsAsRomaji', () => {
   ])('leaves %s', (text) => {
     expect(readsAsRomaji(text)).toBe(false);
   });
+
+  // Written that way it is a name: "yabai123" went out as やばい123.
+  it.each(['yabai123', 'yabai_123', '123yabai', '@yabai', '#yabai', 'yabai_', 'arigatou123', 'Kowai2', 'yabai88', 'yabai391', 'yabai2039', '@arigatou39', 'arigatou_39', 'yabai１２３'])(
+    'reads %s as a name, not as a word',
+    (name) => expect(readsAsRomaji(name)).toBe(false),
+  );
+
+  it.each(['yabai!!!', 'yabai?', 'yabai~', 'yabai:', 'yabai 1', 'YABAI', 'yabai😂', 'yabai-yabai', 'yabai888', 'yabai8888!', 'arigatou 888',
+    'arigatou39', 'ohayou4649', '8888arigatou', '888omedetou', 'yabai８８８', 'arigatou3939', '39arigatou', 'arigatou３９！', 'yoroshiku4649!!', 'otsukare888www', 'arigatou39www', '(arigatou39)', 'yabai<3', '<3arigatou', ':3 arigatou'])(
+    'still reads %s as a word',
+    (line) => expect(readsAsRomaji(line)).toBe(true),
+  );
 });
