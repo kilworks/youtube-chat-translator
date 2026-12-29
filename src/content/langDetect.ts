@@ -1825,8 +1825,11 @@ function malaisOuIndonesien(text: string): string | undefined {
  */
 const ANGLAIS_DE_CHAT = /(^|[^\p{L}])(wait|bait|lich|fight|night|goodnight)(?=[^\p{L}]|$)/giu;
 
+/** `yyds`, `yysy`: initials of a Chinese phrase, whose double y is not the Finnish one. */
+const INITIALES_PINYIN = /(?<!\p{Script=Latin})(yyds|yysy)(?!\p{Script=Latin})/giu;
+
 function detectByExclusiveLetter(raw: string): string | undefined {
-  const text = raw.replace(/(\p{L})\1{2,}/gu, '$1').replace(ANGLAIS_DE_CHAT, '$1 ');
+  const text = raw.replace(/(\p{L})\1{2,}/gu, '$1').replace(ANGLAIS_DE_CHAT, '$1 ').replace(INITIALES_PINYIN, ' ');
   let vote: string | undefined;
   for (const [lettres, lang] of LETTRES_EXCLUSIVES) {
     if (!lettres.test(text)) continue;
