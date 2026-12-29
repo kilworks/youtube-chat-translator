@@ -55,7 +55,8 @@ describe('parseSettingsJson', () => {
   });
 
   it('drops unknown fields from a newer build', () => {
-    const parsed = parseSettingsJson(JSON.stringify({ futureOption: 42 }));
+    const parsed = parseSettingsJson(JSON.stringify({ targetLang: 'ja', futureOption: 42 }));
+    expect(parsed.targetLang).toBe('ja');
     expect(parsed).not.toHaveProperty('futureOption');
   });
 
