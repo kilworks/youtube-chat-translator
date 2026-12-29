@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { leavePage } from '~/test/leavePage';
 import { defaultSettings } from '~/shared/settings';
 
 /** Rules of the popup that no test held: found by mutation testing. */
@@ -42,10 +43,9 @@ beforeEach(() => {
   settings = { ...defaultSettings(), usageStatsAsked: true };
   quota = { configured: true, count: 1_500_000, limit: 2_000_000 };
 });
-afterEach(() => {
-  document.body.innerHTML = '';
+afterEach(async () => {
   vi.useRealTimers();
-  vi.unstubAllGlobals();
+  await leavePage();
 });
 
 describe('popup rules', () => {

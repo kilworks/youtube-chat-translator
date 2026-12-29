@@ -33,6 +33,8 @@ const wait = (ms = 20): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const open = async (hash: string): Promise<void> => {
   history.replaceState(null, '', `/${hash}`);
   render(<App />, root);
+  // Asked before it is answered: the answer held until then is the one of the test before.
+  await vi.waitFor(() => expect(asked).toBeGreaterThan(0));
   await wait();
 };
 const type = (el: HTMLInputElement | HTMLTextAreaElement, text: string): void => {
@@ -52,7 +54,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   render(null, root);
-  await wait();
+  await wait(100);
   root.remove();
 });
 
@@ -109,12 +111,21 @@ describe('before the settings are read', () => {
 });
 
 describe('a field still being typed in when the page closes', () => {
-  const close = async (selector: string, text: string): Promise<void> => {
+  /** The field once it is drawn, and long enough after for the page to listen to its own closing: 20 ms were too few on a busy CI machine. */
+  const drawn = async (selector: string): Promise<HTMLInputElement> => {
     await open('#providers');
     answer();
-    await wait();
-    type(root.querySelector<HTMLInputElement>(selector)!, text);
-    await wait();
+    const field = await vi.waitFor(() => {
+      const found = root.querySelector<HTMLInputElement>(selector);
+      if (!found) throw new Error(`${selector} is not drawn`);
+      return found;
+    });
+    await wait(100);
+    return field;
+  };
+  const close = async (selector: string, text: string): Promise<void> => {
+    type(await drawn(selector), text);
+    await wait(100);
     window.dispatchEvent(new Event('pagehide'));
   };
 
@@ -155,18 +166,15 @@ describe('a field still being typed in when the page closes', () => {
       runtime: { getManifest: () => ({ version: '0.0.0' }) },
       storage: { sync: area, local: area, onChanged: { addListener: (l: typeof changed) => (changed = l), removeListener: () => undefined } },
     });
-    await open('#providers');
-    answer();
-    await wait();
-    const field = root.querySelector<HTMLInputElement>('input[type="url"]')!;
+    const field = await drawn('input[type="url"]');
     type(field, 'https://a.example.com');
-    await wait();
+    await wait(100);
     // Enter saves it and leaves the cursor in the field.
     field.dispatchEvent(new Event('change', { bubbles: true }));
-    await wait();
+    await wait(100);
     settings = { ...settings, lingvaInstance: 'https://b.example.com' };
     changed!({ [STORAGE_KEY_SETTINGS]: {} }, 'sync');
-    await wait();
+    await wait(100);
     window.dispatchEvent(new Event('pagehide'));
     expect(sent).toEqual([{ lingvaInstance: 'https://a.example.com' }]);
   });
