@@ -116,6 +116,15 @@ const SHARED_WORDS = new Set([
   'wa', 'boku', 'nani', 'datta', 'kono', 'gomen', 'doko', 'kore', 'sore', 'sono', 'koko', 'minna', 'suru', 'kare', 'mou',
 ]);
 
+/**
+ * Japanese when it is the whole line, without even a laugh: "yabai lol" is said in English. Their kana were each
+ * translated right on Google (2026-12-28). Not naze (French), maji (Swahili), matte (German), itai (Shona) nor gomen (Indonesian).
+ */
+const WHOLE_LINE = new Set([
+  ...['yabai', 'onegai', 'kudasai', 'hontou', 'hontouni', 'sasuga', 'nemui', 'kowai', 'chotto', 'zettai', 'hayaku', 'nande', 'doushite'],
+  ...['urusai', 'yamete', 'daijoubu', 'yokatta', 'omedetou', 'gomennasai', 'sumimasen', 'konbanwa', 'ikuzo'],
+]);
+
 /** Words that settle nothing, but may stand beside a single sure one: "one more desu" is not Japanese. */
 const COMMON_WORDS = new Set(
   (
@@ -138,12 +147,13 @@ const COMMON_WORDS = new Set(
  * with the particle "no", a word of Spanish and English.
  */
 export function readsAsRomaji(text: string): boolean {
-  const words = (text.match(/\p{L}[\p{L}\p{M}]*/gu) ?? []).filter((w) => !isLaughter(w)).map(plain);
+  const typed = text.match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
+  const words = typed.filter((w) => !isLaughter(w)).map(plain);
   const sure = new Set(words.filter((w) => JAPANESE_WORDS.has(w) || JAPANESE_ENDING.test(w)));
   const known = (w: string): boolean => sure.has(w) || SHARED_WORDS.has(w) || PARTICLES.has(w) || COMMON_WORDS.has(w);
   const enough =
     words.length === 1
-      ? GREETINGS.includes(words[0]!)
+      ? GREETINGS.includes(words[0]!) || (typed.length === 1 && WHOLE_LINE.has(words[0]!))
       : words[0] !== 'no' &&
         ((sure.size === 1 && words.every(known)) ||
           ((sure.size >= 2 || new Set(words.filter((w) => SHARED_WORDS.has(w))).size >= 2) && words.filter(known).length * 3 >= words.length * 2));

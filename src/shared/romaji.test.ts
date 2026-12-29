@@ -40,6 +40,17 @@ describe('readsAsRomaji', () => {
     expect(readsAsRomaji(text)).toBe(true);
   });
 
+  // Alone on its line. Google read "yabai" as Hausa ("thank you"), "kowai" as Maori ("cold"), and handed the others back.
+  it.each(['yabai', 'Yabai!!', 'yabaiiii', 'onegai', 'kowai', 'nemui 😴', 'daijoubu?', 'omedetou', 'gomennasai', 'yamete', 'ikuzo', 'konbanwa'])(
+    'takes %s alone',
+    (text) => expect(readsAsRomaji(text)).toBe(true),
+  );
+
+  // Words of other languages, names, and French slang ("naze" is lousy).
+  it.each(['naze', 'maji', 'matte', 'itai', 'gomen', 'baka', 'kawaii', 'nani', 'eigo', 'yabai haha', 'yabai bro', 'onegai please'])('leaves %s', (text) =>
+    expect(readsAsRomaji(text)).toBe(false),
+  );
+
   // Japanese syllables from end to end, and not Japanese.
   it.each([
     'sono io', 'ma dai', 'koko ajan', 'hakka minna', 'sore ini', 'kare kare', 'ano ginagawa niya', 'so kawaii', 'ima go',
