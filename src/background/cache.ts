@@ -23,6 +23,9 @@ export function warmTargets(readTarget: string, byLang: Record<string, number>, 
   return [...new Set([readTarget, ...frequent])].filter(Boolean);
 }
 
+/** Entries read or deleted by one transaction of prune(). */
+const PRUNE_SLICE = 500;
+
 interface CacheEntry {
   translatedText: string;
   detectedLang: string;
@@ -139,32 +142,41 @@ export class TranslationCache {
   /**
    * Shrink the database itself. evict() and the TTL only ever reach entries this
    * worker has seen since it started, so the store used to grow without bound.
-   * One readwrite pass with a cursor (some installs hold hundreds of thousands of
-   * entries, too many for getAll); run from a daily alarm, never on the start path.
+   * Run from a daily alarm, never on the start path.
+   *
+   * In short transactions: a lookup waits for the ones in front of it. One readwrite pass over
+   * 30,000 entries, what an evening leaves, held the lines of a live chat for up to 3 s. The reads
+   * are cut too, or the chat's own writes queue behind them and the lookups behind those.
    */
   async prune(): Promise<void> {
     const now = Date.now();
     const { ttlMs, maxEntries } = this;
     try {
-      await store('readwrite', (s) => {
-        const fresh: { key: IDBValidKey; at: number }[] = [];
-        const req = s.openCursor();
-        req.onsuccess = () => {
-          const cursor = req.result;
-          if (cursor) {
-            const at = (cursor.value as Partial<CacheEntry> | undefined)?.storedAtMs ?? 0;
-            if (now - at > ttlMs) cursor.delete();
-            else fresh.push({ key: cursor.key, at });
-            cursor.continue();
-            return;
-          }
-          // Still inside the cursor's last event, so the transaction is active.
-          if (fresh.length <= maxEntries) return;
-          fresh.sort((a, b) => a.at - b.at);
-          for (const { key } of fresh.slice(0, fresh.length - maxEntries)) s.delete(key);
-        };
-        return promisifyRequest(s.transaction);
-      });
+      const gone: IDBValidKey[] = [];
+      const fresh: { key: IDBValidKey; at: number }[] = [];
+      let range: IDBKeyRange | undefined;
+      for (;;) {
+        const [keys, rows] = await store('readonly', (s) =>
+          Promise.all([
+            promisifyRequest(s.getAllKeys(range, PRUNE_SLICE)),
+            promisifyRequest(s.getAll(range, PRUNE_SLICE) as IDBRequest<(Partial<CacheEntry> | undefined)[]>),
+          ]),
+        );
+        keys.forEach((key, i) => {
+          const at = rows[i]?.storedAtMs ?? 0;
+          if (now - at > ttlMs) gone.push(key);
+          else fresh.push({ key, at });
+        });
+        if (keys.length < PRUNE_SLICE) break;
+        range = IDBKeyRange.lowerBound(keys[keys.length - 1], true);
+      }
+      fresh.sort((a, b) => a.at - b.at);
+      for (const { key } of fresh.slice(0, Math.max(0, fresh.length - maxEntries))) gone.push(key);
+      // A line translated again since the scan has a new entry under its key: that one stays.
+      const rewritten = (key: IDBValidKey): boolean => (this.mem.get(key as string)?.storedAtMs ?? 0) >= now;
+      for (let i = 0; i < gone.length; i += PRUNE_SLICE) {
+        await delMany(gone.slice(i, i + PRUNE_SLICE).filter((key) => !rewritten(key)), store);
+      }
     } catch (err: unknown) {
       log.warn('idb prune failed', err);
     }

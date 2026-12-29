@@ -2,16 +2,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cacheKey } from '~/shared/normalize';
 
 const { idb } = vi.hoisted(() => ({
-  idb: { entries: new Map<string, unknown>(), gets: [] as string[], keyLists: 0, writes: 0, deletes: 0 },
+  idb: { entries: new Map<string, unknown>(), gets: [] as string[], keyLists: 0, widest: 0, writes: 0, deletes: 0 },
 }));
 // A key range is a pair of bounds here; the store below filters on it the way
 // IndexedDB does, in key order, so warm() runs against the same contract.
 vi.stubGlobal('IDBKeyRange', {
   bound: (lower: string, upper: string) => ({ lower, upper }),
+  lowerBound: (lower: string, lowerOpen: boolean) => ({ lower, lowerOpen }),
 });
 vi.mock('idb-keyval', () => {
-  const inRange = (k: string, r?: { lower: string; upper: string }) =>
-    !r || (k >= r.lower && k <= r.upper);
+  type Range = { lower: string; upper?: string; lowerOpen?: boolean };
+  const inRange = (k: string, r?: Range) =>
+    !r || ((r.lowerOpen ? k > r.lower : k >= r.lower) && (r.upper === undefined || k <= r.upper));
+  const goesThrough = (n: number): void => {
+    idb.widest = Math.max(idb.widest, n);
+  };
   // A cursor walks the keys in order, one success event per step, and the
   // transaction completes after the last one, as in IndexedDB.
   let txDone: Promise<void> = Promise.resolve();
@@ -25,6 +30,7 @@ vi.mock('idb-keyval', () => {
       const req: { result: unknown; onsuccess?: () => void } = { result: null };
       const ks = [...idb.entries.keys()].sort();
       let i = 0;
+      goesThrough(ks.length);
       txDone = new Promise<void>((resolve) => {
         const step = (): void => {
           const k = ks[i++];
@@ -42,19 +48,17 @@ vi.mock('idb-keyval', () => {
     get transaction() {
       return { done: txDone };
     },
-    getAllKeys: (r: { lower: string; upper: string } | undefined, n: number) => ({
+    getAllKeys: (r: Range | undefined, n: number) => ({
       result: [...idb.entries.keys()]
         .sort()
         .filter((k) => inRange(k, r))
         .slice(0, n),
     }),
-    getAll: (r: { lower: string; upper: string } | undefined, n: number) => ({
-      result: [...idb.entries.keys()]
-        .sort()
-        .filter((k) => inRange(k, r))
-        .slice(0, n)
-        .map((k) => idb.entries.get(k)),
-    }),
+    getAll: (r: Range | undefined, n: number) => {
+      const ks = [...idb.entries.keys()].sort().filter((k) => inRange(k, r)).slice(0, n);
+      goesThrough(ks.length);
+      return { result: ks.map((k) => idb.entries.get(k)) };
+    },
   };
   return {
     createStore: () => (_mode: string, cb: (s: typeof objectStore) => unknown) => cb(objectStore),
@@ -78,6 +82,7 @@ vi.mock('idb-keyval', () => {
       return Promise.resolve();
     },
     delMany: (keys: string[]) => {
+      goesThrough(keys.length);
       idb.deletes++;
       for (const k of keys) idb.entries.delete(k);
       return Promise.resolve();
@@ -308,6 +313,32 @@ describe('TranslationCache.prune', () => {
     await c.prune();
     expect([...idb.entries.keys()].sort()).toEqual(['en:2:fresh0', 'en:2:fresh1', 'en:2:fresh2']);
     expect((await c.stats()).entries).toBe(3);
+  });
+
+  // A line looked up meanwhile waits for the transaction in front of it. One over the whole
+  // database (30,000 entries after an evening) held every line of a live chat up to 3 s.
+  it('goes through a large database in short transactions', async () => {
+    idb.entries.clear();
+    const now = Date.now();
+    const hour = 3_600_000;
+    const row = (storedAtMs: number) => ({ translatedText: 'x', detectedLang: 'fr', provider: 'x', storedAtMs });
+    for (let i = 0; i < 2100; i++) idb.entries.set(`en:2:old${i}`, row(now - 100 * hour));
+    for (let i = 0; i < 2100; i++) idb.entries.set(`en:2:fresh${String(i).padStart(4, '0')}`, row(now - i * 1000));
+    idb.widest = 0;
+    await new TranslationCache(1000, 72 * hour).prune();
+    expect([...idb.entries.keys()].sort()).toEqual(Array.from({ length: 1000 }, (_, i) => `en:2:fresh${String(i).padStart(4, '0')}`));
+    expect(idb.widest).toBeLessThanOrEqual(500);
+  });
+
+  it('keeps a line translated again while it runs', async () => {
+    idb.entries.clear();
+    const c = new TranslationCache(100, 3_600_000);
+    const key = c.key('hola', 'en');
+    idb.entries.set(key, { translatedText: 'old', detectedLang: 'es', provider: 'x', storedAtMs: Date.now() - 7_200_000 });
+    const pruning = c.prune();
+    await c.set('hola', 'en', { translatedText: 'hello', detectedLang: 'es', provider: 'x' });
+    await pruning;
+    expect(idb.entries.get(key)).toMatchObject({ translatedText: 'hello' });
   });
 });
 
