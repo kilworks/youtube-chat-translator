@@ -179,6 +179,9 @@ export function App() {
   const showEngines = !firstRun && !asking && !langBlockedHere && !(updating && (heldHere || !!blockedHere));
   // The DeepL quota is a row nothing else gives up: the cards draw closer for it.
   const quota = showEngines && !!deepl?.configured && deepl.limit > 0;
+  // So they do for the stats question with the allowlist line, and for the kept-out card, whose
+  // button takes a row of its own in Tamil (612 and 616px).
+  const tight = quota || !!blockedHere || (asking && langBlockedHere);
 
   function openOptions() {
     void chrome.runtime.openOptionsPage();
@@ -191,7 +194,7 @@ export function App() {
           the controls of a card. One 12px for both read as one flat size, and
           the 4px each card and the 8px of page edge gave back are the popup's
           margin under its 600px budget (Tamil sat at exactly 600). */}
-      <div class={`flex flex-col px-4 ${quota ? 'gap-2.5 py-2' : 'gap-3 py-3'}`}>
+      <div class={`flex flex-col px-4 ${tight ? 'gap-2.5 py-2' : 'gap-3 py-3'}`}>
         <header class="flex items-center gap-2">
           <div class="flex h-6 w-6 items-center justify-center rounded bg-kick-primary text-kick-dark font-black text-sm">
             T
@@ -463,7 +466,8 @@ export function App() {
         {/* The update link takes it too (see `updating`), until installed. */}
         {settings.popupShowsStats && stats && !heldHere && !blockedHere && !firstRun && settings.usageStatsAsked && !updating && (
           <section class="kt-card">
-            <span class="kt-label">{t('Today')}</span>
+            {/* block: inline, its 16px of text took a 24px line. */}
+            <span class="kt-label block">{t('Today')}</span>
             <StatsBar stats={stats} />
           </section>
         )}

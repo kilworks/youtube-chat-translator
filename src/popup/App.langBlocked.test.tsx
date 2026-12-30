@@ -87,6 +87,19 @@ describe('popup, language allowlist', () => {
     expect(options?.className).not.toContain('kt-btn-ghost');
   });
 
+  it('draws its cards closer when the stats question is there too', async () => {
+    stubTab(4);
+    settings = { ...settings, usageStatsAsked: false };
+    const root = await mount();
+    expect(root.textContent).toContain('No thanks');
+    expect(root.querySelector('header')!.parentElement!.className).toContain('gap-2.5');
+  });
+
+  it('keeps the usual space between cards without that question', async () => {
+    stubTab(4);
+    expect((await mount()).querySelector('header')!.parentElement!.className).toContain('gap-3');
+  });
+
   // A YouTube page with no channel has no chat whose lines it could be about.
   it('says nothing off a channel', async () => {
     stubOffChannel();

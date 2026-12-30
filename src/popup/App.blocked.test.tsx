@@ -52,7 +52,10 @@ describe('popup, blocked room on a YouTube live', () => {
   ])('shows the card on %s', async (url, key) => {
     settings = { ...defaultSettings(), enabled: true, usageStatsAsked: true, blacklistChannels: [key] };
     stubTab(url);
-    expect((await mount()).textContent).toContain(CARD);
+    const root = await mount();
+    expect(root.textContent).toContain(CARD);
+    // Its button takes a row of its own in Tamil: the cards draw closer for it (600px budget, measure-popup).
+    expect(root.querySelector('header')!.parentElement!.className).toContain('gap-2.5');
   });
 
   // Control: the same routes with another channel on the list show no card.
