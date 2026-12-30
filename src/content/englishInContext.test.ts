@@ -372,14 +372,19 @@ describe('what every rule did to two million chat lines', () => {
     ['bro is aura farming', 'bro is showing off'], ['stop trying to aura farm', 'stop trying to show off'], ['this rage bait', 'this provocation'], ["that's rage bait", "that's a provocation"],
     ['he is malding hard', 'he is fuming hard'], ['he is a backseater', 'he is a know-it-all'], ['no more backseaters', 'no more know-it-alls'], ['run it down mid lane', 'lose on purpose'],
     ['she threw that round', 'she lost that round'], ['no shot at winning this', 'no chance at winning this'], ['no shot he did that', 'no way he did that'], ['good but alr', 'good but alright'],
+    // Lines the review found lost on the way.
+    ["that's a W stream", "that's an awesome stream"], ["he's a W streamer", "he's an awesome streamer"], ['W if you agree', 'win if you agree'], ['W to the mods', 'win to the mods'], ['L and ratio', 'loss and ratio'], ['L to that guy', 'loss to that guy'],
+    ['how much is a tier 3 sub', 'how much is a tier 3 subscription'], ['thanks to prime sub', 'thanks to Prime subscription'], ['my only prime sub', 'my only Prime subscription'],
+    ['i like ure hair', 'i like your hair'], ['tell ure mom hi', 'tell your mom hi'], ['ure mom', 'your mom'], ['buy sum for the gang', 'buy some for the gang'], ['this sum bullshit', 'this some bullshit'], ['i love you w all my heart', 'i love you with all my heart'], ['i watched that w my mom', 'i watched that with my mom'],
+    ['tbh OMEGALUL he left', 'honestly, OMEGALUL he left'], ['tbh*', 'honestly*'], ['*tbh*', '*honestly*'], ['nbd even if you lose', 'no big deal even if you lose'], ['who is in tn', 'who is in tonight'],
     ['52 hours W', '52 hours win'], ['mom and dad W', 'mom and dad win'], ['WW o7', 'awesome o7'], ['stand up this is ass', 'stand up this is terrible'],
   ])('reads %s', (typed, plain) => { expect(spellOutAbbreviations(typed!)).toBe(plain); });
   it.each([
     'can you now chat', 'should we now chat', 'could they now chat', 'we now chat', 'they want to now chat',
-    'your W gives a shield', 'W is a champion ability', 'W and smite', 'cast W on him', 'wait for ur W', 'this sum of money', 'he has no W', 'press ctrl+w', 'alt + W', 'throw a W and Q', 'gotta w that one', 'L is black, light is white',
-    'stop playing L OMEGALUL L', 'W H OMEGALUL asked', 'l;ove this', 'still no haircut :L', 'fr*nch people', 'open it in np++', 'KYS = keep yourself safe', 'does np pay him',
+    'your W gives a shield', 'W is a champion ability', 'W and smite', 'cast W on him', 'wait for ur W', 'this sum of money', 'this sum is wrong', 'do this sum for me', 'do we now chat', 'he has no W', 'press ctrl+w', 'alt + W', 'throw a W and Q', 'gotta w that one', 'L is black, light is white',
+    'stop playing L OMEGALUL L', 'W H OMEGALUL asked', 'l;ove this', 'still no haircut :L', 'fr*nch people', 'real w**k', 'open it in np++', 'KYS = keep yourself safe', 'does np pay him',
     'my WSG grind', 'have you played GTFO', 'check the IMO', 'leave jk alone', 'a good AP mf', 'the drive from tn', 'she got her own probs',
     'that was a good rq', 'i cant even rq', 'yall cant type shit', 'water beats fire', 'he shows mid', 'kick his ass', 'we got swag and goodies', 'You are cheeks', 'I think im tripping', 'whats brb', 'thnks fr the memories',
   ])('leaves %s as typed', (typed) => { expect(spellOutAbbreviations(typed)).toBe(typed); });
-  it.each(['how is he now chat', 'watch him lose now chat', 'can we go now, chat'])('still calls the chat in %s', (typed) => { expect(spellOutAbbreviations(typed)).toBe(typed.replace(/,? chat$/, ', everyone')); });
+  it.each(['how is he now chat', 'what do we do now chat', 'what did you do now chat', 'watch him lose now chat', 'can we go now, chat'])('still calls the chat in %s', (typed) => { expect(spellOutAbbreviations(typed)).toBe(typed.replace(/,? chat$/, ', everyone')); });
 });

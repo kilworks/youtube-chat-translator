@@ -48,7 +48,7 @@ const next = (words: string): string => String.raw`(?=\s+(?:${words})(?!\p{L}))`
 /** A game or a connection that times out or crashes: nobody was banned, nobody is upset. */
 const NOT_A_THING = String.raw`(?<!(?<!\p{L})(?:it|game|stream|servers?|connection|internet|wifi|pc|computer|laptop|phone|discord|session|page|site|website|request|queue|lobby|login|app|browser|bot|kick|twitch)(?:['’]?s)?(?:\s+(?:just|is|was|got|gets?|getting|has|have|keeps?|kept|always|being|been|be|are|were|probably|also))*\s+)`;
 /** What a verb follows, with or without the one who does it between: "should we now chat". */
-const MAY = String.raw`(?:(?:can|could|will|would|shall|should|may|might|must|do|did)(?:n['’]?t|not)?|cant|can['’]t|wont|won['’]t|to|let|lets|let['’]s|gonna|wanna)`;
+const MAY = String.raw`(?:(?:can|could|will|would|shall|should|may|might|must)(?:n['’]?t|not)?|cant|can['’]t|wont|won['’]t|to|let|lets|let['’]s|gonna|wanna)`;
 const SOMEONE = '(?:i|you|u|he|she|we|they|us|me|him|her|them|yall|everyone|people)';
 const WORD_NEXT = String.raw`(?=\s+\p{L})`;
 const MINE = 'my|your|ur|his|her|their';
@@ -103,7 +103,9 @@ const SHORTHAND = rules([
   [`${after('or')}sum${STOP}`, 'some'],
   [`${notAfter('the|a|to')}sum${next(`like|about|else|wrong|to do|going|(?:new|crazy)${END}`)}`, 'something'],
   [`${after('do|doing|did|say|said|saying|eat|need|want|got|get|see|hear|know|him|me|us|u|you')}sum${END}`, 'something'],
-  [`${after('got|get|want|need|eat|buy|me|us|him|for|throw|least|have|had|make|makes|made|smoke|take|dew|this|play|done')}sum(?=\\s+(?!(?:up|of)(?!\\p{L}))\\p{L})`, 'some'],
+  [`${after('got|get|want|need|eat|buy|me|us|him|for|throw|least|have|had|make|makes|made|smoke|take|dew|play|done')}sum(?=\\s+(?!(?:up|of)(?!\\p{L}))\\p{L})`, 'some'],
+  // "This sum is wrong" is a sum.
+  [`${after('this')}sum(?=\\s+(?!(?:up|of|is|was|for|in|on|to|that|from)(?!\\p{L}))\\p{L})`, 'some'],
   [`(?<=^(?:${MARK_SOURCE}|[^\\p{L}\\p{N}])*|(?<!\\p{L})(?:but|and|cuz|because|so|bro|nah|naw|no|lol|fr|yeah|btw|me|if|that|what|gang|chat)[^\\p{L}\\p{N}]+)ion${next('(?:even |really |ever |be )?(?:know|care|wanna|want|like|think|feel|see|get|need|have|got|give|trust|believe|understand|mind|play|watch|fw|do|gaf|remember|blame|mess|hate|love|eat|drink|mean|gotta|speak)')}`, "I don't"],
   [`${notAfter(String.raw`the|my|his|her|your|ur|our|their|a|whole|entire|and|with|big|for|see|hi|hello|hey|morning|u|love`)}fam${STOP}`, 'bro'],
   [String.raw`${after('do|say|get|got|or|doing|see|eat|saying|need|want')}stg`, 'something'],
@@ -112,7 +114,7 @@ const SHORTHAND = rules([
   [`(?<=\\p{L}{2,}\\s+)${notAfter('on|the|in|to|a|at|from|of|with|my|and|for')}stg${STOP}`, 'I swear'],
   // Written for "you're" four times in five, and for "your" after a preposition.
   [`(?<!-)ure(?=\\s+(?:(?!king|thing|ring|wing|string|morning|evening)\\p{L}+ing|an?|the|so|not|just|too|very|really|right|wrong|good|bad|mad|crazy|funny|cute|slow|fast|late|\\d+k?|such|way|never|always|jsut|on|in|at|gonna|welcome|all|still|already|like|like(?:ly)?|doing|done|kidding)(?!\\p{L}))`, "you're"],
-  [`${after('with|of|for|in|on|to|from|thru|through|about|at|by|is|are|was|make|love|get|got|do|whats|what[\'’]s|wheres|hows|show|use|check|watch|see')}ure${WORD_NEXT}|ure(?= \\p{L}+ (?:is|are|was|were|looks|has)(?!\\p{L}))`, 'your'],
+  [`${after('with|of|for|in|on|to|from|thru|through|about|at|by|is|are|was|make|love|like|tell|give|fix|change|nice|get|got|do|whats|what[\'’]s|wheres|hows|show|use|check|watch|see')}ure${WORD_NEXT}|ure(?= (?:mom|mum|mother|dad|father|sister|brother|wife|gf|bf|friends?|hair|face|voice|name|stream|chat|team|game|mic|cam|title)(?!\\p{L})| \\p{L}+ (?:is|are|was|were|looks|has)(?!\\p{L}))`, 'your'],
   [`(?<!-)ure${WORD_NEXT}`, "you're"],
   [`${START}((?:yo|bro|nah|and|but|chat|wait) )?tf${next('is|are|was|were|am|do|does|did|u|you|y|r|happened|he|she|they|we|this|that')}`, '$1what the fuck'],
   [`${notAfter('who|what|whats|where|why|how|when|the|a|y|were')}tf${next('is|are|was|were|do|does|did')}`, 'what the fuck'],
@@ -145,7 +147,7 @@ const SHORTHAND = rules([
   [`(?<=[\\p{L}\\p{N}'’]\\s+)${notAfter('that|this|some|what|same|on|those|these|can|cant|can[\'’]t|to|dont|don[\'’]t')}type shi+${STOP}`, 'or something like that'],
   // Said for the sound: "goofy ahh" is goofy.
   // "Dumb" that ends a line is "mute" elsewhere.
-  [`(${MINE}|yo) ((?:(?:dumb|little|lil|old|big|fat|ugly|bald|goofy|broke|stupid) )?)ahh(?:${END}|(?=\\s+(?:out|off|up|down|back)(?!\\p{L})))`, '$1 $2ass'],
+  [`(${MINE}|(?<=\\p{L}\\s+)yo) ((?:(?:dumb|little|lil|old|big|fat|ugly|bald|goofy|broke|stupid) )?)ahh(?:${END}|(?=\\s+(?:out|off|up|down|back)(?!\\p{L})))`, '$1 $2ass'],
   [`dumb ahh${END}`, 'stupid'],
   [`(?<!(?<!\\p{L})(?:my|your|ur|his|her|their|our|yo|a big)(?: \\p{L}+)?\\s)(?!smart|bad|hard)(${FELT}|goofy|bitch|bum|trash|bald|crusty|musty|fried|grown|raggedy) ass(?=\\s+(?!\\p{L}+ ass(?!\\p{L}))(?!(?:is|was|are|were|and|or|but|on|in|at|to|off|out|up|down|for|from|with|when|like|if|because|cuz|that|looks?|got|has|had|hurts?|kicked|than|then|hole|cheeks|not|just|so|too|back|again|bro|fr|lol|lmao|rn|tho|today|now|before|after)(?!\\p{L}))\\p{L}{3,})`, '$1'],
   ['(goofy|long|lil|little|big|ugly|freaky|lame|old|broke|corny|weird|sorry|dumb|stupid|boring|trash|bum|crusty|bald|fat|confusing|greedy|musty|random|loud|slow|fake|dry|basic|nerdy|childish) ahh', '$1'],
@@ -167,7 +169,7 @@ const SHORTHAND = rules([
   [`${START}yo(?=\\s+(?!(?:yo|ur|mamas?|momma|mom|moms|dad|ass|dick|girl|face|shit|head|house|hair|bitch|life|own|phone|voice|sister|wife|mind|bro['’]?s|soy|no|que|te|me|la|el|si)(?!\\p{L}))\\p{L})`, 'hey,'],
   // The ones who watch, called at the end of the line: "what the hell chat" came back as "what the hell to chat".
   // Not in "let me chat", where it is what they ask to do.
-  [`(?<!(?<!\\p{L})(?:let|lets|letting)\\s+)(?<!(?<!\\p{L})(?:make|makes|made|making)\\s+(?=(?:me|him) chat))(?<!(?<!\\p{L})${MAY}(?:\\s+${SOMEONE})?\\s+(?=now chat))(?<!(?<!(?<!\\p{L})${BE}\\s+)(?<!\\p{L})(?:i|we|they)\\s+(?=now chat))(?<!(?<!\\p{L})(?:a|an|the|this|that|my|your|ur|our|his|her|late|such|every|of|in)\\s+(?:\\p{L}+\\s+)?)(hi+|hey+|hello|morning|afternoon|evening|night|gn|gm|bye|later|sorry|thanks|thank you|ty|tysm|love you|love u|ily|see you|cya|what the (?:hell|fuck)|wth|wtf|lol|lmao|ok|okay|yes|yeah|yup|nah|nope|please|pls|relax|chill|calm down|wait|damn|bruh|welcome|welcome back|wassup|what['’]?s up|sup|how are you|stay focused|lock in|let['’]?s go|now|him|me|it|happened|happening|tonight|today|tomorrow|gg|congrats|real|serious|crazy|cooked|doomed|again),? chat(?=[^\\p{L}\\p{N}\\uE000-]*$)`, '$1, everyone'],
+  [`(?<!(?<!\\p{L})(?:let|lets|letting)\\s+)(?<!(?<!\\p{L})(?:make|makes|made|making)\\s+(?=(?:me|him) chat))(?<!(?<!\\p{L})(?:${MAY}(?:\\s+${SOMEONE})?|(?:do|does|did|didnt|didn['’]t) ${SOMEONE})\\s+(?=now chat)(?<!(?:what|how|when|where|why|who) (?:do|does|did) \\p{L}+ (?:do )?))(?<!(?<!(?<!\\p{L})${BE}\\s+)(?<!\\p{L})(?:i|we|they)\\s+(?=now chat))(?<!(?<!\\p{L})(?:a|an|the|this|that|my|your|ur|our|his|her|late|such|every|of|in)\\s+(?:\\p{L}+\\s+)?)(hi+|hey+|hello|morning|afternoon|evening|night|gn|gm|bye|later|sorry|thanks|thank you|ty|tysm|love you|love u|ily|see you|cya|what the (?:hell|fuck)|wth|wtf|lol|lmao|ok|okay|yes|yeah|yup|nah|nope|please|pls|relax|chill|calm down|wait|damn|bruh|welcome|welcome back|wassup|what['’]?s up|sup|how are you|stay focused|lock in|let['’]?s go|now|him|me|it|happened|happening|tonight|today|tomorrow|gg|congrats|real|serious|crazy|cooked|doomed|again),? chat(?=[^\\p{L}\\p{N}\\uE000-]*$)`, '$1, everyone'],
   [`(?<=^[^\\p{L}]*(?:hi+|hey+|hello|yo|ayy+)(?:\\s+\\p{L}+)?[^\\p{L}]+)wb${STOP}`, 'welcome back'],
 ]);
 
@@ -199,10 +201,10 @@ const SUBSCRIPTION = rules([
   ['sub emote(s?)', 'subscriber emote$1'],
   ['sub train', 'subscription train'],
   ['sub bomb', 'shower of gift subscriptions'],
-  [`${after("i|we|you|u|to|can|cant|can['’]t|will|would|only|just|please|pls")}prime sub`, 'subscribe with Prime'],
+  [`${after("i|we|you|u|(?:want|need|have|how|going|able|like|used|forgot) to|can|cant|can['’]t|will|would|please|pls")}prime sub`, 'subscribe with Prime'],
   ['(?:twitch )?prime sub', 'Prime subscription'],
   // The one who pays, not what is paid.
-  [String.raw`((?:${BE}) (?:an? )?(?:new |tier (?:\d|one|two|three) |t[123] |(?:\d+ )?month |monthly |yearly |kick |twitch )+)sub${NOT_PLAYER}`, '$1subscriber'],
+  [String.raw`((?:im|i['’]m|i am|(?:he|she|you|u|we|they) (?:is|are|r|was|were)|hes|he['’]s|shes|she['’]s|ur|youre|you['’]re|theyre|they['’]re) (?:not )?(?:an? )?(?:new |tier (?:\d|one|two|three) |t[123] |(?:\d+ )?month |monthly |yearly |kick |twitch )+)sub${NOT_PLAYER}`, '$1subscriber'],
   [`(used?|using|have|got) (${MINE}) (?:free |twitch )?prime(?: sub)?${END}`, '$1 $2 Prime subscription'],
   [String.raw`(gifted|gift|free|tier (?:\d|one|two|three)|t[123]|month|new|kick|twitch|monthly|yearly) sub${NOT_PLAYER}`, '$1 subscription'],
   [String.raw`(gifted|gift|free|tier (?:\d|one|two|three)|t[123]|new|prime|kick|twitch) subs`, '$1 subscriptions'],
@@ -405,6 +407,8 @@ function say(text: string, list: Rule[]): string {
   return out;
 }
 
+/** "That's a W stream", never an emote ("that's a W LULW") nor a reason. */
+const A_PRAISED = new RegExp(latin(String.raw`(?<!\p{L})((?:[tT]hat['’]?s|[iI]t['’]?s|[tT]his is|[hH]e['’]?s|[sS]he['’]?s) a) [wW](?!\s+(?:cause|cuz|because|since|wtf|not)(?!\p{L}))(?=\s+[a-z]{3,}(?!\p{L}))${GOOD_THING}`), 'gu');
 /** "w ur mom" is "with"; "W ur mom" praises. */
 const WITH_SOMEONES = new RegExp(latin(String.raw`${START}w(?=\s+(?:my|ur|your|his|our|their)\s+\p{L})`), 'u');
 
@@ -418,7 +422,7 @@ function sayPraise(text: string): string {
 }
 
 export function sayInContext(text: string): string {
-  let out = sayPraise(text.replace(WITH_SOMEONES, 'with'));
+  let out = sayPraise(text.replace(WITH_SOMEONES, 'with').replace(A_PRAISED, '$1n awesome'));
   if (MAYBE_SLANG_WORD.test(out)) out = say(out, SLANG_WORDS);
   if (MAYBE_SHORTHAND.test(out)) out = say(out, SHORTHAND);
   if (!MAYBE_LIVE.test(out)) return out;

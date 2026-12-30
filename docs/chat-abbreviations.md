@@ -57,7 +57,7 @@ to find the whole line right: both did for 89 before and 426 after. They preferr
 2,020,878 of Tatoeba, both read outside the repository. 78,439 chat lines were rewritten, and 106 of Tatoeba. Up to 40 rewritten lines per rule were read, 9,978 in all, by one reader model, with known mistakes hidden among them (30 of 30 found):
 263 said something else, 208 were only clumsy. What went wrong most, and what changed: `W` in capitals inside a sentence is a champion's key more often than a win, so a verdict has to be due there too; `ure` is "you're" unless
 a preposition or the like stands before it; `rq` is a thing after "a good" or "can i"; `bussin` is not only said of food; "threw the game" is seldom on purpose; and the rule that made "X is amazing" of "X goated" is gone, since the word before is not always a name.
-Of the 263, 75 still come out the same: "crashing out" for falling asleep, `mogs` the creatures, `TMI` the chat interface, `np` a game server, a word split by an emote. Each was seen once or twice, and nothing beside the word tells them apart.
+Of the 263, 76 still come out the same: "crashing out" for falling asleep, `mogs` the creatures, `TMI` the chat interface, `np` a game server, a word split by an emote. Each was seen once or twice, and nothing beside the word tells them apart.
 
 ### Third pass: what the judges still refused
 
