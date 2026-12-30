@@ -223,7 +223,7 @@ export function spellOutForLanguage(text: string, language: string | undefined):
 
 /** "follow my ig" is Instagram, and so is "ig" after any of these. */
 const INSTAGRAM_BEFORE = /(?:(?:^|[^A-Za-z])(?:my|on|his|her|their|your|ur|the)|(?:^|(?<![A-Za-z])(?:please|pls|plz|drop|send|post)\s+)link|(?<![A-Za-z])(?:twitter|tiktok|snap|insta)\s*(?:and|or|[&,/]))[^A-Za-z]+$/iu;
-const INSTAGRAM_AFTER = /^\s+(?:stor(?:y|ies)|posts?|updates?|reels?|pages?|account|handle|username)(?![A-Za-z])/iu;
+const INSTAGRAM_AFTER = /^\s+(?:stor(?:y+|ies)|posts?|updates?|reels?|pages?|account|handle|username)(?![A-Za-z])/iu;
 const INSTAGRAM_FIRST = /^(?:\s*:\s*(?!l(?:ol|ma)|[pd](?![A-Za-z]))@?[A-Za-z\d]|\s+is the(?![A-Za-z]))/iu;
 /** "I'm gtg" is good to go. */
 const TO_BE_BEFORE = /(?:(?<![A-Za-z])(?:am|is|are|be|all|im|were|hes|shes)|['’](?:m|s|re))\s+$/iu;
@@ -232,19 +232,24 @@ const THANKS_AFTER = /^\s*(?:$|[^A-Za-z\d\s'’]|(?:for|so|sm|very|all|bro|man|d
 const YOU_BEFORE = /(?<![A-Za-z])(?:a|i|co|to|jak|ale|kto|kdo|gdzie|kde|nie|ne|ze|że|že|jsi|si|jesteś|jestes)\s+$/iu;
 const WHAT_THE_HELL_AFTER = /^\s*(?:$|[^A-Za-z\d\s]|(?:is|are|was|were|do|does|did|happened|just|bro|man|dude|chat|guys|lol)(?![A-Za-z]))/iu;
 /** "no prob", "a later prob", "99 probs". */
-const A_PROBLEM = /(?<![A-Za-z])(?:no|a|the|my|your|ur|his|her|their|big|biggest|another|later|other|main|only|got|get|have|has|had|any|many|some|more|these|those|with|of|same|solve|cause|causing|causes|health|money|trust|\d+)\s+$/iu;
-/** Read in 638 real lines where a small "w" stood inside a sentence: the key of a champion, or "with". */
-const KEY_BEFORE = /(?<![A-Za-z])(?:press(?:ing|ed)?|us(?:e|es|ed|ing)|max(?:ing|ed)?|level|lvl|hold(?:ing)?|start(?:ing)?(?: with)?|read(?:ing)?|apply|sav(?:e|ing)|can|(?:have|need|got) to|(?:us(?:e|es|ed|ing)|read(?:ing)?|max|hold|press|apply|sav(?:e|ing)|cast) (?:the|his|her|your|ur|my|second|a second|your second)|[qer])\s+$/iu;
-const KEY_AFTER = /^\s+(?:range|cooldown|cd|start|also|does|twice|first|max|lv|lvl|level|onto|[qer])(?![A-Za-z])/iu;
+const A_PROBLEM = /(?<![A-Za-z])(?:no|a|the|my|your|ur|his|her|their|big|biggest|another|later|other|main|only|got|get|have|has|had|any|many|some|more|these|those|with|of|same|own|solve|cause|causing|causes|health|money|trust|\d+)\s+$/iu;
 /** "a l w a y s": a word spelled out, where "w w w" is not. */
 const SPACED_OUT = /(?<![A-Za-z])(?=(?:[A-Za-z][ ,]+)*[^\P{L}wl][ ,])(?:[A-Za-z][ ,]+){3,}[A-Za-z](?![A-Za-z])/iu;
 /** "The letters q, w and x", "an upside-down W". */
 const A_LETTER = /(?<![A-Za-z])(?:letters?|alphabet|symbol|upside[- ]down|(?:line|strike) through)(?![A-Za-z])/iu;
 const QUOTED = /["“«']$/u;
 const UNQUOTED = /^["”»']/u;
-const VERDICT_BEFORE = /(?:^|[^A-Za-z\d\s'’&]\s*|(?<![A-Za-z])(?:an?|was|is|its|it['’]s|thats|that['’]s|good|great|first|deserved|bro|nah|this|such|two|three|more|\d+|another|big|huge|massive|fat|easy|nice|common|actual|def|definite|real|certified|straight|absolute|total|pure|insane|crazy|major|solid|rare|biggest|free|quick|ez|yeah|yea|speed|fuck(?:ing|in)|(?:got|get|take|took|takes|taking|for|need|want|with|on|gimme|give me|give us|deserves?) the|[wl] or|gimme|gimme that|chat|put|type|spam|drop|[wl])\s+)$/iu;
+const VERDICT_BEFORE = /(?:^|[^A-Za-z\d\s'’&]\s*|(?<![A-Za-z])(?:an?|was|is|its|it['’]s|thats|that['’]s|good|great|first|deserved|bro|nah|this|such|two|three|more|\d+|another|big|huge|massive|fat|easy|nice|common|actual|def|definite|real|certified|straight|absolute|total|pure|insane|crazy|major|solid|rare|biggest|free|quick|ez|yeah|yea|speed|fuck(?:ing|in)|(?:got|get|take|took|takes|taking|for|need|want|with|on|gimme|give me|give us|deserves?) the|(?:got|get|gets|take|took|takes|taking|need|want) (?:my|your|ur|his|her|their|that)|[wl] or|gimme|gimme that|chat|put|type|spam|drop|[wl])\s+)$/iu;
+/** What follows the key that opens a line: "W is a cc", "W and smite". A verdict is said of something, or alone. */
+const KEY_SUBJECT = /^\s*=|^\s+(?:is|was|has|does|gives|to|into|on|off|the|them|it|if|then|with|while|up|too|(?:and|or)(?! [wl](?![A-Za-z])))(?![A-Za-z])/iu;
+/** "Second W of the day", "thank you W mods". */
+const VERDICT_AFTER = /^\s+(?:of the (?:day|night|week|stream|year)|streak|mods?|chats?|streams?|streamers?|gifters?|gifted)(?![A-Za-z])/iu;
+/** "52 hours W" ends on the verdict, "wait for ur W" on the key. */
+const KEY_LAST = /(?:(?<![A-Za-z])(?:the|my|your|ur|his|her|their|its|in|into|with|without|on|for|to|of|at|and|or|not|no|use|uses|used|using|press|pressed|pressing|hold|spam|cast|casts|max|level|take|after|before|then|has|have|had|hit|hits|hitting|miss|missed|land|landed|proc|procs|charge|wait|is|are|does|doing|do|it|why|when|if|you|u|he|she|they|i|we|play|playing|omegalul|second|2nd|first|[a-z])|[^A-Za-z\d\s])\s+$/iu;
+/** "W H", "L o L": letters of something else. */
+const LETTER_AFTER = /^\s+[b-hj-km-tvx-z](?![A-Za-z'’])/iu;
 /** "When i'm w my mom", never "she w her" or "start w the". */
-const WITH_BEFORE = /(?<!(?<![A-Za-z])(?:us(?:e|es|ed|ing)|press|hold|max|level|the|an?|his|her|my|your|ur|q|e|r|then|no|w|l|big|and|she|he|can|to|read(?:ing)?|apply|sav(?:e|ing)|(?<!(?:good|great|bad|nice|the) )start)\s+)(?<=[A-Za-z\d]\s+)$/iu;
+const WITH_BEFORE = /(?<!(?<![A-Za-z])(?:us(?:e|es|ed|ing)|press|hold|max|level|the|an?|his|her|my|your|ur|q|e|r|then|no|w|l|with|or|that|gotta|dont|don['’]t|saved|(?<!(?<![A-Za-z])(?:are|r|is|was|were|be) )(?:you|u)|big|and|she|he|can|to|read(?:ing)?|apply|sav(?:e|ing)|(?<!(?:good|great|bad|nice|the) )start)\s+)(?<=[A-Za-z\d]\s+)$/iu;
 const WITH_SOMEONE = /^\s+(?:my|his|him|her|them|me|us)(?![A-Za-z])/iu;
 const WITH_AFTER = /^\s+(?:my|his|her|him|them|me|us|the|u|you|a|an|these|those|your|ur|our|their|some|all|it|that|this)(?![A-Za-z]|\s[A-Za-z]\s[A-Za-z](?![A-Za-z]))/iu;
 const A_KEY = /^\s+(?:keys?|keybinds?)(?![A-Za-z])/iu;
@@ -282,16 +287,26 @@ const NOT_THERE: Record<string, (word: string, before: string, after: string) =>
   ty: (word, before, after) => !THANKS_AFTER.test(after) || YOU_BEFORE.test(before) || (word === 'Ty' && /[A-Za-z\d]/u.test(before)),
   // "playing wth others" is "with".
   wth: (_, before, after) => /[A-Za-z\d]\s+$/u.test(before) && !WHAT_THE_HELL_AFTER.test(after),
-  // The key, not the verdict. In small letters inside a sentence it is the verdict only where one is due.
+  // The key of a champion, or "with", more often than the verdict: inside a sentence it is one only where a verdict is due, in capitals too.
   w: (word, line, rest) => {
     const before = near(line), after = rest.slice(0, NEAR);
-    return A_KEY.test(after) || (!/[A-Za-z]/u.test(before) && /^\s+[A-Za-z]+[a-df-z]ed(?![A-Za-z])/iu.test(after)) || A_LETTER.test(before + after) || KEY_BEFORE.test(before) || (/[A-Za-z]/u.test(before) && !VERDICT_BEFORE.test(before) && KEY_AFTER.test(after)) || (word === 'w' && (!VERDICT_BEFORE.test(before) || SPACED_OUT.test(before + word + after)));
+    return A_KEY.test(after) || /[A-Za-z\d]\s*\+\s*$/u.test(before) || /^\s+(?:and|or|then|into)\s+[qer](?![A-Za-z])/iu.test(after) || /^[+>][A-Za-z]/u.test(after) || LETTER_AFTER.test(after) || (!/[A-Za-z]/u.test(before) && (KEY_SUBJECT.test(after) || /^\s+[A-Za-z]+[a-df-z]ed(?![A-Za-z])/iu.test(after))) || A_LETTER.test(before + after) || (!VERDICT_BEFORE.test(before) && (word === 'w' || !(VERDICT_AFTER.test(after) || (/[A-Za-z\d]\s+$/u.test(before) && SENTENCE_END.test(after) && !KEY_LAST.test(before))))) || SPACED_OUT.test(before + word + after);
   },
   l: (word, line, rest) => {
     const before = near(line), after = rest.slice(0, NEAR);
-    return A_KEY.test(after) || A_LETTER.test(before + after) || (word === 'l' && ((!/[A-Za-z]/u.test(before) && /^\s+(?!(?:or|and)\s)[A-Za-z]/iu.test(after)) || !(VERDICT_BEFORE.test(before) || (/[A-Za-z]{3,}\s+$/u.test(before) && SENTENCE_END.test(after))) || SPACED_OUT.test(before + word + after)));
+    return A_KEY.test(after) || LETTER_AFTER.test(after) || (!/[A-Za-z]/u.test(before) && KEY_SUBJECT.test(after)) || A_LETTER.test(before + after) || (word === 'l' && ((!/[A-Za-z]/u.test(before) && /^\s+(?!(?:or|and)\s)[A-Za-z]/iu.test(after)) || !(VERDICT_BEFORE.test(before) || (/[A-Za-z]{3,}\s+$/u.test(before) && SENTENCE_END.test(after))) || SPACED_OUT.test(before + word + after)));
   },
-  np: (word, before, after) => /^\s*\?/.test(after) || (word === 'NP' && inSentence(before)),
+  // A server, a team: the answer to thanks opens, or ends what is said.
+  np: (word, before, after) => /^\s*\?/.test(after) || (word === 'NP' && inSentence(before)) || (/[A-Za-z]\s+$/u.test(before.replace(MENTION, '')) && !SENTENCE_END.test(after) && !/(?<![A-Za-z])(?:yea|yeah|yep|yes|of course|its|it['’]s|oh|ok|okay|lol|thanks|ty|sure|bro|man|no|np)\s+$/iu.test(before)),
+  gl: (_, before, after) => /\/$/.test(before) || /^[/;]/.test(after),
+  // The name of a game.
+  gtfo: (_, before) => /(?<![A-Za-z])play(?:s|ed|ing)?\s+$/iu.test(before),
+  // Told as "keep yourself safe", the letters are what the joke is about.
+  kys: (_, before, after) => /(?<![A-Za-z])(?:keep|kiss) your/iu.test(before + after),
+  // Warsong Gulch.
+  wsg: (_, before) => /(?<![A-Za-z])(?:in|into)\s+$/iu.test(before),
+  // Miss Fortune.
+  mf: (_, before, after) => /(?<![A-Za-z])(?:ap|ad|crit|lethality)\s+$/iu.test(before) || /^\s+(?:[qwer]|ult)(?![A-Za-z])/iu.test(after),
   brb: (_, __, after) => /^\s+(?:screen|scene|music|song|overlay|timer)(?![A-Za-z])/iu.test(after),
   gtg: (_, before) => TO_BE_BEFORE.test(before),
   // A shop for game accounts too.
@@ -311,8 +326,9 @@ const NOT_THERE: Record<string, (word: string, before: string, after: string) =>
   sm: (word, before) => word !== 'sm' && inSentence(before),
   fs: (word, before) => word === 'Fs' && inSentence(before),
   rn: (word, before) => word === 'RN' && /(?<![A-Za-z])(?:an?|as|the)\s+$/iu.test(before),
-  jk: (word, _, after) => word === 'JK' && /^\s+\p{Lu}\p{Ll}/u.test(after),
-  fr: (word, before, after) => (word === 'Fr' && (inSentence(before) || /^\.\s*[A-Za-z]/u.test(after))) || (word === 'FR' && /[A-Za-z\d]\s*$/u.test(before) && /^\s*\p{Ll}/u.test(after)) || (/\($/.test(before) && /^\)/.test(after)),
+  jk: (word, before, after) => /(?<![A-Za-z])(?:not|leave|and|with|by)\s+$/iu.test(before) || word === 'JK' && /^\s+\p{Lu}\p{Ll}/u.test(after),
+  // "Thnks fr th Mmrs" is "for".
+  fr: (word, before, after) => (/(?<![A-Za-z])tha?n?ks\s+$/iu.test(before) && /^\s+the?(?![A-Za-z])/iu.test(after)) || (word === 'Fr' && (inSentence(before) || /^\.\s*[A-Za-z]/u.test(after))) || (word === 'FR' && /[A-Za-z\d]\s*$/u.test(before) && /^\s*\p{Ll}/u.test(after)) || (/\($/.test(before) && /^\)/.test(after)),
   // The animal, unless someone is called one.
   goat: (word, before, after) => word !== 'GOAT' && !((GOAT_BEFORE.test(before) || !/[A-Za-z]/u.test(before) || /^[^A-Za-z\d]*(?:the|da)\s+$/iu.test(before)) && (SENTENCE_END.test(after) || /^ (?:of|at)(?![A-Za-z])/iu.test(after))),
   probs: (_, before, after) => A_PROBLEM.test(before) || (/(?<![A-Za-z])most\s+$/iu.test(before) && /^\s+(?:are|were|come|came|of|with|in|on|can|get|got|have|start)(?![A-Za-z])/iu.test(after)),
@@ -326,7 +342,7 @@ const NOT_THERE: Record<string, (word: string, before: string, after: string) =>
   sus: (_, __, after) => /^\s+(?:someone|somebody|him|her|them|me|out(?! of)|you|u)(?![A-Za-z])/iu.test(after),
   bs: (word, before, after) => (word === 'Bs' && inSentence(before)) || /(?<![A-Za-z])(?:my|his|her|a)\s+$/iu.test(before) || /^\s+degree/iu.test(after),
   blud: (_, before) => /young\s+$/iu.test(before),
-  tn: (word, before, after) => (word === 'TN' && /[A-Za-z]/u.test(before + after)) || /(?:nashville|memphis|knoxville),?\s+$/iu.test(before),
+  tn: (word, before, after) => (word === 'TN' && /[A-Za-z]/u.test(before + after)) || /(?:nashville|memphis|knoxville|(?<![A-Za-z])(?:in|from)),?\s+$/iu.test(before),
   shi: (word, before, after) => (word === 'Shi' && /[A-Za-z]/u.test(before)) || /^(?:-[A-Za-z]| ?tzu)/iu.test(after),
   shii: (_, __, after) => /^-[A-Za-z]/u.test(after),
   // The college team, and a name: "Unc Knife".
@@ -334,9 +350,15 @@ const NOT_THERE: Record<string, (word: string, before: string, after: string) =>
   // Battlecruisers.
   bcs: (word) => word === 'BCs',
 };
-/** In a name, a command, a hashtag, a link or a file: "@ngl", "!np", "example.com/idk", "brb.png". Not "nvm.he left" or "idc/idek". */
-const HELD_BEFORE = /(?:[@#_]|[A-Za-z]-|(?<![A-Za-z\d])[!/]|[A-Za-z]\.[A-Za-z]{2,}\/\S*)$/u;
-const HELD_AFTER = new RegExp(latin(String.raw`^(?:_|[-’]\p{L}|${SITE})`), 'iu');
+/** Those that say a whole clause: after "the" or "my", or beside an "=", they are a thing or the letters themselves ("my WSG", "KYS = ..."). */
+const CLAUSES: ReadonlySet<string> = new Set(['ngl', 'icl', 'tbh', 'tbf', 'imo', 'nvm', 'wdym', 'istg', 'ong', 'idc', 'idek', 'ikr', 'lmk', 'hbu', 'wyd', 'jk', 'dw', 'iirc', 'idgaf', 'idfk', 'stfu', 'gtfo', 'kys', 'brb', 'gtg', 'ttyl', 'omw', 'hmu', 'wsg', 'wsp', 'hru', 'ffs', 'fml', 'jfc', 'ily', 'ilysm', 'ihy']);
+const NAMED_BEFORE = /(?:(?<![A-Za-z])(?:an?|the|my|your|ur|his|their|our|aka)\s+|=\s*)$/iu;
+/** "L OMEGALUL L", "W H OMEGALUL": the emote stands for an O. */
+const SPELLED_WITH_EMOTE_BEFORE = /(?<![A-Za-z])[A-Za-z]{1,3}\s+omegalul\s+$/iu;
+const SPELLED_WITH_EMOTE_AFTER = /^\s+(?:[A-Za-z]\s+)?omegalul\s+[A-Za-z]{1,2}(?![A-Za-z])/iu;
+/** In a name, a command, a hashtag, a link or a file: "@ngl", "!np", "example.com/idk", "brb.png", "np++", "fr*nch". Not "nvm.he left" or "idc/idek". */
+const HELD_BEFORE = /(?:[@#_*=]|[A-Za-z]-|(?<![A-Za-z\d])[!/]|[A-Za-z]\.[A-Za-z]{2,}\/\S*)$/u;
+const HELD_AFTER = new RegExp(latin(String.raw`^(?:[_*=]|\+\+|[-’]\p{L}|${SITE})`), 'iu');
 const EMOTE_BEFORE = /(?:^|\s):$/u;
 /** "idts he won" doubts it: "I don't think so he won" would say he did. */
 const CLAUSE_AFTER = /^\s+(?:i|u|you|he|she|it|we|they|this|that|the|there|his|her|my|your|their|its|people|anyone)(?![A-Za-z])/iu;
@@ -391,11 +413,11 @@ const SAID_PLAINLY = rules([
   [`throwing (?:the|this) (?:game|match|round)${END}`, 'losing the game on purpose'],
   [`stop throwing(?= (?:bro|bruh|man|dude|guys)${STOP})`, 'stop losing on purpose'],
   [`stop throwing (?:games|ranked|(?:my|our) (?:games|ranked))${STOP}`, 'stop losing games on purpose'],
-  [`((?:song|beat|track|clip|outfit|fit|intro|game|stream)(?:['’]?s| is| was)${VERY}) fire${STOP}`, '$1 amazing'],
+  [`((?:song|beat|track|clip|outfit|fit|intro|game|stream)(?:['’]s| is| was)${VERY}) fire${STOP}`, '$1 amazing'],
   [`((?:this|that|it)(?:['’]?s| is| was) (?:so|straight|pure|absolutely)) fire${STOP}`, '$1 amazing'],
   ['(what|such) a banger (song|track|beat|tune|clip|video|game|remix)', '$1 a great $2'],
   [`(what|such) a banger${END}`, '$1 a great one'],
-  [`((?:game|song|stream|show|movie|food|map|skin|update|content)(?:['’]?s| is| was)${VERY}|(?:this|that|it)(?:['’]?s| is| was) ${INTENSE}|^(?:so|kinda|pretty|super)) mid${END}`, '$1 mediocre'],
+  [`((?:game|song|stream|show|movie|food|map|skin|update|content)(?:['’]s| is| was)${VERY}|(?:this|that|it)(?:['’]?s| is| was) ${INTENSE}|^(?:so|kinda|pretty|super)) mid${END}`, '$1 mediocre'],
   [`(${ONE}${IS})${VERY} washed(?: up)?${STOP}`, '$1 not as good as before'],
   [`(${ONE}${IS})(?: just| actually| really)? so washed(?: up)?(?! (?:and|now|today|tonight)(?!\\p{L}))${END}`, '$1 not as good as before'],
   [`${NOUN_NEXT}w take${END}`, 'good opinion'],
@@ -408,10 +430,11 @@ const SAID_PLAINLY = rules([
   ['^(?:lowkey|low-key|lwk|lowk|highkey|high-key)(?= (?:this|that|the|i|my|he|she|we|they|you|it|im|its)(?!\\p{L}))', 'honestly'],
   [String.raw`(?<=^[^\p{L}\p{N}]*)(?:lowkey|low-key|lwk|lowk)(?= (?:need|want|wanna|love|hate|miss|think|feel|wish|hope|like)(?!\p{L}))`, 'I kind of'],
   [String.raw`(?<=^[^\p{L}\p{N}]*)lowk(?= \p{L})`, 'honestly'],
-  [String.raw`(?<=^|(?<!\p{L})(?:i|im|i['’]m|he|she|we|they|you|u|bro|is|was|are|am|['’]s|and|but) )(?:lowkey|low-key|lwk|lowk)(?= \p{L})`, 'kind of'],
+  [String.raw`(?<=^|(?<!\p{L})(?:i|im|i['’]m|he|she|we|they|you|u|bro|is|was|are|am|['’]s|and|but) )(?:lowkey|low-key|lwk|lowk)(?: kinda)?(?= \p{L})`, 'kind of'],
   [String.raw`(?<=^|(?<!\p{L})(?:i|im|i['’]m|he|she|we|they|you|u|bro|is|was|are|am|['’]s|and|but) )(?:highkey|high-key)(?= \p{L})`, 'really'],
   [`(${WHO}${IS}${VERY}) tilted${END}`, '$1 angry'],
-  [`(${WHO}${IS}${VERY}) trippin(?:g|['’])?${END}`, '$1 talking nonsense'],
+  // Of oneself it is as often the drug.
+  [`(${WHO.replace('i|', '')}${IS}${VERY}) trippin(?:g|['’])?${END}`, '$1 talking nonsense'],
   [`stop glazing${END}`, 'stop flattering people'],
   [String.raw`(stop|keep|keeps|${WHO}${IS}${VERY}) glazing (him|her|them|me|this guy|bro)`, '$1 flattering $2'],
   [`(${WHO}${IS}${VERY}) glazing${END}`, '$1 flattering people'],
@@ -424,7 +447,6 @@ const SAID_PLAINLY = rules([
   ['so goated', 'so good'],
   [`(^|${WHO}${IS} )(?:the )?goated${END}`, '$1the best'],
   ['the goated', 'the best'],
-  [`(?<=^[^\\p{L}\\p{N}]*(?!(?:not|aint|isnt|\\p{L}+ly|still|so|too|looks?|sounds?|seems?|feels?|be|are|am|most|this|that|ts|really|very|pretty|kinda|is|was|and|just|lowkey|actually|holy|w+|my|ur|gg+s?|lo+l+|lma+o+|lmfa+o+|(?:ha)+h*|ye+a+h*|yes+|y[eu]+p+|nah+|no+|nope+|super|wt[fh]|omg+|wow+|damn+|ok+|okay+|oh+|hell|bro+|bruh+|dude|man+|chat|you|yall|we|they|thats|ty|thanks|hey+|yo+|ngl|icl|tbh|fr|frfr|ong|imo)(?!\\p{L}))\\p{L}{2,}\\s)goated${STOP}`, 'is amazing'],
   ['goated', 'amazing'],
   ['(got|get|gets|was|were|been) one[ -]?tapped', '$1 killed in one shot'],
   ['one[ -]?tapped (him|her|them|me|you|us)(?! (?:on|in|with))', 'killed $1 in one shot'],
@@ -452,7 +474,7 @@ function tableWord(word: string): string {
 }
 
 function saysWith(before: string, after: string): boolean {
-  return (!VERDICT_BEFORE.test(before) || (/(?<![A-Za-z])(?:is|was|this|chat)\s+$/iu.test(before) && WITH_SOMEONE.test(after)) || /(?<![A-Za-z])(?:im|i['’]m|am|is|are|u|you|we|all) good\s+$/iu.test(before)) && WITH_BEFORE.test(before) && WITH_AFTER.test(after);
+  return (!VERDICT_BEFORE.test(before) || (/(?<![A-Za-z])(?:is|was|this|chat)\s+$/iu.test(before) && WITH_SOMEONE.test(after)) || /(?<![A-Za-z])(?:im|i['’]m|am|is|are|u|you|we|all) good\s+$/iu.test(before)) && WITH_BEFORE.test(before.replace(MENTION, '')) && WITH_AFTER.test(after);
 }
 
 /** After these the word is part of what is said: "what does tbh mean", "be fr". */
@@ -465,11 +487,13 @@ const IN_PASSING = new RegExp(latin(String.raw`(?<=[\p{L}\p{N}'’)%])${NOT_ASID
 const OPENS = new RegExp(latin(String.raw`(?<=^(?:${MARK_SOURCE}|[^\p{L}\p{N}])*(?<![\p{L}\p{N}@#!/_])(?:ngl|icl|tbh|smf?h))\s+(?=(?!at(?!\p{L}))\p{L})`), 'iu');
 /** "The greatest of all time" came back as a size, "the best of all time" does not. "The goat of football" is the best of football. */
 const GOAT_OF = /^\s+(?:of|in|at)(?![A-Za-z])/iu;
+/** "They pmo", "that would pmo": not "they pisses me off". */
+const PLURAL_BEFORE = /(?<![A-Za-z])(?:i|you|u|we|they|yall|y['’]all|people|to|not|do|dont|dnt|don['’]t|will|would|can|could|might|gon|gonna|finna|bouta|[A-Za-z]{2,}(?<!thi|hi|i|s|u)s)\s+$/iu;
 /** "My irl friend": "my in real life friend" broke the sentence. */
 const REAL_LIFE_AFTER = /^\s+(?:friends?|bf|gf|boyfriend|girlfriend|streams?|streamers?|streaming|missions?|equipment|jobs?|money|content|fights?|girls?|setup)(?![A-Za-z])/iu;
 
 /** "What does ngl mean", "whats tbh", "ngl means not gonna lie": the letters themselves are asked about. */
-const ASKED_ABOUT = new RegExp(latin(String.raw`(?<!\p{L})what(?: does|['’]?s| is) (\p{L}[\p{L}\d]+) (?:even |actually )?(?:mean|stand)|(?:what(?:['’]?s| is)|define) (ngl|icl|tbh|tbf|smf?h|idc|idgaf|idek|idfk|imo|iirc|istg|ong|atp)[\s?!.]*$|^[^\p{L}\p{N}]*(\p{L}[\p{L}\d]+) (?:means|stands for|is short for)(?!\p{L})`), 'iu');
+const ASKED_ABOUT = new RegExp(latin(String.raw`(?<!\p{L})what(?: does|['’]?s| is) (\p{L}[\p{L}\d]+) (?:even |actually )?(?:mean|stand)|(?:what(?:['’]?s| is)|define) (ngl|icl|tbh|tbf|smf?h|idc|idgaf|idek|idfk|imo|iirc|istg|ong|atp|brb|gtg|kys|wsg|fym|iykyk|pmo|hmu)[\s?!.]*$|^[^\p{L}\p{N}]*(\p{L}[\p{L}\d]+) (?:means|stands for|is short for)(?!\p{L})`), 'iu');
 
 function isAskedAbout(text: string): boolean {
   const asked = ASKED_ABOUT.exec(text);
@@ -479,23 +503,28 @@ function isAskedAbout(text: string): boolean {
 export function spellOutAbbreviations(text: string): string {
   // The rules count A to Z as the letters (`latin`): "Léa" would read as an L.
   if (/(?![A-Za-z])\p{L}/u.test(text) || isAskedAbout(text)) return text;
-  const plain = sayInContext(sayPlainly(text)).replace(RUN_TOGETHER, ', brb').replace(/(?<![A-Za-z\d])(?:(fr)(?:\s+fr)+|(smh) my head)(?![A-Za-z\d])/giu, '$1$2').replace(/(?<![A-Za-z\d])i['’]?m ngl(?=\s+[A-Za-z])/iu, 'ngl').replace(ASIDE, (space, offset: number, text: string) => (inSentence(text.slice(0, offset)) && !text.startsWith('Fr', offset + space.length) ? ', ' : space)).replace(IN_PASSING, ', $1,').replace(OPENS, ', ').replace(/[A-Za-z\d']+/gu, (word, offset: number, text: string) => {
+  const plain = sayInContext(sayPlainly(text)).replace(RUN_TOGETHER, ', brb').replace(/(?<![A-Za-z\d])(?:(fr)(?:\s+fr)+|(smh) (?:my )?head)(?![A-Za-z\d])/giu, '$1$2').replace(/(?<![A-Za-z\d])i['’]?m ngl(?=\s+[A-Za-z])/iu, 'ngl').replace(ASIDE, (space, offset: number, text: string) => (inSentence(text.slice(0, offset)) && !text.startsWith('Fr', offset + space.length) ? ', ' : space)).replace(IN_PASSING, ', $1,').replace(OPENS, ', ').replace(/[A-Za-z\d']+/gu, (word, offset: number, text: string) => {
     const key = tableWord(word.toLowerCase());
     const plain = SPELLED_OUT.get(key);
     if (!plain) return word;
     const before = text.slice(0, offset);
     const after = text.slice(offset + word.length);
     if (word === 'w' && saysWith(near(before), after.slice(0, NEAR))) return 'with';
-    if ((QUOTED.test(before) && UNQUOTED.test(after)) || (EMOTE_BEFORE.test(before) && after.startsWith(':')) || HELD_BEFORE.test(before) || HELD_AFTER.test(after) || NOT_THERE[key]?.(word, before, after)) return word;
+    if ((QUOTED.test(before) && UNQUOTED.test(after)) || (EMOTE_BEFORE.test(before) && after.startsWith(':')) || HELD_BEFORE.test(before) || HELD_AFTER.test(after) || SPELLED_WITH_EMOTE_BEFORE.test(before) || SPELLED_WITH_EMOTE_AFTER.test(after) || (CLAUSES.has(key) && (NAMED_BEFORE.test(before) || /^\s*=/.test(after))) || NOT_THERE[key]?.(word, before, after)) return word;
     // A lone letter against a dot or a slash is an initial or a shorthand:
-    // "L.A.", "w/ the boys". Only a free-standing W or L is the verdict.
-    if (word.length === 1 && /[./&-]/.test((text[offset - 1] ?? '') + (text[offset + 1] ?? ''))) return word;
+    // "L.A.", "w/ the boys", "l;ove", ":L". Only a free-standing W or L is the verdict.
+    if (word.length === 1 && (/[./&-]/.test((text[offset - 1] ?? '') + (text[offset + 1] ?? '')) || /[:;,~]$/.test(before) || /^[:;,~][A-Za-z\d]/.test(after))) return word;
     if (plain === SPELLED_OUT.get('idts') && CLAUSE_AFTER.test(after)) return "I don't think";
     if (key === 'goat' && GOAT_OF.test(after)) return 'best';
+    if (key === 'goat' && /(?<![A-Za-z])my\s+$/iu.test(before)) return 'idol';
+    if (key === 'pmo' && PLURAL_BEFORE.test(before)) return 'piss me off';
+    if (key === 'tfw' && /^\s+when(?![A-Za-z])/iu.test(after)) return 'that feeling';
+    if (key === 'ull' && /(?<![A-Za-z])(?:you|u)\s+$/iu.test(before)) return 'will';
+    if (key === 'nbd' && /^\s+(?:will|can|cares?|knows?|gonn?a?|even)(?![A-Za-z])/iu.test(after)) return 'nobody';
     if (key === 'irl' && REAL_LIFE_AFTER.test(after)) return 'real-life';
     if (plain === 'gotta go' && GOODBYE_AFTER.test(after)) return 'gotta go,';
     return plain;
-  });
+  }).replace(/(?<![A-Za-z\d])(a)n (?=loss(?![A-Za-z]))/giu, '$1 ');
   // The worker refuses a longer text: a wall of "no cap" goes as typed rather than not at all.
   return plain.length > MAX_TEXT_LENGTH ? text : plain;
 }

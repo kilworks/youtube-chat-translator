@@ -61,7 +61,7 @@ describe('the same letters in their ordinary sense', () => {
     ['alr done', 'already done'], ['yeah alr seen it', 'yeah already seen it'], ['i will take the L', 'i will accept defeat'], ['mod me pls', 'make me a moderator pls'],
     ['whats ure name', 'whats your name'], ['ure stream is great', 'your stream is great'], ['ure so good', "you're so good"], ['ure 6k or below', "you're 6k or below"], ['i want to kms', 'i want to kill myself'],
     ['go give him a follow', 'go follow him'], ['cba bro', 'too lazy bro'], ['cba anymore', 'too lazy'], ['cba to play', 'too lazy to play'],
-    ['stop malding', 'stop getting furious'], ['he started malding', 'he started getting furious'], ['he is malding', 'he is furious'],
+    ['stop malding', 'stop getting furious'], ['he started malding', 'he started getting furious'], ['he is malding', 'he is fuming'],
     ['mods let me chat', 'mods let me chat'], ['please let him chat', 'please let him chat'], ['it happened again chat', 'it happened again, everyone'],
     ['what does ngl mean', 'what does ngl mean'], ['whats tbh', 'whats tbh'], ['ngl means not gonna lie', 'ngl means not gonna lie'], ['what does he mean ngl', 'what does he mean honestly'],
     ["i'm cba with this", "I can't deal with this"], ['im so cba with this game', "I so can't deal with this game"], ['i cba with this', "I can't deal with this"], ['i really cba with him', "I really can't deal with him"],
@@ -95,11 +95,11 @@ describe('slang in full words, where the line shows the chat sense', () => {
   read([
     ['W stream', 'awesome stream'], ['bet', 'got it'], ['aight bet', 'alright, got it'], ['say less', 'got it'], ['based', 'well said'], ['facts', 'so true'], ['no shot', 'no way'],
     ['on god he is good', 'I swear he is good'], ['be fr', 'be serious'], ['lmao im dead', "lmao I'm dying of laughter"],
-    ["that's wild", "that's crazy"], ['he took the L', 'he lost'], ['this game is ass', 'this game is terrible'], ['that looks bussin', 'that looks delicious'],
+    ["that's wild", "that's crazy"], ['he took the L', 'he lost'], ['this game is ass', 'this game is terrible'], ['that looks bussin', 'that looks amazing'],
     ['he got drip', 'he got style'], ['he rizzed her up', 'he charmed her'], ['this show is peak', 'this show is amazing'], ['that song goes hard', 'that song is amazing'],
     ['stop yapping', 'stop talking nonstop'], ['he is crashing out', 'he is having a tantrum'], ['you are coping', 'you are in denial'],
     ['bro is tweaking', 'bro is acting crazy'], ['he is flexing on us', 'he is showing off to us'], ['he got mogged', 'he got outclassed'],
-    ['he threw the game', 'he lost the game on purpose'], ['stop griefing', 'stop sabotaging the game'],
+    ['he threw the game', 'he lost the game'], ['stop griefing', 'stop sabotaging the game'],
     ['this is his smurf', 'this is his secondary account'], ['he is a smurf', 'he is playing on a low-rank account'], ["that's a dub", "that's a win"], ['my parlay died', 'my combined bet died'],
     ['he dipped', 'he left'], ['thanks my g', 'thanks my friend'],
   ]);
@@ -175,7 +175,7 @@ describe('W, and the new words', () => {
   it.each([
     ["when i'm w my mom", "when i'm with my mom"], ['off to a good start w the team', 'off to a good start with the team'],
     ['playing w you is fun', 'playing with you is fun'], ['got the w', 'got the win'], ['that was a big w bro', 'that was a big win bro'],
-    ['w w w', 'win win win'], ['put w in the chat', 'put win in the chat'], ['another W for us', 'another win for us'], ['that is an L', 'that is an loss'],
+    ['w w w', 'win win win'], ['put w in the chat', 'put win in the chat'], ['another W for us', 'another win for us'], ['that is an L', 'that is a loss'],
     ['take the l', 'accept defeat'], ['that was fun, w', 'that was fun, win'],
     ['w or l chat?', 'win or loss chat?'], ['ight im out', 'alright im out'], ['srsly bro', 'seriously bro'], ['ight bet', 'alright, got it'], ['that was w content', 'that was win content'], ['that’s wild asf', 'that’s so damn crazy'], ['actual w i told you', 'actual win i told you'], ['oh yeah this a def w', 'oh yeah this a def win'], ['l or w', 'loss or win'], ['huge w my guy', 'huge win my guy'], ['easy w that was clean', 'easy win that was clean'],
     ['congrats on the W', 'congrats on the win'], ['he left with the W', 'he left with the win'], ['huge W after that fight', 'huge win after that fight'],
@@ -295,7 +295,7 @@ describe('what a third of the judged lines still got wrong', () => {
     ['take honda gng', 'take honda, bro'], ['that is good fr fr', 'that is good, for real'], ['fade tbh u can land it', 'fade, honestly, u can land it'],
     // The verdict on a name or a thing, good or bad.
     ['L mods', 'terrible mods'], ['LL CARDI LL', 'terrible CARDI'], ['L Tays', 'Tays is terrible'], ['yea w car choice', 'yea awesome car choice'],
-    ["that's such a w stream", "that's such an awesome stream"], ['Ts peak', 'this is amazing'], ['ray goated', 'ray is amazing'], ['holy peak we need this', 'this is amazing, we need this'],
+    ["that's such a w stream", "that's such an awesome stream"], ['Ts peak', 'this is amazing'], ['ray goated', 'ray amazing'], ['holy peak we need this', 'this is amazing, we need this'],
     // Words that broke the sentence around them.
     ['who is the GOAT of tennis?', 'who is the best of tennis?'], ['my irl friend', 'my real-life friend'], ['do it irl', 'do it in real life'],
     ['Leon type shi', 'Leon or something like that'], ['long ass stream', 'long stream'], ['lock in', 'stay focused'], ['you mfs', 'you people'],
@@ -334,7 +334,7 @@ describe('chat as a verb', () => {
 it.each(['super', 'yup', 'yep', 'nope', 'lol', 'gg', 'wow', 'omg', 'yeah', 'bro', 'chat', 'haha', 'you', 'they', 'thats', 'ok', 'lmaoo', 'yooo', 'brooo'])('does not say that "%s" is amazing', (word) => {
   expect(spellOutAbbreviations(`${word} goated`)).toBe(`${word} amazing`);
 });
-it.each([['wtf goated', 'wtf amazing'], ['super goated player', 'super amazing player'], ['superman goated', 'superman is amazing'], ['ngl goated', 'honestly, amazing'], ['fr goated', 'for real amazing']])('reads %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
+it.each([['wtf goated', 'wtf amazing'], ['super goated player', 'super amazing player'], ['superman goated', 'superman amazing'], ['ngl goated', 'honestly, amazing'], ['fr goated', 'for real amazing']])('reads %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
 
 // "Hell" and "fuck" before "mean" are a question only when it is put to someone.
 describe('what someone means', () => {
@@ -350,4 +350,36 @@ describe('the weight of the rules', () => {
     expect(re.source).not.toMatch(/\\p\{[LN]\}/i);
     expect(re.source).toContain(String.raw`([A-Za-z]+)[^A-Za-z\d]+x[a-df-z]ed\[[A-Za-z]`);
   });
+});
+
+describe('what every rule did to two million chat lines', () => {
+  it.each([
+    // The word before "goated" is a name as often as not: saying "is" was a guess.
+    ['mega goated', 'mega amazing'], ['wtff goated', 'wtff amazing'], ['bad goated', 'bad amazing'], ['the ramen goated', 'the ramen amazing'],
+    // A verdict has to be due, in capitals too.
+    ['that is an L', 'that is a loss'], ['this looks like an L', 'this looks like a loss'], ['he took his W', 'he took his win'], ["that's a W lol", "that's a win lol"], ['massive L, bro', 'massive loss, bro'],
+    ["that's a w cause he left", "that's a win cause he left"],
+    // The words around settle the form.
+    ['they pmo', 'they piss me off'], ['that would pmo', 'that would piss me off'], ['this pmo', 'this pisses me off'], ['thanks for pmo', 'thanks for pissing me off'],
+    ['tfw when he leaves', 'that feeling when he leaves'], ['nbd will know', 'nobody will know'], ['nbd bro', 'no big deal bro'], ['smh my head', 'what a shame'],
+    ['ure cooked', "you're cooked"], ['ure hungry', "you're hungry"], ['ure young', "you're young"], ['what is in ure bag', 'what is in your bag'],
+    ['brb rq', 'be right back real quick'], ['let me check rq', 'let me check real quick'], ['play sum music', 'play some music'], ['that was sum crazy', 'that was something crazy'],
+    ['get his dumb ahh out', 'get his dumb ass out'], ['he got his old ahh', 'he got his old ass'], ['dumb ahh', 'stupid'],
+    ['sub only', 'subscribers-only mode'], ['sub only stream', 'subscribers-only stream'], ['a new sub emote', 'a new subscriber emote'], ['new sub emotes', 'new subscriber emotes'],
+    ['can i prime sub here', 'can i subscribe with Prime here'], ["he's a tier 3 sub", "he's a tier 3 subscriber"], ['gift me a tier 3 sub', 'gift me a tier 3 subscription'],
+    ['this music is bussin', 'this music is amazing'], ['this food is bussin', 'this food is amazing'], ['this game is complete ass', 'this game is complete garbage'], ['absolute peak', 'absolute perfection'],
+    ['he yapped too much', 'he chattered too much'], ['they are both crashouts', 'they are both hotheads'], ['another crash outs compilation', 'another tantrums compilation'],
+    ['bro is aura farming', 'bro is showing off'], ['stop trying to aura farm', 'stop trying to show off'], ['this rage bait', 'this provocation'], ["that's rage bait", "that's a provocation"],
+    ['he is malding hard', 'he is fuming hard'], ['he is a backseater', 'he is a know-it-all'], ['no more backseaters', 'no more know-it-alls'], ['run it down mid lane', 'lose on purpose'],
+    ['she threw that round', 'she lost that round'], ['no shot at winning this', 'no chance at winning this'], ['no shot he did that', 'no way he did that'], ['good but alr', 'good but alright'],
+    ['52 hours W', '52 hours win'], ['mom and dad W', 'mom and dad win'], ['WW o7', 'awesome o7'], ['stand up this is ass', 'stand up this is terrible'],
+  ])('reads %s', (typed, plain) => { expect(spellOutAbbreviations(typed!)).toBe(plain); });
+  it.each([
+    'can you now chat', 'should we now chat', 'could they now chat', 'we now chat', 'they want to now chat',
+    'your W gives a shield', 'W is a champion ability', 'W and smite', 'cast W on him', 'wait for ur W', 'this sum of money', 'he has no W', 'press ctrl+w', 'alt + W', 'throw a W and Q', 'gotta w that one', 'L is black, light is white',
+    'stop playing L OMEGALUL L', 'W H OMEGALUL asked', 'l;ove this', 'still no haircut :L', 'fr*nch people', 'open it in np++', 'KYS = keep yourself safe', 'does np pay him',
+    'my WSG grind', 'have you played GTFO', 'check the IMO', 'leave jk alone', 'a good AP mf', 'the drive from tn', 'she got her own probs',
+    'that was a good rq', 'i cant even rq', 'yall cant type shit', 'water beats fire', 'he shows mid', 'kick his ass', 'we got swag and goodies', 'You are cheeks', 'I think im tripping', 'whats brb', 'thnks fr the memories',
+  ])('leaves %s as typed', (typed) => { expect(spellOutAbbreviations(typed)).toBe(typed); });
+  it.each(['how is he now chat', 'watch him lose now chat', 'can we go now, chat'])('still calls the chat in %s', (typed) => { expect(spellOutAbbreviations(typed)).toBe(typed.replace(/,? chat$/, ', everyone')); });
 });
