@@ -424,7 +424,7 @@ const SAID_PLAINLY = rules([
   ['so goated', 'so good'],
   [`(^|${WHO}${IS} )(?:the )?goated${END}`, '$1the best'],
   ['the goated', 'the best'],
-  [`(?<=^[^\\p{L}\\p{N}]*(?!(?:not|aint|isnt|\\p{L}+ly|still|so|too|looks?|sounds?|seems?|feels?|be|are|am|most|this|that|ts|really|very|pretty|kinda|is|was|and|just|lowkey|actually|holy|w+|my|ur|gg+s?|lo+l+|lma+o+|lmfa+o+|(?:ha)+h*|ye+a+h*|yes+|nah+|no+|omg+|wow+|damn+|ok+|okay+|oh+|hell|bro+|bruh+|dude|man+|chat|you|yall|we|they|thats|ty|thanks|hey+|yo+|ngl|icl|tbh|fr|frfr|ong|imo)(?!\\p{L}))\\p{L}{2,}\\s)goated${STOP}`, 'is amazing'],
+  [`(?<=^[^\\p{L}\\p{N}]*(?!(?:not|aint|isnt|\\p{L}+ly|still|so|too|looks?|sounds?|seems?|feels?|be|are|am|most|this|that|ts|really|very|pretty|kinda|is|was|and|just|lowkey|actually|holy|w+|my|ur|gg+s?|lo+l+|lma+o+|lmfa+o+|(?:ha)+h*|ye+a+h*|yes+|y[eu]+p+|nah+|no+|nope+|super|wt[fh]|omg+|wow+|damn+|ok+|okay+|oh+|hell|bro+|bruh+|dude|man+|chat|you|yall|we|they|thats|ty|thanks|hey+|yo+|ngl|icl|tbh|fr|frfr|ong|imo)(?!\\p{L}))\\p{L}{2,}\\s)goated${STOP}`, 'is amazing'],
   ['goated', 'amazing'],
   ['(got|get|gets|was|were|been) one[ -]?tapped', '$1 killed in one shot'],
   ['one[ -]?tapped (him|her|them|me|you|us)(?! (?:on|in|with))', 'killed $1 in one shot'],

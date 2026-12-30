@@ -326,15 +326,15 @@ describe('what a third of the judged lines still got wrong', () => {
 
 // Seen on merged rules: "chat" after "let me" is the verb, not the people watching.
 describe('chat as a verb', () => {
-  it.each(['mods let me chat', 'why wont it let me chat', 'dont let him chat', 'it makes me chat', 'finally i can now chat', 'why cant i now chat'])('leaves %s', (line) => { expect(spellOutAbbreviations(line)).toBe(line); });
-  it.each([['did you see him chat', 'did you see him, everyone'], ['watch me chat', 'watch me, everyone'], ['help me chat', 'help me, everyone'], ['can i now, chat', 'can i now, everyone']])('still calls the chat in %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
+  it.each(['mods let me chat', 'why wont it let me chat', 'dont let him chat', 'it makes me chat', 'finally i can now chat', 'why cant i now chat', 'can we now chat', 'can we now chat?', 'why cant we now chat'])('leaves %s', (line) => { expect(spellOutAbbreviations(line)).toBe(line); });
+  it.each([['can we go now chat', 'can we go now, everyone'], ['can we now, chat', 'can we now, everyone'], ['did you see him chat', 'did you see him, everyone'], ['watch me chat', 'watch me, everyone'], ['help me chat', 'help me, everyone'], ['can i now, chat', 'can i now, everyone']])('still calls the chat in %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
 });
 
 // A reaction before "goated" is not the thing that is goated: "lol goated" came out as "lol is amazing".
-it.each(['lol', 'gg', 'wow', 'omg', 'yeah', 'bro', 'chat', 'haha', 'you', 'they', 'thats', 'ok', 'lmaoo', 'yooo', 'brooo'])('does not say that "%s" is amazing', (word) => {
+it.each(['super', 'yup', 'yep', 'nope', 'lol', 'gg', 'wow', 'omg', 'yeah', 'bro', 'chat', 'haha', 'you', 'they', 'thats', 'ok', 'lmaoo', 'yooo', 'brooo'])('does not say that "%s" is amazing', (word) => {
   expect(spellOutAbbreviations(`${word} goated`)).toBe(`${word} amazing`);
 });
-it.each([['ngl goated', 'honestly, amazing'], ['fr goated', 'for real amazing']])('reads %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
+it.each([['wtf goated', 'wtf amazing'], ['super goated player', 'super amazing player'], ['superman goated', 'superman is amazing'], ['ngl goated', 'honestly, amazing'], ['fr goated', 'for real amazing']])('reads %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
 
 // "Hell" and "fuck" before "mean" are a question only when it is put to someone.
 describe('what someone means', () => {
