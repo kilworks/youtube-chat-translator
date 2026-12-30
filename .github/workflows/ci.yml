@@ -55,6 +55,8 @@ jobs:
             dist/
             release/
           retention-days: 14
+      # Last: dist/ is still the Firefox bundle, opened here in the image's own Firefox.
+      - run: node test/e2e/firefox-load.mjs
 
   # The 41 offline browser gates: the built extension loaded in Chromium, with
   # every network call routed to a fake. They were run by hand only, and bugs
