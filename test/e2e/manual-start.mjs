@@ -78,7 +78,7 @@ async function run(mode) {
     await page.bringToFront();
     const label = () => page.evaluate(() => document.querySelector('#kt-floating-bar .kt-float-label')?.textContent ?? null);
     // Started: its bar is up and the tab answers the popup. A fixed pause of 3 s took that for granted.
-    const started = async () => (await label()) !== null && (await ask('start.state').catch(() => null)) !== null;
+    const started = async () => (await label()) !== null && typeof (await ask('start.state').catch(() => null))?.waiting === 'boolean';
     if (!(await within(20000, started))) throw new Error('the extension did not start in the chat tab');
     await add(page, '主播今天唱什么歌啊');
     out.before = await within(5000, () => shown(page, '主播今天唱什么歌啊'));
