@@ -19,7 +19,7 @@ Everything read from the page is in `src/content/platform/youtube.ts`. Look at t
 
 ## Shared files
 
-Every path in `sister.txt` is byte for byte identical in `twitch-chat-translator`. Never edit one here: change it there, copy it with `node scripts/sister.mjs copy`, and use the same branch name in both, or the Sister check fails. Site differences live in `src/content/selectors.ts`, `src/shared/bots.ts` and `src/content/platform/`.
+Every path in `shared.sha256` is written here by the tool of the common source of the four sites (SOOP, Bilibili, YouTube, Douyin). Never edit one here: change it there and export it, or the Sister check fails. Site differences live in `src/content/selectors.ts`, `src/shared/bots.ts` and `src/content/platform/`.
 
 ## Never without the maintainer's written word
 

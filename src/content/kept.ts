@@ -2,7 +2,7 @@
  * Messages deleted by a moderator, kept on screen when the reader asks for it
  * (setting `keepDeleted`, off by default).
  *
- * Shared byte for byte by every site's extension (sister.txt). The site's own
+ * Shared byte for byte by every site's extension (shared.sha256). The site's own
  * observer says when a line it handed on was deleted; this module remembers what
  * that line said and draws what is kept. Nothing of the site's markup is copied:
  * the block is built from text alone (textContent), so a deleted line cannot

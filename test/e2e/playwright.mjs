@@ -115,6 +115,11 @@ function avecHeadless(options = {}) {
   };
 }
 
+// Playwright turns on a Chromium switch, CDPScreenshotNewSurface, that no Chrome ships with: a capture asked for
+// before a page's first frame then fails with "Unable to capture screenshot" instead of waiting for that frame
+// (microsoft/playwright#44327). This leaves it off. Playwright reads the variable at each launch.
+process.env.PLAYWRIGHT_LEGACY_SCREENSHOT ??= '1';
+
 // Un Proxy plutot qu'une copie : `pw.chromium` est une instance dont les
 // methodes vivent sur le prototype et dont l'etat interne est prive, donc un
 // spread la casse en silence. Tout est renvoye lie a l'objet reel, et seules les

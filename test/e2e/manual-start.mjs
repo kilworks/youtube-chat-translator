@@ -31,6 +31,18 @@ const check = (name, ok) => {
   console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}`);
 };
 
+/**
+ * Whether `probe` says yes within `ms`, counted in pauses of 100 ms with a trip to the page after each. A clock runs
+ * out while a busy machine keeps the browser frozen; here the freeze costs one pause.
+ */
+async function within(ms, probe) {
+  for (let left = ms; left > 0; left -= 100) {
+    if (await probe()) return true;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return probe();
+}
+
 async function run(mode) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dct-manual-'));
   const ctx = await chromium.launchPersistentContext(profile, {
@@ -64,20 +76,20 @@ async function run(mode) {
     const page = await ctx.newPage();
     await page.goto(roomUrl(), { waitUntil: 'domcontentloaded' });
     await page.bringToFront();
-    await page.waitForTimeout(3000);
-    await add(page, '主播今天唱什么歌啊');
-    await page.waitForTimeout(5000);
-    out.before = await shown(page, '主播今天唱什么歌啊');
     const label = () => page.evaluate(() => document.querySelector('#kt-floating-bar .kt-float-label')?.textContent ?? null);
+    // Started: its bar is up and the tab answers the popup. A fixed pause of 3 s took that for granted.
+    const started = async () => (await label()) !== null && (await ask('start.state').catch(() => null)) !== null;
+    if (!(await within(20000, started))) throw new Error('the extension did not start in the chat tab');
+    await add(page, '主播今天唱什么歌啊');
+    out.before = await within(5000, () => shown(page, '主播今天唱什么歌啊'));
     out.labelBefore = await label();
     out.askBefore = (await ask('start.state'))?.waiting;
     out.set = (await ask('start.set'))?.waiting;
     out.askAfter = (await ask('start.state'))?.waiting;
-    await page.waitForTimeout(500);
+    await within(500, async () => (await label()) === 'Translating');
     out.labelAfter = await label();
     await add(page, '这首歌真的很好听');
-    await page.waitForTimeout(6000);
-    out.after = await shown(page, '这首歌真的很好听');
+    out.after = await within(6000, () => shown(page, '这首歌真的很好听'));
   } finally {
     await ctx.close().catch(() => undefined);
     fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
