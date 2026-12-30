@@ -1,5 +1,5 @@
 /**
- * Checks scripts/dom-drift.ts without a browser: a snapshot built from the recon's own rows is
+ * Checks scripts/dom-drift.ts without a browser: a snapshot built from the gates' own rows is
  * green, and each thing YouTube could change turns it red by name. No snapshot, or one dated
  * before today under --fresh, is red too.
  *

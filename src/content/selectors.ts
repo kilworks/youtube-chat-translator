@@ -150,7 +150,7 @@ export function extractMessageText(row: Element): string {
   const matched = new Set<Element>(all);
   // Walks from each fragment up to the row, not to the document root: `closest` on a
   // miss, the usual case, climbed the site's whole DOM twice per fragment.
-  // A class token starting with kt- is ours; YouTube's never start so. A fragment inside another one is read through its parent.
+  // A class token starting with kt- is ours; YouTube's classes never start so. A fragment inside another one is read through its parent.
   const parts = all.filter((el) => {
     for (let p: Element | null = el; p; p = p.parentElement) {
       if (p !== el && matched.has(p)) return false;

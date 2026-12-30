@@ -99,7 +99,7 @@ describe('a new line', () => {
   });
 });
 
-// A line drawn again in a new node, whatever the reason: the line drawn again must
+// A list that unmounts rows and mounts them again in new nodes: the line drawn again must
 // get its translation back, not be skipped as already seen.
 describe('a line drawn again in a new node', () => {
   it('is delivered again', () => {

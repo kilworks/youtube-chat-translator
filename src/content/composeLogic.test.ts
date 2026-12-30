@@ -41,6 +41,7 @@ describe('emotes in your own message', () => {
     expect(remettreEmotes('hello', 'bonjour')).toBe('hello');
   });
 
+  // "noOOOO way he missed" was sent as "way he missed", and "letsGOOOO" was not translated at all.
   it('keeps a word shouted at its end, in lower case, outside links and names', () => {
     expect(motsPourMoteur('letsGOOO on gagne')).toBe('letsgooo on gagne');
     expect(remettreEmotes("let's go we win", 'letsGOOO on gagne')).toBe("let's go we win");
@@ -61,6 +62,18 @@ describe('emotes in your own message', () => {
     expect(remettreEmotes('so funny', 'pepeLaugh trop drole')).toBe('pepeLaugh so funny');
     expect(remettreEmotes('I bought an iPhone', "j'ai acheté un iPhone")).toBe('I bought an iPhone');
     expect(decideComposeAction('catJam monkaS', undefined, undefined, 'fr')).toBe('skip-empty');
+  });
+
+  // "ÇokGüzel bir oyun" went out as "Ç üzel bir oyun", and "playStation5 is great" as "is great".
+  it.each(['ÇokGüzel bir oyun', 'el señorIto que tal', 'das ist überHype oder', 'playStation5 is great', 'csGO2 tonight', 'eaFC26 later'])(
+    'keeps a word with an accent, or a game with its number, in the sentence: "%s"',
+    (line) => expect(motsPourMoteur(line)).toBe(line),
+  );
+
+  it('still keeps out an emote beside an accented word, with a number, or glued to another script', () => {
+    expect(motsPourMoteur('é catJam à')).toBe('é à');
+    expect(motsPourMoteur('so funny peepoHappy2024 really')).toBe('so funny really');
+    expect(motsPourMoteur('진짜catJam 웃겨')).toBe('진짜 웃겨');
   });
 
   it('leaves a mention or a link whole when a part of it reads like an emote name', () => {
@@ -135,6 +148,8 @@ describe('decideComposeAction', () => {
     ['!tts @some_user hola amigo como estas', '!tts ', '@some_user hola amigo como estas'],
     ['!tts 今日はとてもいい天気ですね', '!tts ', '今日はとてもいい天気ですね'],
     ['!tts-es hola amigo como estas hoy', '!tts-es ', 'hola amigo como estas hoy'],
+    ['!tts:hola amigo como estas hoy', '!tts', ':hola amigo como estas hoy'],
+    ['!加油，大家一起努力吧朋友们', '!加油', '，大家一起努力吧朋友们'],
   ])('keeps the command of "%s" apart from its sentence', (text, command, body) => {
     expect(splitCommand(text)).toEqual({ command, body });
     expect(decideComposeAction(text, undefined, 'es', 'en')).toBe('translate');
@@ -555,21 +570,21 @@ it('reads a long unbroken run of letters without holding the page', () => {
 
 describe('a real name shaped like an emote name', () => {
   it('stays in the sentence the engine translates', () => {
-    for (const text of ['I use macOS every day', 'my youTube channel is live', 'we play gtaRP tonight']) {
+    for (const text of ['I use macOS every day', 'my youTube channel is live', 'we play gtaRP tonight', 'he was on afreecaTV before']) {
       expect(motsPourMoteur(text)).toBe(text);
     }
     expect(motsPourMoteur('so funny pepeLaugh on youTube')).toBe('so funny on youTube');
-  });
-
-  it('stays whatever name it is, in the case people type it', () => {
-    const names = ['macOS', 'watchOS', 'youTube', 'tikTok', 'whatsApp', 'openAI', 'chatGPT', 'appleTV', 'csGO', 'gtaV', 'gtaRP', 'dayZ', 'leBron', 'javaScript', 'zuschauerInnen', 'moderatorInnen', 'gamingPCs', 'youTubers', 'liverpoolFC', 'characterAI'];
-    expect(names.filter((w) => motsPourMoteur(`I saw ${w} today`) !== `I saw ${w} today`)).toEqual([]);
     expect(motsPourMoteur("macOS's update, youTube!")).toBe("macOS's update, youTube!");
   });
 
-  it('does not save an emote name that ends like a product or holds one', () => {
-    for (const w of ['peepoTV', 'catTV', 'monkaOS', 'youTubeJam', 'dayZed', 'donkPC', 'kekTV', 'omegaPC', 'pogOS']) {
-      expect(motsPourMoteur(`so funny ${w} really`)).toBe('so funny really');
+  it('is kept for a site, a game, a product, a person and a German plural', () => {
+    const names = ['macOS', 'watchOS', 'youTube', 'tikTok', 'whatsApp', 'openAI', 'chatGPT', 'appleTV', 'csGO', 'gtaV', 'gtaRP', 'dayZ', 'leBron', 'javaScript', 'zuschauerInnen', 'moderatorInnen', 'gamingPCs', 'youTubers', 'liverpoolFC', 'characterAI'];
+    expect(names.filter((w) => motsPourMoteur(`I saw ${w} today`) !== `I saw ${w} today`)).toEqual([]);
+  });
+
+  it('still takes out an emote name that ends like a product or holds one', () => {
+    for (const w of ['peepoTV', 'catTV', 'monkaOS', 'youTubeJam', 'dayZed', 'wavePC', 'kekTV', 'omegaPC', 'pogOS', 'monkaS', 'monkaSSS', 'catJAM', 'peepoHAPPYYY', 'letsGO', 'kekWWW', 'sadgeEEE', 'hahaHAAAA', 'ratJAMMM', 'abCCCdE']) {
+      expect(motsPourMoteur(`so funny ${w} really`), w).toBe('so funny really');
     }
   });
 });
