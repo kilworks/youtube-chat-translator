@@ -427,6 +427,7 @@ describe('when the preview is off', () => {
     net.hold = new Promise<void>((r) => (answer = r));
     typeInto(composer(), 'nos vemos en la proxima partida');
     await vi.advanceTimersByTimeAsync(COMPOSE_DEBOUNCE_MS + 10);
+    // On its way: the panel shows nothing yet for a first translation.
     expect(net.asked).toEqual(['nos vemos en la proxima partida']);
     controller!.updateSettings({ ...base, enabled: false });
     answer();

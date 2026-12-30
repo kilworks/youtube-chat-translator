@@ -41,6 +41,7 @@ describe('emotes in your own message', () => {
     expect(remettreEmotes('hello', 'bonjour')).toBe('hello');
   });
 
+  // "noOOOO way he missed" was sent as "way he missed", and "letsGOOOO" was not translated at all.
   it('keeps a word shouted at its end, in lower case, outside links and names', () => {
     expect(motsPourMoteur('letsGOOO on gagne')).toBe('letsgooo on gagne');
     expect(remettreEmotes("let's go we win", 'letsGOOO on gagne')).toBe("let's go we win");

@@ -49,6 +49,7 @@ function notAnEmote(): string {
 /**
  * An emote name typed as a word (pepeLaugh, catJam, PogChamp): a lowercase
  * stem of two letters or more then a capital, or a PascalCase emote family.
+ * Not a word shouted at its end ("letsGOOOO"), which has the same shape.
  * Read by the composer only, which keeps these out of what the engine reads.
  */
 export const EMOTE_NAME_RE = new RegExp(

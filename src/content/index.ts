@@ -552,7 +552,7 @@ async function main(): Promise<void> {
   /** One scan of the rows on screen. */
   function readAgain(): void {
     observer.reset();
-    // The reset may have met the first line of a paused channel, which stops the observer.
+    // A row read by the reset can be the first of a paused live: it stopped the observer, which stays so.
     if (vueLocale().enabled) observer.start();
     // A line deleted meanwhile was just drawn: the words blocked meanwhile hide it too.
     pipeline.reapplyBlocked();
