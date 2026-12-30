@@ -327,7 +327,7 @@ describe('what a third of the judged lines still got wrong', () => {
 // Seen on merged rules: "chat" after "let me" is the verb, not the people watching.
 describe('chat as a verb', () => {
   it.each(['mods let me chat', 'why wont it let me chat', 'dont let him chat', 'it makes me chat', 'finally i can now chat', 'why cant i now chat'])('leaves %s', (line) => { expect(spellOutAbbreviations(line)).toBe(line); });
-  it.each([['did you see him chat', 'did you see him, everyone'], ['watch me chat', 'watch me, everyone'], ['help me chat', 'help me, everyone']])('still calls the chat in %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
+  it.each([['did you see him chat', 'did you see him, everyone'], ['watch me chat', 'watch me, everyone'], ['help me chat', 'help me, everyone'], ['can i now, chat', 'can i now, everyone']])('still calls the chat in %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
 });
 
 // A reaction before "goated" is not the thing that is goated: "lol goated" came out as "lol is amazing".
@@ -339,7 +339,7 @@ it.each([['ngl goated', 'honestly, amazing'], ['fr goated', 'for real amazing']]
 // "Hell" and "fuck" before "mean" are a question only when it is put to someone.
 describe('what someone means', () => {
   it.each(['heaven and hell mean nothing to him', 'these lyrics about hell mean a lot to me', 'people who give a fuck mean well', 'that was a hell mean tackle'])('leaves %s', (line) => { expect(spellOutAbbreviations(line)).toBe(line); });
-  it.each([['the hell u mean', 'what the hell do you mean'], ['what the hell do you mean', 'what the hell do you mean'], ['tf mean', 'what the fuck do you mean'], ['fuck you mean', 'what the fuck do you mean']])('reads %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
+  it.each([['the hell u mean', 'what the hell do you mean'], ['what the hell do you mean', 'what the hell do you mean'], ['tf mean', 'what the fuck do you mean'], ['fuck you mean', 'what the fuck do you mean'], ['what the fuck mean', 'what the fuck do you mean'], ['what the hell mean', 'what the hell do you mean']])('reads %s', (line, plain) => { expect(spellOutAbbreviations(line)).toBe(plain); });
 });
 
 describe('the weight of the rules', () => {
