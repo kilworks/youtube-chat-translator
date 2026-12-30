@@ -42,6 +42,8 @@ export function rules(list: [string, string][]): Rule[] {
 const START = String.raw`(?<=^(?:${MARK_SOURCE}|[^\p{L}\p{N}])*)`;
 /** What someone says before the word that matters: "oh mb", "yeah alr". */
 const OPENING = String.raw`(?<=^(?:${MARK_SOURCE}|[^\p{L}\p{N}])*(?:(?:oh+|ah+|yeah|yea|yh|nah|naw|no|ok|okay|lol|damn|nvm|sry|sorry|yo|hey|bro|well)[^\p{L}\p{N}]+)*)`;
+/** "is that ure dog", never "the problem is that ure cooked". */
+const ASKED = String.raw`(?<=${OPENING}(?:wait\s+)?(?:is|was) (?:that|this|it)\s+)`;
 const after = (words: string): string => String.raw`(?<=(?<!\p{L})(?:${words})\s+)`;
 const notAfter = (words: string): string => String.raw`(?<!(?<!\p{L})(?:${words})\s+)`;
 const next = (words: string): string => String.raw`(?=\s+(?:${words})(?!\p{L}))`;
@@ -114,7 +116,7 @@ const SHORTHAND = rules([
   [`(?<=\\p{L}{2,}\\s+)${notAfter('on|the|in|to|a|at|from|of|with|my|and|for')}stg${STOP}`, 'I swear'],
   // Written for "you're" four times in five, and for "your" after a preposition.
   [`(?<!-)ure(?=\\s+(?:(?!king|thing|ring|wing|string|morning|evening)\\p{L}+ing|an?|the|so|not|just|too|very|really|right|wrong|good|bad|mad|crazy|funny|cute|slow|fast|late|\\d+k?|such|way|never|always|jsut|on|in|at|gonna|welcome|all|still|already|like|like(?:ly)?|doing|done|kidding)(?!\\p{L}))`, "you're"],
-  [`${after('with|of|for|in|on|to|from|thru|through|about|at|by|is|are|was|make|love|like|tell|give|fix|change|nice|get|got|do|whats|what[\'’]s|wheres|hows|show|use|check|watch|see|that[\'’]?s|its|it[\'’]s|(?:is|was) (?:that|this|it)')}ure${WORD_NEXT}|ure(?= (?:mom|mum|mother|dad|father|sister|brother|wife|gf|bf|friends?|hair|face|voice|name|stream|chat|team|game|mic|cam|title)(?!\\p{L})| \\p{L}+ (?:is|are|was|were|looks|has)(?!\\p{L}))`, 'your'],
+  [`${after('with|of|for|in|on|to|from|thru|through|about|at|by|is|are|was|make|love|like|tell|give|fix|change|nice|get|got|do|whats|what[\'’]s|wheres|hows|show|use|check|watch|see|that[\'’]?s|its|it[\'’]s')}ure${WORD_NEXT}|${ASKED}ure${WORD_NEXT}|ure(?= (?:mom|mum|mother|dad|father|sister|brother|wife|gf|bf|friends?|hair|face|voice|name|stream|chat|team|game|mic|cam|title)(?!\\p{L})| \\p{L}+ (?:is|are|was|were|looks|has)(?!\\p{L}))`, 'your'],
   [`(?<!-)ure${WORD_NEXT}`, "you're"],
   [`${START}((?:yo|bro|nah|and|but|chat|wait) )?tf${next('is|are|was|were|am|do|does|did|u|you|y|r|happened|he|she|they|we|this|that')}`, '$1what the fuck'],
   [`${notAfter('who|what|whats|where|why|how|when|the|a|y|were')}tf${next('is|are|was|were|do|does|did')}`, 'what the fuck'],

@@ -148,6 +148,8 @@ describe('decideComposeAction', () => {
     ['!tts @some_user hola amigo como estas', '!tts ', '@some_user hola amigo como estas'],
     ['!tts 今日はとてもいい天気ですね', '!tts ', '今日はとてもいい天気ですね'],
     ['!tts-es hola amigo como estas hoy', '!tts-es ', 'hola amigo como estas hoy'],
+    ['!tts:hola amigo como estas hoy', '!tts', ':hola amigo como estas hoy'],
+    ['!加油，大家一起努力吧朋友们', '!加油', '，大家一起努力吧朋友们'],
   ])('keeps the command of "%s" apart from its sentence', (text, command, body) => {
     expect(splitCommand(text)).toEqual({ command, body });
     expect(decideComposeAction(text, undefined, 'es', 'en')).toBe('translate');
@@ -581,7 +583,7 @@ describe('a real name shaped like an emote name', () => {
   });
 
   it('still takes out an emote name that ends like a product or holds one', () => {
-    for (const w of ['peepoTV', 'catTV', 'monkaOS', 'youTubeJam', 'dayZed', 'wavePC', 'kekTV', 'omegaPC', 'pogOS']) {
+    for (const w of ['peepoTV', 'catTV', 'monkaOS', 'youTubeJam', 'dayZed', 'wavePC', 'kekTV', 'omegaPC', 'pogOS', 'monkaS', 'monkaSSS', 'catJAM', 'peepoHAPPYYY', 'letsGO', 'kekWWW', 'sadgeEEE', 'hahaHAAAA', 'ratJAMMM', 'abCCCdE']) {
       expect(motsPourMoteur(`so funny ${w} really`), w).toBe('so funny really');
     }
   });

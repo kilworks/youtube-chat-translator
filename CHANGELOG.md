@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A draft whose command is glued to its sentence ("!tts:hola amigo", "!加油，大家") kept the first words, or all of it, out of the translation. The command now ends where its letters do.
 - A draft lost part of a word with an accent and an inner capital, and a game with its number: "ÇokGüzel bir gün" and "csGO2 tonight" now stay whole.
 - "thats ure problem" and "is that ure dog" were read as "you're". They now give "your".
 - After an outage, a line refused for itself (no translation for it) cancelled the retry already on its way: on a quiet chat, the lines left untranslated were not asked again.

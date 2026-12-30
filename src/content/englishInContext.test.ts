@@ -366,6 +366,7 @@ describe('what every rule did to two million chat lines', () => {
     ['thats ure problem', 'thats your problem'], ["that's ure problem", "that's your problem"], ['is that ure dog', 'is that your dog'],
     ['ure supposed to win', "you're supposed to win"], ['cuz ure bad at it', "cuz you're bad at it"], ['hope ure ok', "hope you're ok"],
     ['thats what ure supposed to do', "thats what you're supposed to do"], ['i think that ure ok', "i think that you're ok"],
+    ['the problem is that ure cooked', "the problem is that you're cooked"], ['wait is this ure car', 'wait is this your car'],
     ['brb rq', 'be right back real quick'], ['let me check rq', 'let me check real quick'], ['play sum music', 'play some music'], ['that was sum crazy', 'that was something crazy'],
     ['get his dumb ahh out', 'get his dumb ass out'], ['he got his old ahh', 'he got his old ass'], ['dumb ahh', 'stupid'],
     ['sub only', 'subscribers-only mode'], ['sub only stream', 'subscribers-only stream'], ['a new sub emote', 'a new subscriber emote'], ['new sub emotes', 'new subscriber emotes'],
