@@ -252,9 +252,15 @@ Playwright, which is deliberately not a dependency: point `UX_KIT` at a folder w
 
 ```bash
 node test/e2e/run-gates.mjs --headless          # all the offline gates, no window
-node test/e2e/firefox-load.mjs                  # after build:firefox, that build in a real Firefox
 node test/e2e/store-shots-fixture.mjs --gif     # the store images, the images of this page and its GIF
 node scripts/dom-drift-selftest.mjs             # proves the drift check can turn red
+```
+
+One more check opens the Firefox build in a real Firefox, headless. It needs Firefox, geckodriver and openssl, not Playwright,
+and leaves the Firefox bundle in `dist/`: run `npm run build` again before the commands above.
+
+```bash
+npm run build:firefox && node test/e2e/firefox-load.mjs
 ```
 
 `translate-seventv` belongs to the shared list of gates and measures nothing here: it says so and passes. To try a build by hand without waiting for a busy live, paste `scripts/youtube-fake-chat.js` in the console of a

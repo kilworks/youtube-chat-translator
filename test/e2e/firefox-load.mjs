@@ -1,7 +1,7 @@
 /**
  * The Firefox build in a release Firefox, headless: every other gate runs in Chromium. The content
- * script translates a message, the options tabs and the popup draw, and Firefox's own console holds
- * no error of the extension.
+ * script translates a message, the options tabs and the popup draw, and no script of the extension
+ * throws. Only uncaught errors are seen: Firefox keeps `console.error` in the extension's own process.
  *
  *   npm run build:firefox && node test/e2e/firefox-load.mjs      (KT_EXT=<dir> for another build)
  *
@@ -37,11 +37,11 @@ execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days
 
 const listen = (server) => new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server.address().port)));
 let asked = 0;
-const site = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, async (req, res) => {
+async function answer(req, res) {
   const url = new URL(req.url, `https://${req.headers.host}`);
   let body = '';
   for await (const part of req) body += part;
-  if (url.host === 'translate.googleapis.com') {
+  if (url.host === 'translate.googleapis.com' && url.searchParams.get('tl') === 'fr') {
     asked++;
     const lines = [...url.searchParams.getAll('q'), ...new URLSearchParams(body).getAll('q')];
     res.setHeader('content-type', 'application/json');
@@ -54,7 +54,9 @@ const site = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSy
   }
   res.statusCode = 204;
   res.end();
-});
+}
+// A request Firefox gives up halfway is no failure of the gate.
+const site = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (req, res) => answer(req, res).catch(() => res.destroy()));
 const sitePort = await listen(site);
 const proxy = http.createServer((_, res) => res.writeHead(502).end());
 proxy.on('connect', (_, socket) => {
@@ -85,11 +87,12 @@ async function call(method, route, body) {
 }
 const run = (script, ...args) => call('POST', '/execute/sync', { script, args });
 async function until(what, probe) {
+  let last = '';
   for (const end = Date.now() + 20_000; Date.now() < end; await new Promise((ok) => setTimeout(ok, 200))) {
-    const found = await probe().catch(() => undefined);
+    const found = await probe().catch((e) => void (last = `, ${e.message}`));
     if (found) return found;
   }
-  throw new Error(`${what}: not seen in 20 s`);
+  throw new Error(`${what}: not seen in 20 s${last}`);
 }
 
 const failures = [];
@@ -111,7 +114,8 @@ try {
     await run('document.querySelectorAll("[role=tab]")[arguments[0]].click()', i);
     await until(`options tab ${i + 1}`, () => run('return document.querySelectorAll("[role=tab]")[arguments[0]].ariaSelected === "true" && document.querySelector("[role=tabpanel]").innerText.length > 50', i));
   }
-  await run('return chrome.runtime.sendMessage({ type: "settings.set", payload: { targetLang: "fr", usageStatsAsked: true } }).then(() => true)');
+  const saved = await run('return chrome.runtime.sendMessage({ type: "settings.set", payload: { targetLang: "fr", usageStatsAsked: true } })');
+  if (saved?.payload?.targetLang !== 'fr') throw new Error(`the settings were not saved: ${JSON.stringify(saved)}`);
 
   await call('POST', '/url', { url: roomUrl() });
   const count = 'return [...document.querySelectorAll(".kt-translation")].filter((e) => e.textContent.includes(arguments[0])).length';
@@ -125,12 +129,16 @@ try {
   await call('POST', '/moz/context', { context: 'chrome' });
   failures.push(...(await run(`return Services.console.getMessageArray().filter((m) => m instanceof Ci.nsIScriptError && !(m.flags & Ci.nsIScriptError.warningFlag)
     && (m.sourceName + m.errorMessage).includes(arguments[0])).map((m) => m.errorMessage + " " + m.sourceName)`, UUID)));
-  console.log(`Firefox ${started.capabilities.browserVersion}: ${tabs} options tabs, popup, 2 messages translated, ${asked} calls to the engine, ${failures.length} errors of the extension`);
+  console.log(`Firefox ${started.capabilities.browserVersion}: ${tabs} options tabs, popup, 2 messages translated, ${asked} calls to the engine, ${failures.length} uncaught errors`);
 } catch (e) {
   failures.push(e.message);
 }
 if (session) await call('DELETE', '').catch(() => undefined);
-driver.kill();
-fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 for (const f of failures) console.error(`FAIL: ${f}`);
+await new Promise((ok) => driver.once('exit', ok).kill());
+try {
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+} catch {
+  // A file Firefox still holds stays in the temp folder.
+}
 process.exit(failures.length ? 1 : 0);
