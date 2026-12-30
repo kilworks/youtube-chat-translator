@@ -305,7 +305,7 @@ export const zh: Record<string, string> = {
   "Correct the interface text": "修正界面文字",
   "The browser refused the copy. Select the text and copy it yourself.": "浏览器拒绝了复制。请选中文字自行复制。",
   "Keep messages deleted by a moderator": '保留被管理员删除的消息',
-  "Not started on this channel": "此频道尚未开始",
+  "Not started on this channel": "此直播间尚未开始",
   "Start": "开始",
   "Auto writes in English: YouTube does not say which language a stream speaks.": "自动会用英文书写：YouTube 不会标明直播使用的语言。",
   "Open a YouTube live: its chat is translated as it arrives.": "打开一个 YouTube 直播：聊天消息一到就会翻译。",

@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Popup, with "Translate a channel only after I switch it on in the bar": a channel you started, then paused from the bar, reads "Paused on this channel" with Resume, not "Not started". Resume takes one click on a channel you had also paused before choosing that option. In Chinese and Cantonese, the card names the channel with the same word in both cases.
 - Popup: in the longest languages (Tamil), the popup could pass its 600 px and scroll. Options, About: a long word no longer runs out of its card at high zoom.
 - A draft whose command is glued to its sentence ("!tts:hola amigo", "!加油，大家") kept the first words, or all of it, out of the translation. The command now ends where its letters do.
 - A draft lost part of a word with an accent and an inner capital, and a game with its number: "ÇokGüzel bir gün" and "csGO2 tonight" now stay whole.

@@ -90,6 +90,15 @@ describe('i18n', () => {
 // kept rendering the last accepted language while the menu showed the new one.
 // Offering a language and being able to keep it are two different lists, and only
 // one of them was updated.
+describe('the channel card of the popup', () => {
+  it.each(['zh', 'zh-tw', 'yue'] as const)('names the channel with one word in %s, paused or not started', async (locale) => {
+    await loadUiMessages(locale);
+    const t = makeT(locale);
+    const word = /直播[间間]|[频頻]道/;
+    expect(t('Not started on this channel').match(word)?.[0]).toBe(t('Paused on this channel').match(word)![0]);
+  });
+});
+
 describe('every offered locale can actually be saved', () => {
   it.each(UI_LOCALES)('accepts %s', (loc) => {
     expect(SettingsSchema.parse({ uiLang: loc }).uiLang).toBe(loc);
