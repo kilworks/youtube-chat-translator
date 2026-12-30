@@ -693,7 +693,7 @@ export class ComposeController {
     // Typing on means a waiting Cmd+Enter was not meant for the word that closes next.
     if (e.key !== 'Meta') this.cancelInsert();
     // The box still holds what was typed: an Enter now, a second Ctrl+Enter as much as a plain one,
-    // would send it untranslated.
+    // would send it untranslated. The one that closes a word stays with the input method.
     if (this.writing && e.key === 'Enter' && !e.shiftKey && !imeHasKey(e) && e.target instanceof Node && this.composer?.contains(e.target)) {
       e.preventDefault();
       e.stopPropagation();
