@@ -53,6 +53,12 @@ to find the whole line right: both did for 89 before and 426 after. They preferr
 
 **Checked on ordinary English**: the 2,044,152 English sentences of [Tatoeba](https://tatoeba.org) (CC BY 2.0, read outside the repository) go through the same code. 599 changed with the second pass as first written, 491 of them already before it (416 for `goat`, the animal); 74 do now, each read and each in the chat sense ("Quit yapping!", "He looks sus.").
 
+**Every rule on real chat** (2026-12-30): the 451 English rules went over 2,192,110 different English lines of [twitch_chat](https://huggingface.co/datasets/lparkourer10/twitch_chat) (CC BY-SA 4.0) and
+2,020,878 of Tatoeba, both read outside the repository. 78,439 chat lines were rewritten, and 106 of Tatoeba. Up to 40 rewritten lines per rule were read, 9,978 in all, by one reader model, with known mistakes hidden among them (30 of 30 found):
+263 said something else, 208 were only clumsy. What went wrong most, and what changed: `W` in capitals inside a sentence is a champion's key more often than a win, so a verdict has to be due there too; `ure` is "you're" unless
+a preposition or the like stands before it; `rq` is a thing after "a good" or "can i"; `bussin` is not only said of food; "threw the game" is seldom on purpose; and the rule that made "X is amazing" of "X goated" is gone, since the word before is not always a name.
+Of the 263, 76 still come out the same: "crashing out" for falling asleep, `mogs` the creatures, `TMI` the chat interface, `np` a game server, a word split by an emote. Each was seen once or twice, and nothing beside the word tells them apart.
+
 ### Third pass: what the judges still refused
 
 The lines the second pass left wrong were sorted by cause (2026-12-29), and the largest causes that a rule can settle were corrected:
