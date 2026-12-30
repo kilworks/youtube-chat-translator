@@ -86,7 +86,8 @@ export function AboutSection({
         {/* L'etat de CETTE copie. Une page "a propos" qui ne dit pas sa version
             oblige a aller la chercher dans chrome://extensions au moment ou on
             veut signaler un probleme. */}
-        <dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+        {/* 1fr, not grid-cols-N: its columns may be narrower than their longest word, and a Tamil one left the card. */}
+        <dl class="grid grid-cols-[1fr_1fr] gap-x-6 gap-y-3 max-[359px]:grid-cols-1 sm:grid-cols-[repeat(4,1fr)]">
           <Fait terme={t('Version')} valeur={version || '-'} />
           <Fait terme={t('Languages')} valeur={String(langues)} />
           <Fait

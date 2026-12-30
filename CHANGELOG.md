@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Popup: in the longest languages (Tamil), the popup could pass its 600 px and scroll. Options, About: a long word no longer runs out of its card at high zoom.
 - A draft whose command is glued to its sentence ("!tts:hola amigo", "!加油，大家") kept the first words, or all of it, out of the translation. The command now ends where its letters do.
 - A draft lost part of a word with an accent and an inner capital, and a game with its number: "ÇokGüzel bir gün" and "csGO2 tonight" now stay whole.
 - "thats ure problem" and "is that ure dog" were read as "you're". They now give "your".
