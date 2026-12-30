@@ -417,7 +417,7 @@ describe('what the second reading of those lines still found', () => {
     ['based the true story', 'based the true story'], ['based move by him', 'based move by him'], ['all I saw was cheeks', 'all I saw was cheeks'], ["he thinks I'm dead LMAO", "he thinks I'm dead LMAO"],
     ['chicken broth fr dinner', 'chicken broth for dinner'], ['bro look like ong', 'bro look like ong'],
     ['a roguelike or sm', 'a roguelike or something'], ['sm ite healers', 'sm ite healers'], ['r omegalul lled and sm omegalul ked', 'r omegalul lled and sm omegalul ked'],
-    ['admin on np', 'admin on np'], ['it uses tmi list', 'it uses tmi list'], ['TMI dropped the msg', 'TMI dropped the msg'], ["don't need nvr for streaming", "don't need nvr for streaming"],
+    ['admin on np', 'admin on np'], ['it uses tmi list', 'it uses tmi list'], ['TMI dropped the msg', 'TMI dropped the msg'], ["don't need nvr for streaming", "don't need nvr for streaming"], ['i bought an nvr', 'i bought an nvr'], ['the nvr box is full', 'the nvr box is full'], ['SM Cath', 'SM Cath'],
     ['red ull this early', 'red ull this early'], ['smt reference', 'smt reference'], ['they done killed vro', 'they done killed bro'],
   ])('%s', (typed, said) => { expect(spellOutAbbreviations(typed)).toBe(said); });
 
@@ -435,5 +435,7 @@ describe('what the second reading of those lines still found', () => {
     ['let me make food rq', 'let me make food real quick'], ['i alr see you in the lobby', 'i already see you in the lobby'], ['alr have a good team', 'already have a good team'],
     ["he's been smurfing this whole time", "he's been playing on a low-rank account this whole time"], ['W stream Q&A tonight', 'awesome stream Q&A tonight'], ['WWW deals', 'awesome deals'],
     ['"gg" ngl "wp"', '"gg" honestly "wp"'], ['just check chat ig', 'just check chat I guess'], ['cba fucking grinding', 'too lazy to fucking grinding'], ['ull for sure win', "you'll for sure win"], ['we got killed gng', 'we got killed, bro'],
+    ['ur nvr wrong', 'ur never wrong'], ['your nvr gonna win', 'your never gonna win'], ['a nvr ending story', 'a never ending story'], ['ur nvr for real', 'ur never for real'],
+    ['sm people here', 'so much people here'], ['sm hate in chat', 'so much hate in chat'], ['sm to do today', 'so much to do today'], ['Sm lag today', 'so much lag today'], ['SM love', 'so much love'],
   ])('still says it: %s', (typed, said) => { expect(spellOutAbbreviations(typed)).toBe(said); });
 });

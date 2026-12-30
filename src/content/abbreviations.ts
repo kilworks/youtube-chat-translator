@@ -330,14 +330,14 @@ const NOT_THERE: Record<string, (word: string, before: string, after: string) =>
   deadass: (_, before) => /(?<![A-Za-z])look(?:s|ed|ing)?\s+$/iu.test(before),
   atp: (word) => word === 'ATP',
   smt: (word, _, after) => word === 'SMT' || /^\s+(?:references?|games?|fans?|ost)(?![A-Za-z])/iu.test(after),
-  // "Sm OMEGALUL ked", "sm ite": a word cut in two. "So much" opens nearly no line.
-  sm: (word, before, after) => (word !== 'sm' && inSentence(before)) || /^\s+omegalul\s+[A-Za-z]/iu.test(after) || (!inSentence(before) && /^\s+(?!(?:love|fun|bett|respect))[A-Za-z]/iu.test(after)),
+  // "Sm OMEGALUL ked", "sm ite": a word cut in two. "SM Cath": a name.
+  sm: (word, before, after) => (word !== 'sm' && inSentence(before)) || /^\s+omegalul\s+[A-Za-z]/iu.test(after) || /^\s+(?:ite|oked?|oking)(?![A-Za-z])/iu.test(after) || (word === 'SM' && /^\s+\p{Lu}\p{Ll}/u.test(after)),
   // Ong is a name too.
   ong: (_, before) => /(?<![A-Za-z])(?:looks?|looking|sounds?|sounding) like\s+$/iu.test(before),
   // The chat interface of Twitch.
   tmi: (_, before, after) => /(?<![A-Za-z])(?:the|an?|uses?|using)\s+$/iu.test(before) || /^\s+(?:lists?|messages?|msgs?|api|client|library|[A-Za-z]+[^\P{L}e]ed)(?![A-Za-z])/iu.test(after),
-  // A video recorder.
-  nvr: (_, before) => /(?<![A-Za-z])(?:needs?|an?|the|my|your|ur)\s+$/iu.test(before),
+  // A video recorder, where a thing is due: "ur nvr wrong" is "never".
+  nvr: (_, before, after) => /(?<![A-Za-z])(?:needs?|an?|the|my|your|ur)\s+$/iu.test(before) && (/^\s*(?:$|[^A-Za-z\d\s])|^\s+(?:box|server|system|setup|software|cameras?|footage|record(?:er|ing)s?|storage|drives?|pc)(?![A-Za-z])/iu.test(after) || (/needs?\s+(?:(?:an?|the|my|your|ur)\s+)?$/iu.test(before) && /^\s+for(?![A-Za-z])/iu.test(after))),
   // "You'll" needs a verb.
   ull: (_, __, after) => /^\s+(?:this|that|the|an?|my|of)(?![A-Za-z])/iu.test(after),
   fs: (word, before) => word === 'Fs' && inSentence(before),
