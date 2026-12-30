@@ -259,15 +259,15 @@ node scripts/dom-drift-selftest.mjs             # proves the drift check can tur
 `translate-seventv` belongs to the shared list of gates and measures nothing here: it says so and passes. To try a build by hand without waiting for a busy live, paste `scripts/youtube-fake-chat.js` in the console of a
 pop-out chat: it adds made-up rows the extension reads like real ones.
 
-### Files shared with the sister extensions
+### Files shared with the other extensions
 
-The 355 files listed in [sister.txt](sister.txt) are meant to be the same byte for byte in Twitch Chat Translator: engines, cache,
-language detection, settings, popup, options. Never edit one here: fix it there, then copy it. The check compares the two
-(also on every pull request, `.github/workflows/sister.yml`). Fixes brought from Kick Chat Translator on 2026-12-29 came without its new features, so
-some listed files differ from Twitch's until both hold the same code, and the check is red until then:
+The files listed in [shared.sha256](shared.sha256) come from the source common to the SOOP, Bilibili, YouTube and Douyin
+extensions: engines, cache, language detection, settings, popup, options, most tests. Never edit one here: the fix is made in
+the common source, whose tool writes the files and their SHA-256 in each repository. On every pull request
+(`.github/workflows/sister.yml`), the check fails when one of them was changed or removed by hand:
 
 ```bash
-node scripts/sister.mjs check ../twitch-chat-translator
+sha256sum --check --quiet shared.sha256
 ```
 
 What belongs to YouTube alone: the platform layer, the chat script that drives it, the message box writer

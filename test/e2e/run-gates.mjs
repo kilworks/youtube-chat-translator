@@ -344,7 +344,8 @@ if (failed.length) {
   console.error();
   for (const r of failed) {
     console.error(`=== ${r.name} (code ${r.code}) ===`);
-    console.error(r.out.trim().split('\n').slice(-14).join('\n'));
+    // Whole: the cause comes first, and the last 14 lines of a Chromium crash or a Playwright error left it out.
+    console.error(r.out.trim());
     console.error();
   }
   process.exit(1);
