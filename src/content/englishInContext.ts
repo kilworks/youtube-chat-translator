@@ -69,6 +69,8 @@ const SHORTHAND = rules([
   [`${NOT_SO}wild (?:af|asf|as (?:fuck|fk|fck|fuk))${END}`, 'so damn crazy'],
   // "Hard as fuck" came back as "dur comme de la merde", and "hard af" without its force.
   [`${NOT_SO}(${FELT}) (?:af|asf|as (?:fuck|fk|fck|fuk))${END}`, 'so damn $1'],
+  // "Fat ass fuck" is an insult, "long ass fuck" is "long as fuck".
+  [`${NOT_SO}(long|loud|hot|cold|slow|fast|hard|high|late|good) ass fuck${END}`, 'so damn $1'],
   [`(how|what|why|where|who) in (?:the )?tf`, '$1 the fuck'],
   [`${notAfter('or|x|and|the')}y (?:r|are) (?:u|you)`, 'why are you'],
   [`${START}((?:yo|bro) )?y (?:u|you)(?=\\s+(?:so|always|not|angry|mad|sad|here|crying|hating|playing|doing|in|on)(?!\\p{L}))`, '$1why are you'],
@@ -81,23 +83,26 @@ const SHORTHAND = rules([
   // "My greatest of all time" is nobody. "He gets my goat" is another matter, and so is the one on a farm.
   [`(?:${START}|${after("yo|hey|hi|hello|thanks|thank you|ty|love you|love u|ur|youre|you['’]re|hes|he['’]s|he is|you are")})my goat${STOP}`, 'my idol'],
   // Already, before what is done; alright, everywhere else.
-  [`${OPENING}alr(?!\\s+(?:done|did|seen|saw|ate|eaten|gone|know|knew|had|been|was|were|broke|left|took|gave|died|paid|bought|beat|said|told|lost|won|made|have|has|\\p{L}+ed)(?!\\p{L}))`, 'alright'],
+  [`${OPENING}alr(?!\\s+(?:done|did|seen|saw|ate|eaten|gone|know|knew|had|been|was|were|broke|left|took|gave|died|paid|bought|beat|said|told|spoke|forgot|knowing|lost|won|made|have(?! (?:an? )?(?:good|nice|great) (?:day|night|one|evening|time|stream|week|weekend|rest)(?!\\p{L}))|has|\\p{L}+ed)(?!\\p{L}))`, 'alright'],
   [`${after(`${BE}|an|feel|looks?|doing|but`)}alr${END}`, 'alright'],
   [`${after('an')}alr`, 'alright'],
+  // Before a goodbye or thanks, whatever stands in front.
+  [`${notAfter('i|you|u|he|she|it|we|they|ive|have|has|had|people|who')}alr${next('thank|thanks|thx|ty|tysm|ttyl|bye|gn|goodnight|good night|cya|see (?:you|u|ya)')}`, 'alright'],
   [`${notAfter('an')}alr`, 'already'],
   [`${OPENING}mb(?!/)${END}`, 'my mistake'],
   [String.raw`${OPENING}mb(?=\s+(?:i|for|on)(?!\p{L}))`, 'my mistake,'],
   [`${after(String.raw`(?:was|does|wrong|thats|that['’]s|its|it['’]s)`)}mb${STOP}`, 'my mistake'],
-  [`${notAfter('he|she|they|bro|u|you|dont|don[\'’]t|did|didnt|just|gonna|will|to|the|a|an|another|always|almost|instant|that|this|my|your|ur|his|her|own|good|nice|classic|next|for|from|of|can|cant|can[\'’]t|could|would|should|wont|won[\'’]t|even|spam|someone')}rq(?=${END}|\\s+(?:pls|please|i|so|then|for|to|before)(?!\\p{L}))`, 'real quick'],
-  [`${START}nt(?! (?:authority|account|server|kernel))`, 'nice try'],
+  [`${notAfter('he|she|they|bro|u|you|dont|don[\'’]t|did|didnt|just|gonna|will|to|the|a|an|another|always|almost|instant|that|this|my|your|ur|his|her|own|good|nice|classic|next|for|from|of|can|cant|can[\'’]t|could|would|should|wont|won[\'’]t|even|spam|someone')}(?<!(?<!\\p{L})(?:made|makes?|making) (?:him|her|them|me|us|you|u|bro|someone|people)\\s+)rq(?=${END}|\\s+(?:pls|please|i|so|then|for|to|before)(?!\\p{L}))`, 'real quick'],
+  [`${START}nt(?!/| (?:authority|account|server|kernel))`, 'nice try'],
   [String.raw`(?<=[\p{L}\p{N}]\s+)${notAfter('my|the|a|old|new|do|did|does|is|are|was|were|ca|wo|could|would|should|have|has|had')}nt${STOP}`, 'nice try'],
   [`${START}l8r${STOP}`, 'see you later'],
   [`${START}gm${STOP}`, 'good morning'],
   [`${START}gm${next(String.raw`chat|everyone|everybody|all|guys|bro|man|lads|boys|yall|y['’]all|gamers|friends|frens|team|mate|sir|streamer`)}`, 'good morning,'],
-  [`${START}((?:yo|ay|hey|oh) )?sup${STOP}`, "$1what's up"],
-  [String.raw`${START}((?:yo|ay|hey) )?sup(?=\s+(?!sup|up|gap|diff|game|main|player|item|champ|role)\p{L}+(?:[^\p{L}]*$|\s+(?:how|hows|did|do|are|what|u|you)(?!\p{L})))`, "$1what's up"],
+  // "Sup pls" asks for a support.
+  [`${START}((?:yo|ay|hey|oh) )?sup(?!\\s+(?:pls|please)(?!\\p{L}))${STOP}`, "$1what's up"],
+  [String.raw`${START}((?:yo|ay|hey) )?sup(?=\s+(?!sup|pls|please|up|gap|diff|game|main|player|item|champ|role)\p{L}+(?:[^\p{L}]*$|\s+(?:how|hows|did|do|are|what|u|you)(?!\p{L})))`, "$1what's up"],
   [`${notAfter('in|on|through|via|from|using|use|your|ur|the|my|an?|retail|won|find|found')}lfg${STOP}`, "let's fucking go"],
-  [`${notAfter('can|be|the|good|big|to|at|on|from|bishop|knight|queen|king|rook|pawn')}b4(?=\\s+(?!(?:is|was|check|takes?|and|or|then|wins?|loses?|square|pawn|opening)(?!\\p{L}))\\p{L})`, 'before'],
+  [`${notAfter('can|be|the|good|big|to|at|on|from|bishop|knight|queen|king|rook|pawn')}b4(?=\\s+(?!(?:atm|rn|is|was|check|takes?|and|or|then|wins?|loses?|square|pawn|opening)(?!\\p{L}))\\p{L})`, 'before'],
   [`${after('ever|that|this|it|us|me|him|here|seen|you|day|week|night|stream|game|never')}b4${END}`, 'before'],
   [`${notAfter('the|my|your|his|her|is|are|probably')}no1${next('is|are|was|else|can|cant|could|cares?|knows?|asked|wants?|does|did|has|had|likes?|plays?|gives?|gave|will|would|even|gonna|believes?|watches|killed|said|says|saying|needs?|gets?')}`, 'no one'],
   [`${after('cares|care|theres|there is|there|with|for')}no1${END}`, 'no one'],
@@ -114,12 +119,13 @@ const SHORTHAND = rules([
   ['i stg', 'I swear'],
   [`${OPENING}stg(?=${STOP}|\\s+(?:i|u|you|he|she|it|we|they|this|that|my|if|bro|chat|every|these|ts|im|its|hes|shes)(?!\\p{L}))`, 'I swear'],
   [`(?<=\\p{L}{2,}\\s+)${notAfter('on|the|in|to|a|at|from|of|with|my|and|for')}stg${STOP}`, 'I swear'],
+  [`make ure${next('your|ur|you|u|youre|you[\'’]re|that|it|its|the|they|he|she|we|i|to|this|everyone')}`, 'make sure'],
   // Written for "you're" four times in five, and for "your" after a preposition.
   [`(?<!-)ure(?=\\s+(?:(?!king|thing|ring|wing|string|morning|evening)\\p{L}+ing|an?|the|so|not|just|too|very|really|right|wrong|good|bad|mad|crazy|funny|cute|slow|fast|late|\\d+k?|such|way|never|always|jsut|on|in|at|gonna|welcome|all|still|already|like|like(?:ly)?|doing|done|kidding)(?!\\p{L}))`, "you're"],
   [`${after('with|of|for|in|on|to|from|thru|through|about|at|by|is|are|was|make|love|like|tell|give|fix|change|nice|get|got|do|whats|what[\'’]s|wheres|hows|show|use|check|watch|see|that[\'’]?s|its|it[\'’]s')}ure${WORD_NEXT}|${ASKED}ure${WORD_NEXT}|ure(?= (?:mom|mum|mother|dad|father|sister|brother|wife|gf|bf|friends?|hair|face|voice|name|stream|chat|team|game|mic|cam|title)(?!\\p{L})| \\p{L}+ (?:is|are|was|were|looks|has)(?!\\p{L}))`, 'your'],
   [`(?<!-)ure${WORD_NEXT}`, "you're"],
   [`${START}((?:yo|bro|nah|and|but|chat|wait) )?tf${next('is|are|was|were|am|do|does|did|u|you|y|r|happened|he|she|they|we|this|that')}`, '$1what the fuck'],
-  [`${notAfter('who|what|whats|where|why|how|when|the|a|y|were')}tf${next('is|are|was|were|do|does|did')}`, 'what the fuck'],
+  [`${notAfter('who|what|whats|where|why|how|when|the|a|y|were|this')}tf(?! (?:is|are|was|were) not(?!\\p{L}))${next('is|are|was|were|do|does|did')}`, 'what the fuck'],
   [`${notAfter('who|what|whats|where|why|how|when|the')}wtf${next('is|are|was|were|am|do|does|did|happened|r|u|you')}`, 'what the fuck'],
   // "miles to kms": only after what someone is about to do, never beside a distance.
   [`(?<!(?<!\\p{L})(?:miles?|mph|convert\\p{L}*|\\d+)(?!\\p{L}).*)${after("(?:want|need|have|going|about|got|ready|trying|tempted) to|gonna|will|would|wouldve|ill|i['’]ll|id|i['’]d|imma|ima|might|gotta|should|wanna|boutta|finna|rather")}kms${END}`, 'kill myself'],
@@ -131,6 +137,7 @@ const SHORTHAND = rules([
   [`(?:im|i['’]m|i) ((?:really |just |so |honestly )?)cba(?= \\p{L}+ing(?!\\p{L}))`, "I'm $1too lazy for"],
   [`(?:im|i['’]m|i) ((?:really |just |so |honestly )?)cba${END}`, "I'm $1too lazy"],
   [`${START}cba(?: anymore)?${END}`, 'too lazy'],
+  [`${START}cba(?= fuck(?!\\p{L}))`, 'too lazy,'],
   [`${START}cba(?: to)?(?= \\p{L})`, 'too lazy to'],
   // "I fw this" likes it, "I'm not fw it" is not into it, "can't fw you" is no match for you.
   [`((?:${BE}|wasnt|wasn['’]t|isnt|isn['’]t|aint|ain['’]t)(?: not| really)*) fw${WORD_NEXT}`, '$1 into'],
@@ -151,7 +158,7 @@ const SHORTHAND = rules([
   // "Dumb" that ends a line is "mute" elsewhere.
   [`(${MINE}|(?<=\\p{L}\\s+)yo) ((?:(?:dumb|little|lil|old|big|fat|ugly|bald|goofy|broke|stupid) )?)ahh(?:${END}|(?=\\s+(?:out|off|up|down|back)(?!\\p{L})))`, '$1 $2ass'],
   [`dumb ahh${END}`, 'stupid'],
-  [`(?<!(?<!\\p{L})(?:my|your|ur|his|her|their|our|yo|a big)(?: \\p{L}+)?\\s)(?!smart|bad|hard)(${FELT}|goofy|bitch|bum|trash|bald|crusty|musty|fried|grown|raggedy) ass(?=\\s+(?!\\p{L}+ ass(?!\\p{L}))(?!(?:is|was|are|were|and|or|but|on|in|at|to|off|out|up|down|for|from|with|when|like|if|because|cuz|that|looks?|got|has|had|hurts?|kicked|than|then|hole|cheeks|not|just|so|too|back|again|bro|fr|lol|lmao|rn|tho|today|now|before|after)(?!\\p{L}))\\p{L}{3,})`, '$1'],
+  [`(?<!(?<!\\p{L})(?:my|your|ur|his|her|their|our|yo|a big)(?: \\p{L}+)?\\s)(?!smart|bad|hard)(${FELT}|goofy|bitch|bum|trash|bald|crusty|musty|fried|grown|raggedy) ass(?=\\s+(?!\\p{L}+ ass(?!\\p{L}))(?!(?:is|was|are|were|and|or|but|on|in|at|to|off|out|up|down|for|from|with|when|like|if|because|cuz|that|looks?|got|has|had|hurts?|kicked|than|then|hole|cheeks|not|just|so|too|back|again|bro|fr|lol|lmao|rn|tho|today|now|before|after|farted|dropped|climbed)(?!\\p{L}))\\p{L}{3,})`, '$1'],
   ['(goofy|long|lil|little|big|ugly|freaky|lame|old|broke|corny|weird|sorry|dumb|stupid|boring|trash|bum|crusty|bald|fat|confusing|greedy|musty|random|loud|slow|fake|dry|basic|nerdy|childish) ahh', '$1'],
   [`${START}wb${STOP}`, 'welcome back'],
   [String.raw`${START}wb(?=\s+\p{L}+[^\p{L}]*$)`, 'welcome back'],
@@ -208,6 +215,9 @@ const SUBSCRIPTION = rules([
   // The one who pays, not what is paid.
   [String.raw`((?:im|i['’]m|i am|(?:he|she|you|u|we|they) (?:is|are|r|was|were)|hes|he['’]s|shes|she['’]s|ur|youre|you['’]re|theyre|they['’]re) (?:not )?(?:an? )?(?:new |tier (?:\d|one|two|three) |t[123] |(?:\d+ )?month |monthly |yearly |kick |twitch )+)sub${NOT_PLAYER}`, '$1subscriber'],
   [`(used?|using|have|got) (${MINE}) (?:free |twitch )?prime(?: sub)?${END}`, '$1 $2 Prime subscription'],
+  // The one who writes: "new sub love the videos".
+  ['new sub(?= (?:love|loving|loved|enjoying)(?!\\p{L}))', 'new subscriber'],
+  [`((?:${BE}|aint|ain['’]t|${START}) ?not) sub(?=${END}|\\s+(?:to|yet)(?!\\p{L}))`, '$1 subscribed'],
   [String.raw`(gifted|gift|free|tier (?:\d|one|two|three)|t[123]|month|new|kick|twitch|monthly|yearly) sub${NOT_PLAYER}`, '$1 subscription'],
   [String.raw`(gifted|gift|free|tier (?:\d|one|two|three)|t[123]|new|prime|kick|twitch) subs`, '$1 subscriptions'],
   [String.raw`((?:for|get|gets|got|getting|want|wants|gift|gifts|gifted|gifting|buy|bought|win|won|give|gives|gave|cancel(?:l?ing|l?ed)?|lose|lost|renew|extend|enjoy|keep|have|donate|send|hook me up with)(?: me| him| her| us| them| u| you| someone| chat)?(?: the| a| that| my| your| ur| his| her| this| another| one)) sub${NOT_PLAYER}`, '$1 subscription'],
@@ -268,12 +278,19 @@ const LIVE = rules([
 const IT_IS = String.raw`(?:that|this|it|shit|song|game|show|movie|stream|food|map|update|he|she|bro)(?:['’]?s| is| was)`;
 const GAME = '(?:game|match|round|lead|series|map|set|finals?)';
 
+/** Another key, or what a champion does, in the line: "drop W to reset Q". */
+export const OF_A_KIT = String.raw`(?<![\p{L}\p{N}'’&])(?:[qe]|passive(?! income)|procs?|recasts?)(?![\p{L}\p{N}'’&-])`;
+/** "W OMEGALUL rth", "L OMEGALUL SER", "W OMEGALUL W": the emote stands for an O. */
+export const CUT_BY_EMOTE = String.raw`omegalul\s+(?:\p{L}{1,2}|sers?|r(?:th|ms|ked))(?!\p{L})`;
+/** What the key does. */
+export const KEY_DOES = String.raw`(?:gives|has|does|doesn['’]?t|makes(?! sense)|heals(?=\s+\p{L})|deals(?=.*(?:damage|dmg))|procs|stuns|lets (?:them|you|u|him|her|me|us|it))`;
+
 /** After the W, what is no verdict on what follows: "W or L", "w key", "W he did it". */
-const NO_PRAISE = String.raw`(?!w+(?!\p{L})|l+(?!\p{L})|\p{L}(?![\p{L}\p{N}])|(?:into|then|first(?=\s*$|\s+(?:then|not|pls|please|cuz)))(?!\p{L})|\p{L}+[^\P{L}e]ed(?!\p{L})|(?:or|for|in|and|if|by|from|with|on|at|to|the|that|this|today|again|lol|as|is|was|gifted|take|when|because|vs|should|could|would|wasnt|isnt|arent|didnt|dont|thought|think|only|get(?! (?:the|him|her|them|it|that)(?!\p{L}))|(?:him|her|them)(?=\s+\p{L})|gets|got|dis|dat|wit|word|raid|ass|yapping|mogged|mogging|lock|muted|rizz|best|back|everybody|keys?|keybinds?|button|press|tap|spam|held|holding|down|up|no|but|so|i|he|she|we|they|you|u)(?!\p{L}))`;
+const NO_PRAISE = String.raw`(?!w+(?!\p{L})|l+(?!\p{L})|\p{L}(?![\p{L}\p{N}])|(?:into|then|first(?=\s*$|\s+(?:then|not|pls|please|cuz)))(?!\p{L})|\p{L}+[^\P{L}e]ed(?!\p{L})|${KEY_DOES}(?!\p{L})|(?:or|for|in|and|if|by|from|with|on|at|to|the|that|this|today|again|lol|as|is|was|gifted|take|when|because|vs|should|could|would|wasnt|isnt|arent|didnt|dont|thought|think|only|get(?! (?:the|him|her|them|it|that)(?!\p{L}))|(?:him|her|them)(?=\s+\p{L})|gets|got|dis|dat|wit|word|raid|ass|yapping|mogged|mogging|lock|muted|rizz|best|back|everybody|keys?|keybinds?|button|press|tap|spam|held|holding|down|up|no|but|so|i|he|she|we|they|you|u)(?!\p{L}))`;
 const VERDICT_NEXT = String.raw`(?=\s+${NO_PRAISE}\p{L}\S*(?:\s+\S+){0,9}\s*$)`;
-const PRAISE = String.raw`${START}w{1,6}${VERDICT_NEXT}`;
+const PRAISE = String.raw`${START}(?!w\s.*${OF_A_KIT}|w\s+${CUT_BY_EMOTE})w{1,6}${VERDICT_NEXT}`;
 /** "L mods", "LLL ads". A small "l" alone is as often an "I". */
-const BLAME = new RegExp(latin(String.raw`${START}l{1,6}(?!\s+(?:bozo|ratio|lawliet|cool j|bean|shape|cancel|train|tier)(?!\p{L}))${VERDICT_NEXT}`), 'iu');
+const BLAME = new RegExp(latin(String.raw`${START}(?!l\s+${CUT_BY_EMOTE})l{1,6}(?!\s+(?:bozo|ratio|lawliet|cool j|bean|shape|cancel|train|tier)(?!\p{L}))${VERDICT_NEXT}`), 'iu');
 const GOOD_THING = String.raw`(?=\s+${NO_PRAISE}(?!(?:bro|bruh|man|dude|chat|guys|everyone|already|now|though|tho|after|over|lmao|ngl|tbh|my|ur|your|his|our|their|me|her|him|will)(?!\p{L}))\p{L}{3,})`;
 
 /** Words and expressions Google takes for the ordinary ones, where the line shows the chat sense: "I bet 5 bucks" and "piss off the boss" go as typed. */
@@ -294,8 +311,8 @@ const SLANG_WORDS = rules([
   [`${START}say less${STOP}`, 'got it'],
   [String.raw`(?<=^(?:${MARK_SOURCE}|[^\p{L}\p{N}])*(?:(?:so|very|actually|holy|w|ww) )*)based${STOP}`, 'well said'],
   // "Based on", "based in": the ordinary word.
-  [`${START}based(?=\\s+(?!(?:on|off|in|upon|around|at|and|or|god|of|from|out|only|just|\\p{L}+ly)(?!\\p{L}))\\p{L}+\\s+\\p{L})`, 'respect,'],
-  [`((?:is|was)(?: so| actually| some)?|are (?:so|actually)) cheeks${STOP}`, '$1 terrible'],
+  [`${START}based(?=\\s+(?!(?:on|off|in|upon|around|at|and|or|god|of|from|out|only|just|moves?|the (?:true|real) (?:story|events?)|\\p{L}+ly)(?!\\p{L}))\\p{L}+\\s+\\p{L})`, 'respect,'],
+  [`(?<!(?<!\\p{L})(?:see|saw|seen) )((?:is|was)(?: so| actually| some)?|are (?:so|actually)) cheeks${STOP}`, '$1 terrible'],
   [`${START}(?:w+ )?facts${STOP}`, 'so true'],
   [`(that['’]?s|its|it['’]s) facts${END}`, '$1 true'],
   [`(?:spitting|spittin|speaking) (?:facts|fax)`, 'telling the truth'],
@@ -306,7 +323,7 @@ const SLANG_WORDS = rules([
   [`((?:cannot|can['’]?t|cant)) be (?:fr|for real)(?: fr)?`, '$1 be serious'],
   [`${OPENING}be (?:fr|for real)`, 'be serious'],
   [`((?:lol|lmao+|lmfao+|haha\\p{L}*|omg)[^\\p{L}]*)i['’]?m dead${STOP}`, "$1I'm dying of laughter"],
-  [`i['’]?m dead(?=[^\\p{L}\\p{N}]*(?:lol|lma+o+|lmfa+o+|haha\\p{L}*|[💀😭😂🤣]))`, "I'm dying of laughter"],
+  [`${notAfter('think|thinks|thought|says|said|if|when|until|since|because')}i['’]?m dead(?=[^\\p{L}\\p{N}]*(?:lol|lma+o+|lmfa+o+|haha\\p{L}*|[💀😭😂🤣]))`, "I'm dying of laughter"],
   [`((?:that|this|it)(?:['’]?s| is)(?: so| actually| pretty| just| absolutely)*) wild${END}`, '$1 crazy'],
   [`(${OPENING}|(?:just|gotta|to|bro|and|will|ill|i['’]ll|gonna|should|can) )(?:take|hold) (?:the|that|this|your|ur) l${STOP}`, '$1accept defeat'],
   [`took (?:the|that|an|a) l${END}`, 'lost'],
@@ -335,7 +352,8 @@ const SLANG_WORDS = rules([
   ['yapper', 'chatterbox'],
   [`${NO_DOG}(?:(?<=^(?:${MARK_SOURCE}|[^\\p{L}\\p{N}])*)|${after("to|just|always|u|you|they|we|i|dont|don['’]t|gonna|can|lets|let['’]s|will|the|all|this|and")})yap(?: yap)*(?=${END}|\\s+(?:about|so|too|all|a lot|like|to|session)(?!\\p{L}))`, 'talk'],
   [`((?:gonna|to|will|would|bouta|boutta|about to|might|finna|he['’]?ll|i['’]?ll|ill|you['’]?ll|dont|don['’]t|bro)) crash ?out(?=${END}|\\s+(?:over|because|bc|cuz|soon|any|like|so|on (?:him|her|them|me|us|you|u|chat|stream|everyone))(?!\\p{L}))`, '$1 have a tantrum'],
-  [`${NOT_A_THING}crashing out(?! (?:of(?! nowhere)|from|at the)(?!\\p{L}))`, 'having a tantrum'],
+  // "High and crashing out" falls asleep.
+  [`(?<!(?<!\\p{L})(?:high|drunk|tired|sleepy|exhausted) and )${NOT_A_THING}crashing out(?! (?:of(?! nowhere)|from|at the)(?!\\p{L}))`, 'having a tantrum'],
   // Said of people: "they are both crashouts".
   [`${after(`${BE}|both|two|all|they|blown|these|those`)}crash ?outs`, 'hotheads'],
   ['crash ?outs', 'tantrums'],
@@ -360,9 +378,10 @@ const SLANG_WORDS = rules([
   ['flexing on (him|her|them|me|you|u|us|everyone)', 'showing off to $1'],
   [`((?:${BE}|just|always|stop|keep)) flexing${STOP}`, '$1 showing off'],
   [`((?:trying to|tryna|gonna|dont|don['’]t|just|wanna|had to)) flex${STOP}`, '$1 show off'],
-  ['mogging', 'outclassing'],
+  // In a game it is what the gear looks like.
+  ['mogging(?!.*(?<!\\p{L})(?:weapons?|armou?rs?|gear|transmog)(?!\\p{L}))', 'outclassing'],
   ['mogged', 'outclassed'],
-  ['mogs', 'outclasses'],
+  [`${notAfter('the|these|those|my|your|ur|his|her|all|no|some')}mogs(?! (?:are|is|were|was)(?!\\p{L}))`, 'outclasses'],
   [`((?:to|will|would|gonna|can|cant|can['’]t|they|you|u|i)) mog`, '$1 outclass'],
   [`gooning(?=${END}|\\s+(?:to|on|while|all|in chat|session)(?!\\p{L}))|jorking?(?: it(?!['’])| off)?`, 'jerking off'],
   ['jork it', 'jerk off'],
@@ -378,6 +397,8 @@ const SLANG_WORDS = rules([
   ['griefed', 'sabotaged'],
   [`((?:(?:he|she|bro|u|you|i|this guy|that guy) ${BE}|${BE} (?:he|she|bro|u|you|they|this guy|that guy)|im|i['’]m|hes|he['’]s|shes|she['’]s|ur|youre|you['’]re)(?: not| just| probably| clearly| definitely)?) a smurf${END}`, '$1 playing on a low-rank account'],
   [`(on (?:his|my|your|ur|her|a)|his|my|your|ur) smurf(?: acc(?:ount)?)?${END}`, '$1 secondary account'],
+  // Said of a game or of how hard, it is playing far above the others.
+  [`smurfing(?=\\s+(?:(?:so|really|too) )?hard(?!\\p{L})|\\s+(?:on )?(?:this|that|the|every) (?!accounts?|accs?|is|was|(?:single |whole |entire )?(?:time|day|night|week|month|year|season)(?!\\p{L}))\\p{L})`, 'dominating'],
   ['smurfing', 'playing on a low-rank account'],
   [String.raw`(?=(?:big|ez|easy|huge|another|massive|get|got|take|took|that['’]?s?)(?!\p{L}))(?<!(?<!\p{L})(?:subs?|subbed|dubbed|anime|watch\p{L}*|hate|prefer|like|love|hear|heard|english|voices?|episodes?)(?!\p{L}).*)((?:big|ez|easy|huge|another|massive|(?:get|got|take|took) (?:the|a|that)|that['’]?s a)) dub${END}`, '$1 win'],
   ['((?:(?:my|your|ur|his|this|that|a|the|leg|game|\\d+) ))parlay(s?)(?! with(?!\\p{L}))', '$1combined bet$2'],

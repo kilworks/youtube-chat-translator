@@ -392,3 +392,48 @@ describe('what every rule did to two million chat lines', () => {
   ])('leaves %s as typed', (typed) => { expect(spellOutAbbreviations(typed)).toBe(typed); });
   it.each(['how is he now chat', 'what do we do now chat', 'what did you do now chat', 'watch him lose now chat', 'can we go now, chat'])('still calls the chat in %s', (typed) => { expect(spellOutAbbreviations(typed)).toBe(typed.replace(/,? chat$/, ', everyone')); });
 });
+
+describe('what the second reading of those lines still found', () => {
+  it.each([
+    // Another key, a passive or a cast in the line: W is the key.
+    ['tahm ult is the eat, the knockup is W, q is a barrel', 'tahm ult is the eat, the knockup is W, q is a barrel'], ['drop W to reset Q', 'drop W to reset Q'], ['w first not q', 'w first not q'],
+    ['you can proc your passive with the w trap', 'you can proc your passive with the w trap'], ['she has a w that dashes and if she recasts it she moves', 'she has a w that dashes and if she recasts it she moves'],
+    ['R steals health, W increases attack speed, E has a pillar', 'R steals health, W increases attack speed, E has a pillar'], ['W faster clear than E', 'W faster clear than E'],
+    ['w gives lifesteal', 'w gives lifesteal'], ['W has a big range', 'W has a big range'], ['W heals on every hit', 'W heals on every hit'], ['w lets them know you are there', 'w lets them know you are there'],
+    ['League of L OMEGALUL', 'League of L OMEGALUL'], ['L OMEGALUL SER', 'L OMEGALUL SER'], ['w omegalul rth', 'w omegalul rth'], ['The answer was " L ".', 'The answer was " L ".'],
+    // Playing far above the others, when it is said of a game or of how hard.
+    ['syndra is smurfing hard', 'syndra is dominating hard'], ['Pog smurfing this game', 'Pog dominating this game'], ['smurfing the lower bracket', 'dominating the lower bracket'],
+    ['he was smurfing on this game', 'he was dominating on this game'],
+    // The verb needs someone who does it.
+    ['mogs are chimeras now', 'mogs are chimeras now'], ['the mogs', 'the mogs'], ['mogging for your weapons', 'mogging for your weapons'],
+    ['shiiit high and crashing out', 'shiiit high and crashing out'], ['Lay off the mushrooms you are tripping again', 'Lay off the mushrooms you are tripping again'], ['you know how sticky it gets when you are glazing', 'you know how sticky it gets when you are glazing'],
+    ['panic lock in', 'panic lock in'], ['why you lowkey tonight', 'why you lowkey tonight'], ['making her the girl you fumbled', 'making her the girl you let slip away'],
+    // Already, before a past; alright, before a goodbye or thanks.
+    ['alr spoke about it', 'already spoke about it'], ['yea alr forgot the first one', 'yea already forgot the first one'], ['alr knowing her class', 'already knowing her class'],
+    ['someone: alr thank you now you die', 'someone: alright thank you now you die'], ['name_ ALR TTYL', 'name_ alright talk to you later'], ['alr have a good day', 'alright have a good day'],
+    ['some dono made him rq', 'some dono made him rq'], ['NT/XP were great', 'NT/XP were great'], ['sup pls', 'sup pls'], ["He's B4 atm", "He's B4 right now"], ['make ure your rent is paid', 'make sure your rent is paid'],
+    ['This TF do be a chad', 'This TF do be a chad'], ['pax tf is not in the chest', 'pax tf is not in the chest'], ['cba fuck all this', 'too lazy, fuck all this'],
+    ['fat ass farted', 'fat ass farted'], ['long ass fuck', 'so damn long'], ['W OMEGALUL W he is good', 'W OMEGALUL W he is good'], ['new sub love the videos', 'new subscriber love the videos'], ["you're not sub", "you're not subscribed"], ['not sub and use those emotes', 'not subscribed and use those emotes'],
+    ['based the true story', 'based the true story'], ['based move by him', 'based move by him'], ['all I saw was cheeks', 'all I saw was cheeks'], ["he thinks I'm dead LMAO", "he thinks I'm dead LMAO"],
+    ['chicken broth fr dinner', 'chicken broth for dinner'], ['bro look like ong', 'bro look like ong'],
+    ['a roguelike or sm', 'a roguelike or something'], ['sm ite healers', 'sm ite healers'], ['r omegalul lled and sm omegalul ked', 'r omegalul lled and sm omegalul ked'],
+    ['admin on np', 'admin on np'], ['it uses tmi list', 'it uses tmi list'], ['TMI dropped the msg', 'TMI dropped the msg'], ["don't need nvr for streaming", "don't need nvr for streaming"],
+    ['red ull this early', 'red ull this early'], ['smt reference', 'smt reference'], ['they done killed vro', 'they done killed bro'],
+  ])('%s', (typed, said) => { expect(spellOutAbbreviations(typed)).toBe(said); });
+
+  it.each([
+    ['W song', 'awesome song'], ['W makes sense', 'awesome makes sense'], ['wwww lets go', 'awesome lets go'], ['big W chat', 'big win chat'],
+    ['that vlad has to be smurfing', 'that vlad has to be playing on a low-rank account'], ['someone smurfing iron', 'someone playing on a low-rank account iron'],
+    ['cube mogs you', 'cube outclasses you'], ['he is mogging you', 'he is outclassing you'], ['bro is crashing out', 'bro is having a tantrum'], ['you are tripping', 'you are talking nonsense'], ['chat lock in', 'chat stay focused'],
+    ['alr bro', 'alright bro'], ['they alr have rice', 'they already have rice'], ['ban him rq', 'ban him real quick'], ['yo sup bro', "hey, what's up bro"], ['do it b4 he leaves', 'do it before he leaves'],
+    ['thats ure problem', 'thats your problem'], ['is that ure dog', 'is that your dog'], ['make ure mom proud', 'make your mom proud'], ['bro tf is this', 'bro what the fuck is this'], ['cba to play', 'too lazy to play'],
+    ['old ass game', 'old game'], ['fat ass fuck', 'fat fuck'], ['she is smurfing this is bronze', 'she is playing on a low-rank account this is bronze'], ['your banned cuh', 'your banned, bro'], ['WWW OMEGALUL Clap', 'awesome OMEGALUL Clap'], ['huge new sub', 'huge new subscription'], ['i will not sub', 'i will not subscribe'], ['based skipping donos', 'respect, skipping donos'], ['this song is cheeks', 'this song is terrible'], ["lol I'm dead", "lol I'm dying of laughter"],
+    ['bro is fr crying', 'bro is for real crying'], ['she looks good ong', 'she looks good, I swear'], ['check it ig', 'check it I guess'], ['love you sm', 'love you so much'], ['yeah killed her np', 'yeah killed her no problem'],
+    ["that's tmi", "that's too much information"], ['nvr gonna win', 'never gonna win'], ['ull get it', "you'll get it"], ['i heard smt outside', 'i heard something outside'], ['change the song cuh', 'change the song, bro'],
+    // What a review of the rules above found they would have taken too.
+    ['huge W for the streamers and all of his mods tonight everyone', 'huge win for the streamers and all of his mods tonight everyone'], ['man he fumbled', 'man he messed up'], ['guys bro fumbled', 'guys bro messed up'],
+    ['let me make food rq', 'let me make food real quick'], ['i alr see you in the lobby', 'i already see you in the lobby'], ['alr have a good team', 'already have a good team'],
+    ["he's been smurfing this whole time", "he's been playing on a low-rank account this whole time"], ['W stream Q&A tonight', 'awesome stream Q&A tonight'], ['WWW deals', 'awesome deals'],
+    ['"gg" ngl "wp"', '"gg" honestly "wp"'], ['just check chat ig', 'just check chat I guess'], ['cba fucking grinding', 'too lazy to fucking grinding'], ['ull for sure win', "you'll for sure win"], ['we got killed gng', 'we got killed, bro'],
+  ])('still says it: %s', (typed, said) => { expect(spellOutAbbreviations(typed)).toBe(said); });
+});

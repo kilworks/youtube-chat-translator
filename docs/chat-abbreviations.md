@@ -103,6 +103,18 @@ of 408: the reader has to understand the line, and each of these lines fails on 
 On ordinary English, 117 of the 2,044,152 sentences of Tatoeba change, 110 before: the new ones hold "some weird ass coincidence" and "my nigga". On 409,652 lines of channels in
 other languages, 58 more change, and all 58 are written in English.
 
+### Fifth pass: every rule on two million chat lines
+
+9,978 rewritten lines, up to 40 per rule, were read by a model (2026-12-30): 263 said something else. A first round of corrections left 76 of them, this one leaves 29, and 4 of those 29 are right (the reading noted the wrong number).
+Of the 9,506 lines read without a complaint, 6 change, none for the worse. Over 5.4 million lines and sentences, 159 change.
+
+- **W is a key** when the line names another one, a passive or a cast ("drop W to reset Q"), or says what it does ("W gives lifesteal").
+- **An emote that stands for an O**: "W OMEGALUL W", "L OMEGALUL SER" go as typed.
+- **"Smurfing" a game, or hard**, is dominating. Alone it stays "playing on a low-rank account".
+- **A thing, not a clause**: "on np" (a server), "tmi list" (the chat interface of Twitch), "need nvr" (a recorder), "smt reference" (a game).
+
+Left, because nothing beside the word settles it: "that tuff" (tough or awesome), "I have 3 subs" (paid by or to), "alr cant" (already or alright), "smurfing" that ends the line, "backseating" as a pun, "lets do recursive rq", "check X ig" (Instagram or I guess), an emote after W ("W Chatting").
+
 ### What exists already
 
 Read on 2026-12-28 and 2026-12-29, complete projects first. None is copied here.
