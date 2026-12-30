@@ -53,11 +53,20 @@ vi.mock('./pipeline', () => ({
   },
 }));
 
+type Listener = (msg: { type: string }, sender: unknown, sendResponse: (r: unknown) => void) => boolean;
+let listener: Listener;
+/** What the popup is told about this tab's channel. */
+function startState(): unknown {
+  let answer: unknown;
+  listener({ type: 'start.state' }, {}, (r) => (answer = r));
+  return answer;
+}
+
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const row = (text: string, i: number): string => messageRow(text, `viewer${i}`);
 
 async function open(slug: string): Promise<HTMLElement> {
-  vi.stubGlobal('chrome', { runtime: { id: 'kt', onMessage: { addListener: () => undefined }, getURL: (p: string) => p } });
+  vi.stubGlobal('chrome', { runtime: { id: 'kt', onMessage: { addListener: (l: Listener) => (listener = l) }, getURL: (p: string) => p } });
   history.replaceState(null, '', `/live_chat?is_popout=1&v=${slug}`);
   document.body.innerHTML = youtubeChat(row('hola amigo que tal', 0));
   vi.resetModules();
@@ -127,6 +136,47 @@ describe('the power button of the bar', () => {
     await press(bar, 1);
     expect(bar.dataset.enabled).toBe('false');
     expect(settings).toEqual(before);
+  });
+});
+
+describe('manual start, what the popup is told', () => {
+  const slug = 'kt_powr9220';
+
+  it('a channel never started waits, and was not paused', async () => {
+    settings = { ...defaultSettings(), startMode: 'manual' };
+    await open(slug);
+    expect(startState()).toEqual({ waiting: true });
+  });
+
+  it('a channel started, then paused from the bar, was paused, after a reload too', async () => {
+    settings = { ...defaultSettings(), startMode: 'manual' };
+    const bar = await open(slug);
+    await press(bar, 1);
+    expect(startState()).toEqual({ waiting: false });
+    await press(bar, 2);
+    expect(startState()).toEqual({ waiting: true, paused: true });
+    await open(slug);
+    expect(startState()).toEqual({ waiting: true, paused: true });
+  });
+
+  it('knows the pause of a page whose storage is blocked', async () => {
+    settings = { ...defaultSettings(), startMode: 'manual' };
+    const bar = await open(slug);
+    const setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    vi.stubGlobal('sessionStorage', { getItem: () => null, setItem, clear: () => undefined });
+    await press(bar, 1);
+    await press(bar, 2);
+    expect(startState()).toEqual({ waiting: true, paused: true });
+  });
+
+  it('a refused first start is no pause', async () => {
+    settings = { ...defaultSettings(), startMode: 'manual', enabled: false };
+    const bar = await open(slug);
+    refused = true;
+    await press(bar, 1);
+    expect(startState()).toEqual({ waiting: true });
   });
 });
 

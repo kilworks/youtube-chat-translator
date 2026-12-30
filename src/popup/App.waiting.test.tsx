@@ -9,6 +9,10 @@ let settings: Settings = defaultSettings();
 vi.mock('~/shared/messages', () => ({
   send: vi.fn(async (m: { type: string }) => {
     if (m.type === 'settings.get') return { type: 'settings', payload: settings };
+    if (m.type === 'settings.set' && !refuse) {
+      settings = { ...settings, pausedChannels: [] };
+      return { type: 'settings', payload: settings };
+    }
     if (m.type === 'stats.get') {
       return {
         type: 'stats',
@@ -32,11 +36,13 @@ vi.mock('~/shared/messages', () => ({
 const { App } = await import('./App');
 
 const sendMessage = vi.fn();
-function stubTab(waiting: boolean | 'none', setAnswer = false): void {
+/** The worker refuses the write. */
+let refuse = false;
+function stubTab(waiting: boolean | 'none', setAnswer = false, paused?: boolean): void {
   sendMessage.mockReset();
   sendMessage.mockImplementation(async (_id: number, m: { type: string }) => {
     if (waiting === 'none') throw new Error('Could not establish connection');
-    if (m.type === 'start.state') return { waiting };
+    if (m.type === 'start.state') return { waiting, paused };
     if (m.type === 'start.set') return { waiting: setAnswer };
     return undefined;
   });
@@ -61,11 +67,15 @@ async function mount(): Promise<HTMLElement> {
   for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
   return root;
 }
-const start = (root: HTMLElement) =>
-  [...root.querySelectorAll('button')].find((b) => b.textContent === 'Start');
+const button = (root: HTMLElement, name: string) =>
+  [...root.querySelectorAll('button')].find((b) => b.textContent === name);
+const start = (root: HTMLElement) => button(root, 'Start');
+const started = () => sendMessage.mock.calls.some(([, m]) => (m as { type: string }).type === 'start.set');
+const CHANNEL = 'kTestLive01';
 
 describe('popup, manual start', () => {
   beforeEach(() => {
+    refuse = false;
     settings = { ...defaultSettings(), enabled: true, usageStatsAsked: true, startMode: 'manual' };
   });
   afterEach(() => {
@@ -87,6 +97,64 @@ describe('popup, manual start', () => {
     for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
     expect(sendMessage).toHaveBeenCalledWith(7, { type: 'start.set' });
     expect(start(root)).toBeUndefined();
+  });
+
+  it('says a channel started then paused from the bar is paused, and resumes it', async () => {
+    stubTab(true, false, true);
+    const root = await mount();
+    expect(root.textContent).toContain('Paused on this channel');
+    expect(root.textContent).not.toContain('Not started on this channel');
+    button(root, 'Resume')!.click();
+    for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(started()).toBe(true);
+    expect(button(root, 'Resume')).toBeUndefined();
+  });
+
+  it('resumes in one click a channel paused in the settings that also waits', async () => {
+    settings = { ...settings, pausedChannels: [CHANNEL] };
+    stubTab(true);
+    const root = await mount();
+    button(root, 'Resume')!.click();
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(started()).toBe(true);
+    expect(button(root, 'Resume')).toBeUndefined();
+    expect(button(root, 'Start')).toBeUndefined();
+  });
+
+  it('needs no second click when pressed before the tab has said that it waits', async () => {
+    settings = { ...settings, pausedChannels: [CHANNEL] };
+    stubTab(true);
+    const answer = sendMessage.getMockImplementation()!;
+    sendMessage.mockImplementation((id: number, m: { type: string }) => (m.type === 'start.state' ? new Promise(() => undefined) : answer(id, m)));
+    button(await mount(), 'Resume')!.click();
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(started()).toBe(true);
+  });
+
+  it('never says "Not started" on the way from paused to started, nor when the tab does not answer', async () => {
+    settings = { ...settings, pausedChannels: [CHANNEL] };
+    stubTab(true);
+    const root = await mount();
+    let answer: (r: unknown) => void = () => undefined;
+    sendMessage.mockImplementation(() => new Promise((ok) => (answer = ok)));
+    button(root, 'Resume')!.click();
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(started()).toBe(true);
+    expect(root.textContent).toContain('Paused on this channel');
+    answer(undefined);
+    for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(root.textContent).toContain('Paused on this channel');
+  });
+
+  it('starts nothing when the pause could not be lifted', async () => {
+    settings = { ...settings, pausedChannels: [CHANNEL] };
+    refuse = true;
+    stubTab(true);
+    const root = await mount();
+    button(root, 'Resume')!.click();
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(started()).toBe(false);
+    expect(button(root, 'Resume')).toBeDefined();
   });
 
   it('keeps the card when the tab says it is still waiting after the click', async () => {

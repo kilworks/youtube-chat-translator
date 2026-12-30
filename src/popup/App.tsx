@@ -48,7 +48,7 @@ export function App() {
   const [langBlocked, setLangBlocked] = useState(0);
   // Manual start: this tab's channel waits for the reader. The page knows, so the popup asks it.
   const [tabId, setTabId] = useState<number>();
-  const [waiting, setWaiting] = useState(false);
+  const [held, setHeld] = useState<{ waiting?: boolean; paused?: boolean } | undefined>(undefined);
   // What went wrong, said in the footer's status line: the worker did not answer, or refused a save.
   const [problem, setProblem] = useState<'load' | 'save' | undefined>(undefined);
 
@@ -85,7 +85,7 @@ export function App() {
     if (tabId === undefined || settings.startMode !== 'manual') return;
     void chrome.tabs
       .sendMessage(tabId, { type: START_ASK })
-      .then((res: { waiting?: boolean } | undefined) => setWaiting(res?.waiting === true))
+      .then(setHeld)
       .catch(() => undefined);
   }, [tabId, settings.startMode]);
 
@@ -114,33 +114,43 @@ export function App() {
     await patchMany({ [key]: value } as Partial<Settings>);
   }
 
-  async function patchMany(next: Partial<Settings>, pause?: ChannelPause) {
+  /** Whether the worker kept the change. */
+  async function patchMany(next: Partial<Settings>, pause?: ChannelPause): Promise<boolean> {
     const res = await send({ type: 'settings.set', payload: next, pause }).catch(() => undefined);
     if (res?.type === 'settings') {
       setProblem(undefined);
       setSettings(res.payload);
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(undefined), 1500);
+      return true;
     } else {
       // The control did not move and nothing said why.
       setProblem('save');
       // Drawn again even when the message is the same: the browser already flipped the control pressed.
       setSettings((s) => ({ ...s }));
+      return false;
     }
   }
 
   // Resume: lift the pause kept in the settings, or start the channel in the tab (manual start).
   async function resumeHere(): Promise<void> {
-    if (pausedHere) return patchMany({}, { slug: channel, on: false });
+    if (pausedHere) {
+      // In manual start the tab may wait too: started in the same click, and still "Paused" until it answers.
+      const manual = settings.startMode === 'manual';
+      if (manual && held?.waiting) setHeld({ waiting: true, paused: true });
+      if (!(await patchMany({}, { slug: channel, on: false })) || !manual) return;
+    }
     if (tabId === undefined) return;
     const res = (await chrome.tabs.sendMessage(tabId, { type: START_SET }).catch(() => undefined)) as
-      | { waiting?: boolean }
+      | { waiting?: boolean; paused?: boolean }
       | undefined;
-    setWaiting(res?.waiting === true);
+    if (res) setHeld(res);
   }
 
-  const waitingHere = settings.enabled && !!channel && settings.startMode === 'manual' && waiting;
+  const waitingHere = settings.enabled && !!channel && settings.startMode === 'manual' && held?.waiting === true;
   const pausedHere = settings.enabled && !!channel && settings.pausedChannels.includes(channel);
+  // Paused from the bar in manual start, which writes nothing to the settings: only the tab knows.
+  const saysPaused = pausedHere || held?.paused === true;
   // Paused, or waiting for the reader's start: one card, and the stats card steps aside to keep the popup under 600px.
   const heldHere = pausedHere || waitingHere;
   // A channel list that keeps this channel out, said here with the way to it:
@@ -216,9 +226,9 @@ export function App() {
         {/* This card and the two below: the button goes under the text only when the longest word leaves it no room (Tamil). */}
         {heldHere && (
           <section class="kt-card flex flex-wrap items-center justify-between gap-2" role="status">
-            <span class="grow basis-[min-content] text-xs text-kick-text">{pausedHere ? t('Paused on this channel') : t('Not started on this channel')}</span>
+            <span class="grow basis-[min-content] text-xs text-kick-text">{saysPaused ? t('Paused on this channel') : t('Not started on this channel')}</span>
             <button class="kt-btn" onClick={() => void resumeHere()}>
-              {pausedHere ? t('Resume') : t('Start')}
+              {saysPaused ? t('Resume') : t('Start')}
             </button>
           </section>
         )}
