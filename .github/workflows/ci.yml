@@ -44,6 +44,7 @@ jobs:
       - run: npm run pack            # → release/…-chromium.zip
       - run: npm run build:firefox   # rebuild dist/ as the Firefox bundle
       - run: npm run pack:firefox    # → release/…-firefox.zip
+      - run: node test/e2e/firefox-load.mjs   # that dist/ in the image's own Firefox
       # The store texts, checked on every change rather than on release day:
       # field limits and permissions, then dashes, accents and versions.
       - run: python3 test/audits/audit_fiche.py
