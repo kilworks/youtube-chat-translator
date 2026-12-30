@@ -145,7 +145,8 @@ const SHORTHAND = rules([
   ['(goofy|long|lil|little|big|ugly|freaky|lame|old|broke|corny|weird|sorry|dumb|stupid|boring|trash|bum|crusty|bald|fat|confusing|greedy|musty|random|loud|slow|fake|dry|basic|nerdy|childish) ahh', '$1'],
   [`${START}wb${STOP}`, 'welcome back'],
   [String.raw`${START}wb(?=\s+\p{L}+[^\p{L}]*$)`, 'welcome back'],
-  [`${notAfter('why|how|who|where|when|why the|how the|who the|does|did|is|like|as')}(?:(?:what )?the |what )?(?:tf|fuck|hell) (?:do )?(?:(?:u|you) )?mean(?! by|t)`, 'what the fuck do you mean'],
+  [`${notAfter('why|how|who|where|when|why the|how the|who the|does|did|is|like|as')}(?:(?:what )?the |what )?(?:tf (?:do )?(?:(?:u|you) )?|fuck (?:do )?(?:u|you) )mean(?! by|t)`, 'what the fuck do you mean'],
+  [`${notAfter('why|how|who|where|when|why the|how the|who the|does|did|is|like|as')}(?:(?:what )?the |what )?hell (?:do )?(?:u|you) mean(?! by|t)`, 'what the hell do you mean'],
   [`((?:\\p{L}+[^\\p{L}\\p{N},]*?))\\s+wtf${STOP}`, '$1, what the fuck'],
   ['ngas', 'dudes'],
   // Tagalog says "nga" in every other sentence: "oo nga pala".
@@ -160,7 +161,7 @@ const SHORTHAND = rules([
   [`${START}yo(?=\\s+(?!(?:yo|ur|mamas?|momma|mom|moms|dad|ass|dick|girl|face|shit|head|house|hair|bitch|life|own|phone|voice|sister|wife|mind|bro['’]?s|soy|no|que|te|me|la|el|si)(?!\\p{L}))\\p{L})`, 'hey,'],
   // The ones who watch, called at the end of the line: "what the hell chat" came back as "what the hell to chat".
   // Not in "let me chat", where it is what they ask to do.
-  [`(?<!(?<!\\p{L})(?:let|lets|letting)\\s+)(?<!(?<!\\p{L})(?:a|an|the|this|that|my|your|ur|our|his|her|late|such|every|of|in)\\s+(?:\\p{L}+\\s+)?)(hi+|hey+|hello|morning|afternoon|evening|night|gn|gm|bye|later|sorry|thanks|thank you|ty|tysm|love you|love u|ily|see you|cya|what the (?:hell|fuck)|wth|wtf|lol|lmao|ok|okay|yes|yeah|yup|nah|nope|please|pls|relax|chill|calm down|wait|damn|bruh|welcome|welcome back|wassup|what['’]?s up|sup|how are you|stay focused|lock in|let['’]?s go|now|him|me|it|happened|happening|tonight|today|tomorrow|gg|congrats|real|serious|crazy|cooked|doomed|again),? chat(?=[^\\p{L}\\p{N}\\uE000-]*$)`, '$1, everyone'],
+  [`(?<!(?<!\\p{L})(?:let|lets|letting)\\s+)(?<!(?<!\\p{L})(?:make|makes|made|making)\\s+(?=(?:me|him) chat))(?<!(?<!\\p{L})(?:can|cant|can['’]t|cannot|could|may|will|to)(?:\\s+i)?\\s+(?=now,? chat))(?<!(?<!\\p{L})(?:a|an|the|this|that|my|your|ur|our|his|her|late|such|every|of|in)\\s+(?:\\p{L}+\\s+)?)(hi+|hey+|hello|morning|afternoon|evening|night|gn|gm|bye|later|sorry|thanks|thank you|ty|tysm|love you|love u|ily|see you|cya|what the (?:hell|fuck)|wth|wtf|lol|lmao|ok|okay|yes|yeah|yup|nah|nope|please|pls|relax|chill|calm down|wait|damn|bruh|welcome|welcome back|wassup|what['’]?s up|sup|how are you|stay focused|lock in|let['’]?s go|now|him|me|it|happened|happening|tonight|today|tomorrow|gg|congrats|real|serious|crazy|cooked|doomed|again),? chat(?=[^\\p{L}\\p{N}\\uE000-]*$)`, '$1, everyone'],
   [`(?<=^[^\\p{L}]*(?:hi+|hey+|hello|yo|ayy+)(?:\\s+\\p{L}+)?[^\\p{L}]+)wb${STOP}`, 'welcome back'],
 ]);
 
