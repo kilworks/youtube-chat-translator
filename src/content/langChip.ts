@@ -552,6 +552,8 @@ export function mountLangChip(composer: HTMLElement, state: ChipState, h: ChipHa
   let movedTo: HTMLElement | undefined;
   const onMenuKey = (e: KeyboardEvent): void => {
     if (imeHasKey(e)) return;
+    // The filter answers its own arrows: Down goes to the first language, Left and Right move in the text.
+    if (e.key !== 'Escape' && (e.target as Element).classList.contains('kt-chip-search')) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       // Read off the DOM in grid order, rows and the visible separator alike,
       // so the lines match what CSS draws: see gridLines.

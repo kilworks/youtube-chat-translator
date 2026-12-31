@@ -226,6 +226,17 @@ describe('TranslationPipeline, cloud first', () => {
     expect(shown()).toEqual(['google']);
   });
 
+  // The options name what still goes online in this mode: a line only hovered is not in the list.
+  it('asks no service for a line armed for hover once the chat stays on the device', async () => {
+    const p = reader({ displayStyle: 'hover' });
+    await p.onDomMessage(domMsg());
+    p.updateSettings({ ...defaultSettings(), enabled: true, targetLang: 'fr', pauseWhenHidden: false, displayStyle: 'hover', engineMode: 'local-only', localEnabled: true });
+    vi.mocked(armHoverTranslate).mock.calls.at(-1)![1]();
+    await flush();
+    expect(sendMock.mock.calls.filter((c) => c[0]?.type === 'translate')).toEqual([]);
+    expect(shown()).toEqual(['local']);
+  });
+
   it('falls back to a ready model when the cloud fails', async () => {
     sendMock.mockResolvedValue(failure('no_provider'));
     await reader().onDomMessage(domMsg());

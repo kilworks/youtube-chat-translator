@@ -123,3 +123,8 @@ describe('what the rule deliberately does not catch', () => {
     expect(detectLanguage('佢哋去咗邊度呀')).toBe('yue');
   });
 });
+
+it('reads two characters as Cantonese when one is outside the basic plane', () => {
+  expect(confidentLanguage('\u642d\u{282e2}')).toBe('yue');
+  expect(detectLanguage('\u642d\u{282e2}')).toBe('yue');
+});

@@ -439,3 +439,17 @@ describe('what the second reading of those lines still found', () => {
     ['sm people here', 'so much people here'], ['sm hate in chat', 'so much hate in chat'], ['sm to do today', 'so much to do today'], ['Sm lag today', 'so much lag today'], ['SM love', 'so much love'],
   ])('still says it: %s', (typed, said) => { expect(spellOutAbbreviations(typed)).toBe(said); });
 });
+
+describe('what the hunt of 2026-12-30 found', () => {
+  it.each([
+    ['thanks for ur twitch sub', 'thanks for ur twitch subscription'], ['ur tier 3 sub expired', 'ur tier 3 subscription expired'], ['ur a tier 3 sub', 'ur a tier 3 subscriber'],
+    ['what does unc mean by that ngl', 'what does old man mean by that honestly'], ['what does ngl stand for', 'what does ngl stand for'],
+    ['what does ngl means', 'what does ngl means'], ['whats tbh meaning', 'whats tbh meaning'], ['what does smh stands for', 'what does smh stands for'],
+    ['young blud', 'young blud'], ['check their imo', 'check their imo'], ['he gon crash out', 'he going to have a tantrum'],
+    ['W STREAM W OR L', 'awesome STREAM W OR loss'], ['W STREAM AND W MODS', 'awesome STREAM AND win MODS'],
+    ['big W o7', 'big win o7'], ['big W T1', 'big win T1'], ['huge L G2', 'huge loss G2'],
+    ["THAT'S A W clip", "THAT'S an awesome clip"], ["that's a W Video", "that's an awesome Video"], ['THATS A W STREAM', 'THATS an awesome STREAM'],
+    ['this fire', 'this is amazing'], ['ts fire', 'this is amazing'],
+  ])('reads %s', (typed, said) => { expect(spellOutAbbreviations(typed)).toBe(said); });
+  it.each(['this fire is hot', 'put out this fire'])('leaves %s', (typed) => { expect(spellOutAbbreviations(typed)).toBe(typed); });
+});

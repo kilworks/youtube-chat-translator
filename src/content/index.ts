@@ -720,21 +720,24 @@ async function main(): Promise<void> {
     // Just turned on: the lines on screen are read again, to be known.
     if (!wasKept && kept.enabled) observer.reset();
     refreshChip();
+    // Back on, what changed while it was off counts too.
+    const read = !wasEnabled && readAs && readAs.slug === currentSlug ? readAs.vue : prev;
+    const newWords = vue.enabled && locale !== 'en' && read.uiLang !== vue.uiLang;
     void loadChatTable(locale).then(() => {
       if (estOrphelin()) return;
       paintBar();
       refreshChip();
       relabelKept(document);
       relabelCompose();
+      // Each line says in words why it was left alone: drawn before these words were here, it kept the old language.
+      if (newWords && vueLocale().enabled) retranslateHandledRows();
     });
 
     // Ordered after updateSettings on purpose: the rows are re-run through the
     // pipeline, which must already hold the new settings when they arrive.
     // Compared on this tab's view: a language picked for a channel in another
     // tab changes the stored settings, not what this tab reads.
-    // Back on, what changed while it was off counts too.
     if (wasEnabled && !vue.enabled) readAs = { slug: currentSlug, vue: prev };
-    const read = !wasEnabled && readAs && readAs.slug === currentSlug ? readAs.vue : prev;
     if (vue.enabled && settingsDiffer(read, vue, [...RERENDER_KEYS, ...FILTER_KEYS])) retranslateHandledRows();
 
     // Lines a word or a name no longer hides were never read: they came back without a translation.

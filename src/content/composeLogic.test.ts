@@ -149,6 +149,11 @@ describe('decideComposeAction', () => {
     ['!tts 今日はとてもいい天気ですね', '!tts ', '今日はとてもいい天気ですね'],
     ['!tts-es hola amigo como estas hoy', '!tts-es ', 'hola amigo como estas hoy'],
     ['!tts:hola amigo como estas hoy', '!tts', ':hola amigo como estas hoy'],
+    ['!tts:no way he did that again', '!tts', ':no way he did that again'],
+    ['!tts:je suis vraiment content', '!tts', ':je suis vraiment content'],
+    ['!tts:fr hola amigo como estas hoy', '!tts:fr ', 'hola amigo como estas hoy'],
+    ['!tts:pt-BR hola amigo como estas hoy', '!tts:pt-BR ', 'hola amigo como estas hoy'],
+    ['!rank.eu hola amigo como estas hoy', '!rank.eu ', 'hola amigo como estas hoy'],
     ['!加油，大家一起努力吧朋友们', '!加油', '，大家一起努力吧朋友们'],
   ])('keeps the command of "%s" apart from its sentence', (text, command, body) => {
     expect(splitCommand(text)).toEqual({ command, body });
@@ -610,5 +615,21 @@ describe('overlayCoversPanel', () => {
   it('is false for what opens below the composer or over it', () => {
     expect(covers(56, 530, 280, 60)).toBe(false);
     expect(covers(0, 48, 402, 540)).toBe(false);
+  });
+});
+
+describe('a name typed against a mark that belongs to no Latin letter', () => {
+  it.each([
+    ['\u2764\uFE0F@alice bonjour', '@alice', '\u2764\uFE0F'],
+    ['1\uFE0F\u20E3@alice bonjour', '@alice', '1\uFE0F\u20E3'],
+    ['\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35@alice', '@alice', '\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35'],
+  ])('%s keeps the name alone, and the mark where it was', (draft, name, before) => {
+    const { masked, tokens } = maskProtected(draft);
+    expect(tokens).toEqual([name]);
+    expect(masked.startsWith(before)).toBe(true);
+  });
+  it('still holds a whole Latin word back, its accents typed apart included', () => {
+    expect(maskProtected('jose\u0301@bob').masked).not.toContain('bob');
+    expect(maskProtected('jose\u0301@bob').masked).not.toContain('jos');
   });
 });

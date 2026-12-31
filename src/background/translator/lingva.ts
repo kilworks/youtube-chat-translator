@@ -20,7 +20,7 @@ function httpsOnly(url: string): boolean {
 // (lingva.lunar.icu TLS expired and public instances are unreliable), kept extensible if configured.
 let poolIdx = 0;
 function instancesFor(ctx: ProviderContext): string[] {
-  if (ctx.lingvaInstance && httpsOnly(ctx.lingvaInstance)) return [ctx.lingvaInstance];
+  if (ctx.lingvaInstance && httpsOnly(ctx.lingvaInstance)) return [ctx.lingvaInstance.trim()];
   if (LINGVA_POOL.length === 0) return [];
   const ordered = LINGVA_POOL.map((_, i) => LINGVA_POOL[(poolIdx + i) % LINGVA_POOL.length]!);
   poolIdx = (poolIdx + 1) % LINGVA_POOL.length;
@@ -45,7 +45,13 @@ async function call(req: TranslationRequest, ctx: ProviderContext): Promise<Prov
   // 'unsupported' is the code the chain cascades on without counting it against
   // the provider's health, which is what this is: Lingva is fine, this one
   // message just cannot be expressed as a URL.
-  const encodedText = encodeURIComponent(req.text);
+  let encodedText: string;
+  try {
+    encodedText = encodeURIComponent(req.text);
+  } catch {
+    // Half an emoji, left by a cut.
+    throw new ProviderError('lingva', 'unsupported', 'Lingva: text that no URL can carry');
+  }
   if (encodedText.length > MAX_ENCODED_TEXT) {
     throw new ProviderError(
       'lingva',

@@ -139,3 +139,20 @@ describe('the panel from the keyboard', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 });
+
+describe('a favourite in the filter', () => {
+  it('is found, by its name and by its code, and Enter picks it', () => {
+    const { menu, h, q, type, press } = open(['ja', 'fr']);
+    menu.hidden = false;
+    const onScreen = () => [...document.querySelectorAll<HTMLElement>('[data-code]')].filter((el) => !el.closest('[hidden]')).map((el) => el.dataset.code);
+    for (const typed of ['japanese', 'ja']) {
+      type(typed);
+      expect(onScreen(), typed).toContain('ja');
+      expect(onScreen(), typed).not.toContain('fr');
+    }
+    expect(q('.kt-lang-sep').hidden).toBe(true);
+    type('japanese');
+    press('Enter');
+    expect(h.onPick).toHaveBeenCalledWith('ja');
+  });
+});

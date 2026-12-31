@@ -204,3 +204,33 @@ describe('the finished day', () => {
     expect(sent).toHaveBeenCalledTimes(1);
   });
 });
+
+// Forgotten with the consent, the day came back with the line that was being counted.
+it('writes nothing for a line that was being counted when consent is withdrawn', async () => {
+  const store: Record<string, unknown> = {};
+  let read: () => void = () => undefined;
+  vi.stubGlobal('chrome', {
+    storage: {
+      local: {
+        get: () => new Promise((resolve) => (read = () => resolve({}))),
+        set: async (o: Record<string, unknown>) => void Object.assign(store, structuredClone(o)),
+        remove: async (k: string) => void delete store[k],
+      },
+    },
+    runtime: { getURL: () => 'chrome-extension://id/' },
+    alarms: { onAlarm: { addListener: () => undefined } },
+  });
+  vi.resetModules();
+  const usage = await import('./usage');
+  let usageStats = true;
+  usage.installUsage(() => ({ ...defaultSettings(), usageStats }), () => undefined, Promise.resolve());
+  const counted = Promise.all([usage.addUsage({ skipped: 2 }, undefined), usage.recordTranslation('google', false, 40), usage.recordProviderError()]);
+  await new Promise((r) => setTimeout(r, 0));
+  usageStats = false;
+  await usage.dropUsage();
+  read();
+  await counted;
+  await usage.flushUsage();
+  expect(store[STORAGE_KEY_USAGE]).toBeUndefined();
+  vi.unstubAllGlobals();
+});

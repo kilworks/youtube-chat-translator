@@ -97,3 +97,18 @@ describe('a key the input method has, in the search', () => {
     expect(picks).toHaveLength(1);
   });
 });
+
+describe('the arrows in the filter field', () => {
+  it('go to the first language on Down, and stay in the text on Left and Right', () => {
+    open();
+    const input = document.querySelector<HTMLInputElement>('.kt-chip-search')!;
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      input.dispatchEvent(e);
+      expect(document.activeElement, key).toBe(input);
+      expect(e.defaultPrevented, key).toBe(false);
+    }
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(rows()[0]);
+  });
+});

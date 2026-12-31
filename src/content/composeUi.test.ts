@@ -522,3 +522,9 @@ describe('a write that is slow to land', () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 });
+
+it('keeps the line break of a draft that holds an emote', () => {
+  const el = document.createElement('div');
+  el.innerHTML = '<p>bonjour<br>comment ca va <img alt="Kappa"><br></p>';
+  expect(readComposerText(el)).toBe('bonjour\ncomment ca va Kappa');
+});

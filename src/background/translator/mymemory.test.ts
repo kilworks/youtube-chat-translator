@@ -133,3 +133,12 @@ describe('myMemoryProvider on what is not a translation', () => {
     expect(new URL(withIt[0]!).searchParams.get('de')).toBe('a@example.com');
   });
 });
+
+it('names Traditional Chinese whole when the line is already in it', async () => {
+  vi.stubGlobal('fetch', async () =>
+    new Response(JSON.stringify({ responseData: { translatedText: '' }, responseStatus: 403, responseDetails: 'PLEASE SELECT TWO DISTINCT LANGUAGES' })),
+  );
+  const ctx = { deeplApiKey: '', deeplPlan: 'free' as const, lingvaInstance: '', myMemoryEmail: '', concurrency: 1 };
+  await expect(myMemoryProvider.translate({ text: '\u4f60\u597d\u55ce', targetLang: 'zh-tw' } as never, ctx)).resolves.toMatchObject({ detectedLang: 'zh-tw' });
+  vi.unstubAllGlobals();
+});
