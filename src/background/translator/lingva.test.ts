@@ -223,3 +223,21 @@ describe('a custom Lingva instance', () => {
     expect(hosts).toEqual(['https://lingva.example']);
   });
 });
+
+describe('lingvaProvider and what is typed', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('takes an address pasted with a space', async () => {
+    const asked = vi.fn(async () => reply('hola', 'en'));
+    globalThis.fetch = asked as unknown as typeof fetch;
+    await lingvaProvider.translate({ messageId: '1', text: 'hi', targetLang: 'es' }, { ...baseCtx, lingvaInstance: ' https://lingva.example/ ' });
+    expect(asked).toHaveBeenCalledWith('https://lingva.example/api/v1/auto/es/hi', expect.anything());
+  });
+
+  it('passes on a line cut in the middle of an emoji, without blaming the server', async () => {
+    await expect(lingvaProvider.translate({ messageId: '1', text: 'hi \uD83D', targetLang: 'es' }, baseCtx)).rejects.toMatchObject({ code: 'unsupported' });
+  });
+});

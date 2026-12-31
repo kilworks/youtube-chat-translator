@@ -541,6 +541,26 @@ describe('a line only the refusing engine could have taken', () => {
     expect(await ask()).toEqual(['rate_limit']);
   });
 
+  it.each([['a little', 240_000], ['an hour', 3_600_000]])('does not lengthen a short rest when the clock is set back %s', async (_by, back) => {
+    vi.resetModules();
+    const { translateGroup: fresh, getProviderStatus: status } = await import('./index');
+    globalThis.fetch = vi.fn(async () => new Response('', { status: 429 })) as unknown as typeof fetch;
+    const s = settings(['google']);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const failedAt = Date.now();
+      await fresh([{ messageId: '1', text: 'uno', targetLang: 'fr' }], s, 1);
+      expect(status(s)[0]!.available).toBe(false);
+      vi.setSystemTime(failedAt - back);
+      expect(status(s)[0]!.available).toBe(true);
+      // Nor does it come back when the clock nears the hour of the failure again.
+      vi.setSystemTime(failedAt - 60_000);
+      expect(status(s)[0]!.available).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('is the line\'s own fault when only a fallback rests', async () => {
     vi.resetModules();
     const { translateGroup: fresh } = await import('./index');

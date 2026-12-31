@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { spellOutAbbreviations, spellOutForLanguage } from './abbreviations';
 import { linkMark } from '~/shared/links';
+import { MAX_TEXT_LENGTH } from '~/shared/constants';
 
 describe('spellOutForLanguage', () => {
   it('spells out whole words of the table of that language, in any case', () => {
@@ -226,5 +227,16 @@ describe('a line that spelling out would make too long', () => {
 
   it('keeps "take" a verb after a win or a loss', () => {
     expect(spellOutAbbreviations('he took the L take a break')).toBe('he took the loss take a break');
+  });
+});
+
+describe('spellOutForLanguage around names', () => {
+  it('leaves names, hashtags and commands as typed', () => {
+    expect(spellOutForLanguage('gg slk_99 !pqp @slk #slk', 'pt')).toBe('gg slk_99 !pqp @slk #slk');
+  });
+  it('reads Brazilian Portuguese too, and stays under what the worker takes', () => {
+    expect(spellOutForLanguage('slk mano', 'pt-br')).toBe('voc\u00ea \u00e9 louco mano');
+    const wall = 'pqp '.repeat(Math.floor(MAX_TEXT_LENGTH / 4)).trim();
+    expect(spellOutForLanguage(wall, 'pt')).toBe(wall);
   });
 });

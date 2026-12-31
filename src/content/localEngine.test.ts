@@ -319,3 +319,45 @@ describe('localEngine under a burst and a stall', () => {
     expect(created).toBe(4);
   });
 });
+
+describe('localEngine when a model cannot be loaded', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('leaves a pair alone after three loads that failed', async () => {
+    const create = vi.fn().mockRejectedValue(new Error('oom'));
+    vi.stubGlobal('Translator', { availability: () => Promise.resolve('available'), create });
+    await localEngine.probe('da', 'en');
+    for (let i = 0; i < 5; i++) await expect(localEngine.translate('da', 'en', `hej ${i}`)).rejects.toThrow();
+    expect(create).toHaveBeenCalledTimes(3);
+  });
+
+  it('counts one failed load once, however many lines waited on it', async () => {
+    const create = vi.fn().mockRejectedValue(new Error('oom'));
+    vi.stubGlobal('Translator', { availability: () => Promise.resolve('available'), create });
+    await localEngine.probe('sv', 'en');
+    await Promise.allSettled(Array.from({ length: 6 }, (_, i) => localEngine.translate('sv', 'en', `hej ${i}`)));
+    await expect(localEngine.translate('sv', 'en', 'igen')).rejects.toThrow('oom');
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('is not set back by an answer older than the download', async () => {
+    let late: (s: string) => void = () => undefined;
+    vi.stubGlobal('Translator', { availability: () => new Promise((ok) => (late = ok)), create: () => Promise.resolve({ translate: (t: string) => Promise.resolve(t) }) });
+    const asked = localEngine.probe('uk', 'en');
+    await localEngine.download([{ src: 'uk', tgt: 'en' }]);
+    late('downloadable');
+    await asked;
+    expect(localEngine.stateOf('uk', 'en')).toBe('available');
+  });
+
+  it('downloads a pair once when the button is pressed twice', async () => {
+    let first: (v: unknown) => void = () => undefined;
+    const create = vi.fn().mockImplementationOnce(() => new Promise((ok) => (first = ok))).mockRejectedValue(new Error('no gesture'));
+    vi.stubGlobal('Translator', { availability: () => Promise.resolve('downloadable'), create });
+    const pressed = [localEngine.download([{ src: 'hu', tgt: 'en' }]), localEngine.download([{ src: 'hu', tgt: 'en' }])];
+    first({ translate: (t: string) => Promise.resolve(t) });
+    await Promise.all(pressed);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(localEngine.stateOf('hu', 'en')).toBe('available');
+  });
+});

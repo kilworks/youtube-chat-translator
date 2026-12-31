@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cacheKey, lowerShouted, lowerShoutedEnds, normalizeForKey, nameFromAddress, splitWords } from './normalize';
+import { asRead, cacheKey, lowerShouted, lowerShoutedEnds, normalizeForKey, nameFromAddress, splitWords } from './normalize';
 
 describe('lowerShouted', () => {
   it('lowers a line of several words typed all in capitals, and nothing else', () => {
@@ -143,5 +143,11 @@ describe('the edges of the blocked words and the shouted ends', () => {
   it('leaves emote names held in capitals, and lowers slang that is a word', () => {
     for (const t of ['monkaSSS', 'hahaHAAA', 'gigaCHADDD', 'kekwWWW', 'sadKEKWWW']) expect(lowerShoutedEnds(t), t).toBe(t);
     expect(lowerShoutedEnds('nopePPP')).toBe('nopeppp');
+  });
+});
+
+describe('asRead', () => {
+  it('joins an accent typed apart to its letter', () => {
+    for (const line of ['ti\u1ebfng vi\u1ec7t', '\uc548\ub155\ud558\uc138\uc694', 'tt \u00e7a marche']) expect(asRead(line.normalize('NFD'))).toBe(line);
   });
 });

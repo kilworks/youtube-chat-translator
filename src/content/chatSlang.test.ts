@@ -502,3 +502,7 @@ describe('ordinary sentences the chat slang must not touch', () => {
     ] as const) expect(saySlangWords(typed, lang), typed).toBe(sent);
   });
 });
+
+it('reads slang beside an emoji made of several characters', () => {
+  expect(saySlangLine('jpp \u2764\uFE0F', ['fr'])?.text).toBe(saySlangLine('jpp \u{1F602}', ['fr'])!.text.replace('\u{1F602}', '\u2764\uFE0F'));
+});
