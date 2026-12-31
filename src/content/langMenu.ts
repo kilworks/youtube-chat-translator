@@ -470,11 +470,10 @@ export function fillLangMenu(
       r.el.hidden = !hit;
       if (hit) shown++;
     }
-    // While filtering, the favourites strip and its hairline only get in the
-    // way: what was typed is the grouping now.
-    const filtering = q.trim().length > 0;
-    if (strip) strip.hidden = filtering;
-    if (sep) sep.hidden = filtering;
+    // The favourites are not in the list below: hidden with their strip, a
+    // favourite that was searched for could not be found at all.
+    if (strip) strip.hidden = !strip.querySelector('.kt-lang-fav:not([hidden])');
+    if (sep) sep.hidden = q.trim().length > 0;
     empty.hidden = shown > 0;
   };
 

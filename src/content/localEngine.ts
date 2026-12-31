@@ -72,6 +72,8 @@ class LocalEngine {
   private failures = new Map<string, number>();
   private restUntil = new Map<string, number>();
   private creating = new Map<string, Promise<TranslatorInstance>>();
+  /** Pairs a click is downloading: a second click waits for nothing and starts nothing. */
+  private downloads = new Set<string>();
   private progress = new Map<string, number>();
   // Keyed by the API's tags, valued with the codes the caller used, so a pair
   // offered for download carries `zh-tw` back to a caller that compares it with
@@ -143,6 +145,8 @@ class LocalEngine {
     }
     try {
       const a = await c.availability({ sourceLanguage: norm(src), targetLanguage: norm(tgt) });
+      // A download that started or ended while this was asked knows better.
+      if (this.downloads.has(key) || this.instances.has(key)) return this.stateOf(src, tgt);
       this.state.set(key, a);
       // The one number that says whether the on-device path is even reachable
       // for the pairs this viewer actually meets. Without it, "why is anyone
@@ -167,7 +171,8 @@ class LocalEngine {
     if (!c) return;
     for (const { src, tgt } of pairs) {
       const key = pairKey(norm(src), norm(tgt));
-      if (this.instances.has(key)) continue;
+      if (this.instances.has(key) || this.downloads.has(key)) continue;
+      this.downloads.add(key);
       this.state.set(key, 'downloading');
       this.emit();
       try {
@@ -191,6 +196,8 @@ class LocalEngine {
         log.warn('download failed', key, err);
         this.state.set(key, 'downloadable');
         this.emit();
+      } finally {
+        this.downloads.delete(key);
       }
     }
   }
@@ -223,13 +230,14 @@ class LocalEngine {
       const stalled = !(err instanceof Error && err.message === 'local_timeout') || Date.now() - (used.askedAt ?? 0) >= LOCAL_DEADLINE_MS / 2;
       if (inst && stalled && (this.answeredAt.get(inst) ?? 0) < startedAt && this.instances.get(key) === inst) {
         this.instances.delete(key);
-        // A model that never works here must not be loaded again for every line.
-        const failures = (this.failures.get(key) ?? 0) + 1;
-        this.failures.set(key, failures);
-        if (failures >= LOCAL_FAILURES_MAX) this.restUntil.set(key, Date.now() + LOCAL_REST_MS);
+        this.noteFailure(key);
         this.retire(inst);
       }
-      if (used.creating && this.creating.get(key) === used.creating) this.creating.delete(key);
+      if (used.creating && this.creating.get(key) === used.creating) {
+        this.creating.delete(key);
+        // Counted once for all the lines that waited on it.
+        if (!inst) this.noteFailure(key);
+      }
       throw err;
     } finally {
       clearTimeout(timer);
@@ -237,6 +245,13 @@ class LocalEngine {
     // Blank is an answer about this line, not a broken translator.
     if (!out.trim()) throw new Error('empty');
     return out;
+  }
+
+  /** A model that never works here must not be loaded again for every line. */
+  private noteFailure(key: string): void {
+    const failures = (this.failures.get(key) ?? 0) + 1;
+    this.failures.set(key, failures);
+    if (failures >= LOCAL_FAILURES_MAX) this.restUntil.set(key, Date.now() + LOCAL_REST_MS);
   }
 
   private async run(
