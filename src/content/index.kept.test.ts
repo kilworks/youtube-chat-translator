@@ -193,3 +193,30 @@ it('takes no line for deleted when a replay is wound back', async () => {
   vi.unstubAllGlobals();
   await wait(600);
 });
+
+it('writes the lines again once the words of the new interface language are here', async () => {
+  await open(chat(row('ana', 'uno'), row('bob', 'dos')));
+  let answer: () => void = () => undefined;
+  vi.stubGlobal('chrome', {
+    runtime: {
+      id: 'kt',
+      onMessage: { addListener: () => undefined },
+      getURL: (p: string) => p,
+      sendMessage: (m: { type: string }, reply?: (r: unknown) => void) => {
+        if (m.type === 'i18n.chat') answer = () => reply?.({ type: 'i18n.chat', payload: {} });
+        else reply?.(undefined);
+        return Promise.resolve(undefined);
+      },
+    },
+  });
+  apply({ ...on, uiLang: 'fr' });
+  await wait(20);
+  for (const el of rowsOf()) el.setAttribute('data-kt-id', 'drawn in the old words');
+  await wait(20);
+  expect(rowsOf().map((el) => el.getAttribute('data-kt-id'))).toEqual(['drawn in the old words', 'drawn in the old words']);
+  answer();
+  await wait(20);
+  expect(rowsOf().map((el) => el.getAttribute('data-kt-id'))).not.toContain('drawn in the old words');
+  vi.unstubAllGlobals();
+  await wait(600);
+});
