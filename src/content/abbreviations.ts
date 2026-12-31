@@ -216,9 +216,11 @@ const SPELLED_OUT_BY_LANGUAGE = new Map<string, Map<string, string>>([
 ]);
 
 export function spellOutForLanguage(text: string, language: string | undefined): string {
-  const table = language ? SPELLED_OUT_BY_LANGUAGE.get(language) : undefined;
+  const table = language ? SPELLED_OUT_BY_LANGUAGE.get(language.split('-')[0]!) : undefined;
   if (!table) return text;
-  return text.replace(/[\p{L}\p{N}']+/gu, (word) => table.get(word.toLowerCase()) ?? word);
+  // Not in a name, a hashtag or a command.
+  const plain = text.replace(/(?<![\p{L}\p{N}_@#/]|(?<![\p{L}\p{N}])!)[\p{L}\p{N}']+(?![\p{L}\p{N}_])/gu, (word) => table.get(word.toLowerCase()) ?? word);
+  return plain.length > MAX_TEXT_LENGTH ? text : plain;
 }
 
 /** "follow my ig" is Instagram, and so is "ig" after any of these. */
@@ -250,8 +252,8 @@ const LETTER_SUBJECT = /^\s*=|^\s+(?:is|was|does|gives)(?![A-Za-z])/iu;
 const VERDICT_AFTER = /^\s+(?:of the (?:day|night|week|stream|year)|streak|mods?|chats?|streams?|streamers?|gifters?|gifted)(?![A-Za-z])/iu;
 /** "52 hours W" ends on the verdict, "wait for ur W" on the key. */
 const KEY_LAST = /(?:(?<![A-Za-z])(?:the|my|your|ur|his|her|their|its|in|into|with|without|on|for|to|of|at|and|or|not|no|use|uses|used|using|press|pressed|pressing|hold|spam|cast|casts|max|level|take|after|before|then|has|have|had|hit|hits|hitting|miss|missed|land|landed|proc|procs|charge|wait|is|are|does|doing|do|it|why|when|if|you|u|he|she|they|i|we|play|playing|omegalul|second|2nd|first|[a-z])|[^A-Za-z\d\s])\s+$/iu;
-/** "W H", "L o L": letters of something else. */
-const LETTER_AFTER = /^\s+[b-hj-km-tvx-z](?![A-Za-z'’])/iu;
+/** "W H", "L o L": letters of something else. Not "W o7" nor "W T1". */
+const LETTER_AFTER = /^\s+[b-hj-km-tvx-z](?![A-Za-z\d'’])/iu;
 /** "When i'm w my mom", never "she w her" or "start w the". */
 const WITH_BEFORE = /(?<!(?<![A-Za-z])(?:us(?:e|es|ed|ing)|press|hold|max|level|the|an?|his|her|my|your|ur|q|e|r|then|no|w|l|big|and|she|he|can|to|read(?:ing)?|apply|sav(?:e|ing)|(?<!(?:good|great|bad|nice|the) )start)\s+)(?<=[A-Za-z\d]\s+)$/iu;
 /** "Gotta w that", "after you w them": the key, unless it is "with my mom", "with all my heart". */
@@ -496,7 +498,7 @@ function saysWith(before: string, after: string): boolean {
 }
 
 /** After these the word is part of what is said: "what does tbh mean", "be fr". */
-const NOT_ASIDE = String.raw`(?<!(?<!\p{L})(?:be|for|is|are|was|and|or|but|so|because|cuz|if|when|that|this|the|an?|my|your|ur|his|her|what|which|of|to|mean|means|say|says|said|saying|word|does|do|not|no|i|he|she|they|we|really|just|some|with|like|hi|hey|yo|still|aint|\p{L}+n['’]t)|(?<!\p{L})(?:is|are|r|was) (?:you|u|bro|chat|he|she|it|this|that)|^(?:you|u)|(?<!\p{L})(?:(?<!(?:got|get|gets|getting|was|were|been|being|be|is|are|am|im) )killed|let)(?=\s+(?:cuh+|gng|vro|blud|bruv)(?!\p{L})))`;
+const NOT_ASIDE = String.raw`(?<!(?<!\p{L})(?:be|for|is|are|was|and|or|but|so|because|cuz|if|when|that|this|the|an?|my|your|ur|his|her|their|our|aka|young|what|which|of|to|mean|means|say|says|said|saying|word|does|do|not|no|i|he|she|they|we|really|just|some|with|like|hi|hey|yo|still|aint|\p{L}+n['’]t)|(?<!\p{L})(?:is|are|r|was) (?:you|u|bro|chat|he|she|it|this|that)|^(?:you|u)|(?<!\p{L})(?:(?<!(?:got|get|gets|getting|was|were|been|being|be|is|are|am|im) )killed|let)(?=\s+(?:cuh+|gng|vro|blud|bruv)(?!\p{L})))`;
 /** What ends a line stands apart from it: "bro cannot calculate smh" came back as "cannot count with disappointments", "you good gng" as "good brother". */
 const ASIDE = new RegExp(latin(String.raw`(?<=[\p{L}\p{N}'’)%])${NOT_ASIDE}\s+(?=(?:ngl|icl|tbh|tbf|smf?h|fr|frfr|idc|idgaf|idek|idfk|imo|iirc|istg|ong|fs|atp|cuh+|gng|vro|blud|bruv)(?![\p{L}\p{N}_])${STOP})`), 'giu');
 /** Said in passing: "fade tbh u can land it". */
@@ -510,8 +512,8 @@ const PLURAL_BEFORE = /(?<![A-Za-z])(?:i|you|u|we|they|yall|y['’]all|people|to
 /** "My irl friend": "my in real life friend" broke the sentence. */
 const REAL_LIFE_AFTER = /^\s+(?:friends?|bf|gf|boyfriend|girlfriend|streams?|streamers?|streaming|missions?|equipment|jobs?|money|content|fights?|girls?|setup)(?![A-Za-z])/iu;
 
-/** "What does ngl mean", "whats tbh", "ngl means not gonna lie": the letters themselves are asked about. */
-const ASKED_ABOUT = new RegExp(latin(String.raw`(?<!\p{L})what(?: does|['’]?s| is) (\p{L}[\p{L}\d]+) (?:even |actually )?(?:mean|stand)|(?:what(?:['’]?s| is)|define) (ngl|icl|tbh|tbf|smf?h|idc|idgaf|idek|idfk|imo|iirc|istg|ong|atp|brb|gtg|kys|wsg|fym|iykyk|pmo|hmu)[\s?!.]*$|^[^\p{L}\p{N}]*(\p{L}[\p{L}\d]+) (?:means|stands for|is short for)(?!\p{L})`), 'iu');
+/** "What does ngl mean", "whats tbh", "ngl means not gonna lie": the letters themselves are asked about. In "what does unc mean by that" someone is. */
+const ASKED_ABOUT = new RegExp(latin(String.raw`(?<!\p{L})what(?: does|['’]?s| is) (\p{L}[\p{L}\d]+) (?:even |actually )?(?:mean(?:s|ing)?(?!\p{L}|\s+by(?!\p{L}))|stand(?:s|ing)? for(?!\p{L}))|(?:what(?:['’]?s| is)|define) (ngl|icl|tbh|tbf|smf?h|idc|idgaf|idek|idfk|imo|iirc|istg|ong|atp|brb|gtg|kys|wsg|fym|iykyk|pmo|hmu)[\s?!.]*$|^[^\p{L}\p{N}]*(\p{L}[\p{L}\d]+) (?:means|stands for|is short for)(?!\p{L})`), 'iu');
 
 function isAskedAbout(text: string): boolean {
   const asked = ASKED_ABOUT.exec(text);

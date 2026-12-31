@@ -737,8 +737,10 @@ export class TranslationPipeline {
   /** Translates when the pointer rests on the line. Off or paused it asks nothing, and stays armed for later. */
   private armHover(msg: IncomingDomMessage, ask: () => void): void {
     armHoverTranslate(msg.injectionTarget, () => {
-      if (this.settings.enabled) ask();
-      else this.armHover(msg, ask);
+      if (!this.settings.enabled) this.armHover(msg, ask);
+      // Armed before the chat was kept on the device: read again, by the model. The options name no such line among those still sent.
+      else if (this.settings.engineMode === 'local-only') void this.onDomMessage(msg);
+      else ask();
     });
   }
 
@@ -1356,7 +1358,7 @@ export class TranslationPipeline {
     // Every row on screen is asked, and reading one properly is what costs: a row without the first word is not it.
     const word = text.split(' ', 1)[0]!;
     for (const row of rows) {
-      if (asRead(row.textContent ?? '').includes(word) && extractMessageText(row) === text && !row.querySelector(HANDLED_SELECTOR)) {
+      if (asRead(row.textContent ?? '').includes(word) && extractMessageText(row) === text && !isDeletedRow(row) && !row.querySelector(HANDLED_SELECTOR)) {
         const target = pickInjectionTarget(row);
         return { row, target };
       }

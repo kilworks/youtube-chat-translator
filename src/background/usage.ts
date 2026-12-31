@@ -92,10 +92,17 @@ export async function usageAllowed(settings: Settings): Promise<boolean> {
   return firefoxConsent;
 }
 
+/** Today's counts, or nothing without consent. Asked again after the wait: withdrawn meanwhile, the forgotten day would come back. */
+async function countingDay(): Promise<Day | undefined> {
+  if (!(await usageAllowed(getSettings()))) return undefined;
+  const d = await rollover();
+  return (await usageAllowed(getSettings())) ? d : undefined;
+}
+
 /** Counts and environment flushed by a content script. */
 export async function addUsage(counts: UsageCounts, env?: UsageEnv): Promise<void> {
-  if (!(await usageAllowed(getSettings()))) return;
-  const d = await rollover();
+  const d = await countingDay();
+  if (!d) return;
   d.counts = addCounts(d.counts, counts);
   if (env) d.env = { has7tv: env.has7tv === true, hasBttv: env.hasBttv === true, hasFfz: env.hasFfz === true, localApi: env.localApi === true };
   save();
@@ -103,9 +110,9 @@ export async function addUsage(counts: UsageCounts, env?: UsageEnv): Promise<voi
 
 /** One translation answered by the worker's chain, and how long the cloud took. */
 export async function recordTranslation(provider: string, cached: boolean, ms?: number): Promise<void> {
-  if (!(await usageAllowed(getSettings()))) return;
   const key = cached ? 'tr_cache' : provider === 'google' ? 'tr_google' : provider === 'deepl' ? 'tr_deepl' : provider === 'local' ? 'tr_local' : 'tr_other';
-  const d = await rollover();
+  const d = await countingDay();
+  if (!d) return;
   d.counts = addCounts(d.counts, { [key]: 1 });
   if (!cached && ms !== undefined && provider !== 'local') {
     d.seen += 1;
@@ -119,8 +126,8 @@ export async function recordTranslation(provider: string, cached: boolean, ms?: 
 }
 
 export async function recordProviderError(): Promise<void> {
-  if (!(await usageAllowed(getSettings()))) return;
-  const d = await rollover();
+  const d = await countingDay();
+  if (!d) return;
   d.counts = addCounts(d.counts, { err_provider: 1 });
   save();
 }

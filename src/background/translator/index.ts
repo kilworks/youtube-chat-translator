@@ -82,6 +82,12 @@ function withDeadline<T>(id: CloudProviderId, ms: number, ctx: ProviderContext, 
   });
 }
 
+/** How long an engine still rests. Before the failure itself means the clock was set back: the rest is over. */
+function restLeftMs(h: ProviderHealth): number {
+  const now = Date.now();
+  return now < (h.lastErrorMs ?? 0) ? 0 : Math.max(0, h.cooldownUntilMs - now);
+}
+
 function markFailure(id: CloudProviderId, h: ProviderHealth, code: string, message: string): void {
   // 'unsupported' = the provider can't translate to this target — not a health
   // problem. Skip it for this request without cooling the provider down.
@@ -172,7 +178,7 @@ function eligibleOrder(settings: Settings, ctx: ProviderContext, targetLang?: st
   const deeplDemoted = smart && !isDeeplPremium(targetLang);
 
   const live = baseOrder.filter(
-    (id) => isConfiguredAndAllowed(id, ctx) && health[id].cooldownUntilMs <= Date.now(),
+    (id) => isConfiguredAndAllowed(id, ctx) && restLeftMs(health[id]) === 0,
   );
   if (live.length === 0) {
     // Everyone cooling down: try the one recovering soonest (still respects config).
@@ -408,15 +414,14 @@ function failOutcome(_req: TranslationRequest, lastError?: ProviderError): Trans
 
 export function getProviderStatus(settings: Settings): ProviderStatus[] {
   const ctx = buildContext(settings);
-  const now = Date.now();
   return settings.providerOrder.map((id) => {
     const provider = PROVIDERS[id];
     const h = health[id];
     const configured = provider ? provider.isConfigured(ctx) : false;
-    const cooldownLeft = h.cooldownUntilMs > now ? Math.ceil((h.cooldownUntilMs - now) / 1000) : 0;
+    const cooldownLeft = Math.ceil(restLeftMs(h) / 1000);
     return {
       id,
-      available: Boolean(provider) && configured && h.cooldownUntilMs <= now,
+      available: Boolean(provider) && configured && cooldownLeft === 0,
       lastError: h.lastError,
       lastUsedMs: h.lastUsedMs,
       cooldownLeftSec: cooldownLeft,
@@ -428,5 +433,5 @@ export function anyProviderReady(settings: Settings): boolean {
   const ctx = buildContext(settings);
   // eligibleOrder falls back to the cooling providers when none is live (translate
   // itself relies on that), so "ready" means at least one is out of cooldown.
-  return eligibleOrder(settings, ctx).some((id) => health[id].cooldownUntilMs <= Date.now());
+  return eligibleOrder(settings, ctx).some((id) => restLeftMs(health[id]) === 0);
 }

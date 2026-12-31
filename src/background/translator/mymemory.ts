@@ -80,8 +80,8 @@ async function call(req: TranslationRequest, ctx: ProviderContext): Promise<Prov
   // a verdict, not a failure. Thrown, it cooled MyMemory down after every such line,
   // and the lines behind it fell through to an error (137 of 399 on a French chat, 2026-12-03).
   if (/SELECT TWO DISTINCT LANGUAGES/i.test(details)) {
-    const lang = req.targetLang.toLowerCase();
-    return { translatedText: req.text, detectedLang: lang.split('-')[0] ?? lang };
+    // Whole: cut at the hyphen, `zh-tw` reads as Simplified.
+    return { translatedText: req.text, detectedLang: normalizeLang(req.targetLang) };
   }
   if (status !== 200) {
     throw new ProviderError('mymemory', 'api', details || `Status ${status}`);

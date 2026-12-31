@@ -75,6 +75,8 @@ function readEditable(el: HTMLElement): string {
   // which the engine would translate: spelled as markup that motsPourMoteur keeps out.
   clone.querySelectorAll<HTMLImageElement>(CUSTOM_EMOJI).forEach((img, i) => img.replaceWith(`[emote:${i}:${shortcut(img)}]`));
   for (const img of clone.querySelectorAll<HTMLImageElement>('img[alt]')) img.replaceWith(img.alt);
+  // textContent drops a line break and glues the words around it. The last one of a line only holds it open.
+  for (const br of clone.querySelectorAll('br')) if (br.nextSibling) br.replaceWith('\n');
   const lines = clone.querySelectorAll(':scope > [data-slate-node="element"], :scope > p');
   return lines.length ? [...lines].map((p) => p.textContent ?? '').join('\n') : (clone.textContent ?? '');
 }

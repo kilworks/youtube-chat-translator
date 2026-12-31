@@ -21,6 +21,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The language list of the bar: a favourite language could not be found by typing its name. It now shows up like the others.
+- The language list of the message box: Left and Right moved the focus out of the search field, and Down skipped the first language.
+- A name or a link in a message no longer decides its language: a Russian line to "@czar123" was sent as Polish.
+- Accents typed apart from their letter (some Vietnamese and Mac keyboards) are read as one letter. "yayy" is no longer Finnish, and a lone word beside ":D" is read as it is alone.
+- English slang: "ur twitch sub" is a subscription, "what does unc mean by that" is about someone, "big W o7" is a win, "THAT'S A W clip" is praise, "young blud" stays as typed, "this fire" is amazing.
+- French and other slang is also put in plain words beside an emoji such as a red heart. Portuguese abbreviations inside a name or a hashtag stay as typed.
+- With "On-device only" chosen while lines waited to be hovered, hovering one still sent it to a cloud service.
+- A draft: the language after "!tts:fr" stays with the command, an emoji typed against an "@name" stays whole, and a line break beside an emote no longer glues two words.
+- When the computer's clock went back, a translation service that was resting for a second or two stayed out for as long.
+- Translation on the device: a model that cannot be loaded is left alone for a minute after three tries, and pressing the download button twice loads it once.
+- Lingva: an address pasted with a space works. MyMemory: a line in Traditional Chinese is no longer taken for Simplified.
+- Changing the interface language also writes the notes on the lines already on screen in the new language.
+- A line a moderator deleted while its translation was on the way no longer gets it.
 - Popup, with "Translate a channel only after I switch it on in the bar": a channel you started, then paused from the bar, reads "Paused on this channel" with Resume, not "Not started". Resume takes one click on a channel you had also paused before choosing that option. In Chinese and Cantonese, the card names the channel with the same word in both cases.
 - English slang read by the words around it: "drop W to reset Q" names a key, "smurfing this game" is dominating it, "alr spoke about it" is already, "make ure" is make sure. A name, a thing or a word cut by an emote stays as typed ("on np", "tmi list", "L OMEGALUL SER").
 - Popup: in the longest languages (Tamil), the popup could pass its 600 px and scroll. Options, About: a long word no longer runs out of its card at high zoom.

@@ -496,7 +496,7 @@ const LETTRES_EXCLUSIVES: ReadonlyArray<readonly [RegExp, string]> = [
   // En fin de mot, seulement derriere une voyelle anterieure deja dans le mot
   // (`löytyy`, `näkyy`, `pysyy`) ou dans `syy` et `myy` : l'anglais etire aussi
   // `whyy`, `guyy`, `babyy`, et l'harmonie vocalique finnoise l'en separe.
-  [/(?<![ae])yy(?!([^\p{L}]|$))|[äöy]\p{L}*yy([^\p{L}]|$)|(^|[^\p{L}])(syy|myy)([^\p{L}]|$)/iu, 'fi'],
+  [/(?<![ae])yy(?!([^\p{L}]|$))|[äöy]\p{L}*(?<![ae])yy([^\p{L}]|$)|(^|[^\p{L}])(syy|myy)([^\p{L}]|$)/iu, 'fi'],
   // L'harmonie vocalique finnoise : le finnois met un ä dans ses terminaisons la
   // ou l'estonien ne le fait pas, et aucune autre des 43 n'a ces suites en fin
   // de mot. C'est de la morphologie et non du lexique, donc ca porte sur
@@ -1831,7 +1831,7 @@ const ANGLAIS_DE_CHAT = /(^|[^\p{L}])(wait|bait|lich|fight|night|goodnight)(?=[^
 const INITIALES_PINYIN = /(?<!\p{Script=Latin})(yyds|yysy)(?!\p{Script=Latin})/giu;
 
 function detectByExclusiveLetter(raw: string): string | undefined {
-  const text = raw.replace(/(\p{L})\1{2,}/gu, '$1').replace(ANGLAIS_DE_CHAT, '$1 ').replace(INITIALES_PINYIN, ' ');
+  const text = raw.replace(/(\p{L})\1{2,}/giu, '$1').replace(ANGLAIS_DE_CHAT, '$1 ').replace(INITIALES_PINYIN, ' ');
   let vote: string | undefined;
   for (const [lettres, lang] of LETTRES_EXCLUSIVES) {
     if (!lettres.test(text)) continue;
@@ -2527,7 +2527,7 @@ function detectByScript(input: string): string | undefined {
     if (c <= 0x7f || /\s/.test(ch)) continue;
     if (isKanaLetter(c)) kana++;
     else if (isKanaMark(c)) kanaMarks++;
-    else if ((c >= 0x3400 && c <= 0x9fff) || (c >= 0xf900 && c <= 0xfaff)) han++;
+    else if ((c >= 0x3400 && c <= 0x9fff) || (c >= 0xf900 && c <= 0xfaff) || (c >= 0x20000 && c <= 0x3ffff)) han++;
     // Syllables, plus the compatibility jamo Korean chat writes on their own
     // (ㅋㅋ, ㅠㅠ, ㅇㅇ). Sans eux, une ligne de jamo nus ne nourrit aucune ecriture
     // et le denominateur ci-dessous vaut zero, donc plus rien n'est lu. Ce
@@ -2635,7 +2635,9 @@ function estHinglish(text: string): boolean {
 }
 
 /** Asked three times for one line (`ensureLid`, the raw answer, the sure one): the tables are walked once. */
-const detectByLookup = (trimmed: string): string | undefined => memo(TABLES_MEMO, trimmed, walkTables);
+const detectByLookup = (trimmed: string): string | undefined =>
+  // Without names and links: "@czar123 привет" was Polish by its "cz", and a video's address could be anything.
+  memo(TABLES_MEMO, trimmed, (line) => walkTables(line.replace(MENTION_OR_URL, ' ').trim()));
 
 /**
  * At least three kana, Hangul syllables or Han characters (a laugh or a face has fewer), and one Latin word at most.
@@ -2786,7 +2788,7 @@ function stripForScriptCheck(trimmed: string): string {
 
 function hanOnlyLength(trimmed: string): number {
   const letters = stripForScriptCheck(trimmed);
-  return letters.length > 0 && HAN_ONLY_LETTERS.test(letters) ? letters.length : 0;
+  return letters.length > 0 && HAN_ONLY_LETTERS.test(letters) ? [...letters].length : 0;
 }
 
 function shouldSkipLid(trimmed: string): boolean {
@@ -2918,7 +2920,7 @@ function detectConfident(trimmed: string): string | undefined {
 
 /** What the classifier alone says of a lone plain word: too weak to name the line, enough to agree with its channel. */
 export function guessedLoneWord(text: string): string | undefined {
-  const trimmed = text.trim();
+  const trimmed = wordsToName(text);
   if (!trimmed || detectConfident(trimmed) || !lonePlainWord(trimmed) || detectPreModel(trimmed) || shouldSkipLid(trimmed)) return undefined;
   const lid = getCachedOrSyncLid(trimmed);
   return lid && lid.p >= LID_SL_THRESHOLD ? normalizeLang(lid.lang) : undefined;
