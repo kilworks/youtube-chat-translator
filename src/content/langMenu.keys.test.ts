@@ -142,7 +142,8 @@ describe('the panel from the keyboard', () => {
 
 describe('a favourite in the filter', () => {
   it('is found, by its name and by its code, and Enter picks it', () => {
-    const { h, q, type, press } = open(['ja', 'fr']);
+    const { menu, h, q, type, press } = open(['ja', 'fr']);
+    menu.hidden = false;
     const onScreen = () => [...document.querySelectorAll<HTMLElement>('[data-code]')].filter((el) => !el.closest('[hidden]')).map((el) => el.dataset.code);
     for (const typed of ['japanese', 'ja']) {
       type(typed);

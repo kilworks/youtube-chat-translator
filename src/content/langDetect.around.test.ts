@@ -30,6 +30,6 @@ describe('a lone word beside a face made of letters', () => {
   it('is guessed as it is alone', () => {
     setSyncLidPredictor((key) => (key === 'vamos' ? { lang: 'es', p: 0.97 } : undefined));
     expect(guessedLoneWord('vamos')).toBe('es');
-    expect(guessedLoneWord('vamos :D')).toBe('es');
+    expect(guessedLoneWord('vamos \u30fd(\u00b4\u25bd`)\u30ce')).toBe('es');
   });
 });

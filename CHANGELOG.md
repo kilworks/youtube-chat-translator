@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The language list of the bar: a favourite language could not be found by typing its name. It now shows up like the others.
 - The language list of the message box: Left and Right moved the focus out of the search field, and Down skipped the first language.
 - A name or a link in a message no longer decides its language: a Russian line to "@czar123" was sent as Polish.
-- Accents typed apart from their letter (some Vietnamese and Mac keyboards) are read as one letter. "yayy" is no longer Finnish, and a lone word beside ":D" is read as it is alone.
+- Accents typed apart from their letter (some Vietnamese and Mac keyboards) are read as one letter. "yayy" is no longer Finnish, and a lone word beside a drawn face (ヽ(´▽`)ノ) is read as it is alone.
 - English slang: "ur twitch sub" is a subscription, "what does unc mean by that" is about someone, "big W o7" is a win, "THAT'S A W clip" is praise, "young blud" stays as typed, "this fire" is amazing.
 - French and other slang is also put in plain words beside an emoji such as a red heart. Portuguese abbreviations inside a name or a hashtag stay as typed.
 - With "On-device only" chosen while lines waited to be hovered, hovering one still sent it to a cloud service.

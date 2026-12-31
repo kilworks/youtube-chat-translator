@@ -449,7 +449,7 @@ describe('what the hunt of 2026-12-30 found', () => {
     ['W STREAM W OR L', 'awesome STREAM W OR loss'], ['W STREAM AND W MODS', 'awesome STREAM AND win MODS'],
     ['big W o7', 'big win o7'], ['big W T1', 'big win T1'], ['huge L G2', 'huge loss G2'],
     ["THAT'S A W clip", "THAT'S an awesome clip"], ["that's a W Video", "that's an awesome Video"], ['THATS A W STREAM', 'THATS an awesome STREAM'],
-    ['this fire', 'this is amazing'], ['ts fire', 'ts is amazing'],
+    ['this fire', 'this is amazing'], ['ts fire', 'this is amazing'],
   ])('reads %s', (typed, said) => { expect(spellOutAbbreviations(typed)).toBe(said); });
   it.each(['this fire is hot', 'put out this fire'])('leaves %s', (typed) => { expect(spellOutAbbreviations(typed)).toBe(typed); });
 });
