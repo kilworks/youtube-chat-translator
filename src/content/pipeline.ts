@@ -1358,7 +1358,7 @@ export class TranslationPipeline {
     // Every row on screen is asked, and reading one properly is what costs: a row without the first word is not it.
     const word = text.split(' ', 1)[0]!;
     for (const row of rows) {
-      if (asRead(row.textContent ?? '').includes(word) && extractMessageText(row) === text && !isDeletedRow(row) && !row.querySelector(HANDLED_SELECTOR)) {
+      if (asRead(row.textContent ?? '').includes(word) && extractMessageText(row) === text && !row.querySelector(HANDLED_SELECTOR)) {
         const target = pickInjectionTarget(row);
         return { row, target };
       }

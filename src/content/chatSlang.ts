@@ -215,7 +215,7 @@ const GLUED_LAUGH = /(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ãƒ
  * known decides, and another language than the table's leaves the line as typed. What stands around the words stays ("que onda?"), the marks inside an emoji included, and "nossaaaa" is read as "nossa".
  */
 export function saySlangLine(text: string, known: (string | undefined)[]): { text: string; language: string } | undefined {
-  const [, before = '', words = '', marks = ''] = /^([\s\p{P}\p{S}]*)([^]*?)([\s\p{P}\p{S}\u200D\u20E3\uFE0F]*)$/u.exec(text) ?? [];
+  const [, before = '', words = '', marks = ''] = /^([\s\p{P}\p{S}]*)([^]*?)((?:[\s\p{P}\p{S}]|\u200D|\u20E3|\uFE0F)*)$/u.exec(text) ?? [];
   if (!words || words.length > 40) return undefined;
   const key = plainKey(words);
   const home = known.map(base).find(Boolean);

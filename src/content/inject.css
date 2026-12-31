@@ -420,6 +420,7 @@ html[data-kt-display='replace'] div:has(> .kt-translation-replace) #message :is(
   font-style: normal;
   color: var(--kt-text);
 }
+
 html[data-kt-scheme='light'].kt-hide-original .kt-translation,
 html[data-kt-scheme='light'].kt-hide-original .kt-translation-inline,
 html[data-kt-scheme='light'] .kt-translation-replace {
